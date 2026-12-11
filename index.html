@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Family Finance</title>
+<meta name="description" content="Shared family finance tracker for husband and wife">
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Family Finance">
+<script>
+/* ---------- Inline PWA manifest + icons (built at load so start_url is absolute) ---------- */
+(function () {
+  var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#14b8a6'/><stop offset='1' stop-color='#065f46'/></linearGradient></defs><rect width='512' height='512' rx='112' fill='url(#g)'/><path d='M180 170c0-24 20-44 44-44h64c24 0 44 20 44 44' stroke='#ccfbf1' stroke-width='22' fill='none' stroke-linecap='round'/><rect x='104' y='166' width='304' height='216' rx='40' fill='#fff'/><rect x='104' y='166' width='304' height='60' rx='30' fill='#99f6e4'/><circle cx='344' cy='300' r='28' fill='#0f766e'/><path d='M176 300h96' stroke='#0f766e' stroke-width='22' stroke-linecap='round'/></svg>";
+  var svgUri = 'data:image/svg+xml,' + encodeURIComponent(svg);
+  var base = location.href.split('#')[0].split('?')[0];
+  var scope = base.substring(0, base.lastIndexOf('/') + 1);
+  var manifest = {
+    name: 'Family Finance Tracker', short_name: 'Family Finance', description: 'Shared family budgeting for husband & wife',
+    start_url: base, scope: scope, display: 'standalone', orientation: 'portrait',
+    background_color: '#0f766e', theme_color: '#0f766e',
+    icons: [{ src: svgUri, sizes: 'any', type: 'image/svg+xml', purpose: 'any' }, { src: svgUri, sizes: '512x512', type: 'image/svg+xml', purpose: 'maskable' }]
+  };
+  function addLink(rel, href, extra) { var l = document.createElement('link'); l.rel = rel; l.href = href; if (extra) for (var k in extra) l.setAttribute(k, extra[k]); document.head.appendChild(l); return l; }
+  addLink('manifest', 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest)));
+  addLink('icon', svgUri, { type: 'image/svg+xml' });
+  var apple = addLink('apple-touch-icon', svgUri);
+  // iOS needs a PNG touch icon: rasterise the SVG once
+  try {
+    var img = new Image();
+    img.onload = function () {
+      var c = document.createElement('canvas'); c.width = c.height = 180;
+      c.getContext('2d').drawImage(img, 0, 0, 180, 180);
+      try { apple.href = c.toDataURL('image/png'); } catch (e) {}
+    };
+    img.src = svgUri;
+  } catch (e) {}
+})();
+</script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+if (window.tailwind) tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'] } } } };
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style type="text/tailwindcss">
+@layer components {
+  .card { @apply bg-white dark:bg-slate-900 rounded-3xl p-4 shadow-sm border border-slate-200/70 dark:border-slate-800; }
+  .ctitle { @apply font-semibold text-[15px]; }
+  .hbtn { @apply w-10 h-10 shrink-0 grid place-items-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition; }
+  .ibtn { @apply w-9 h-9 shrink-0 grid place-items-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition; }
+  .seg { @apply grid grid-flow-col auto-cols-fr gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800; }
+  .seg button { @apply py-2 rounded-xl text-sm font-medium text-slate-500 dark:text-slate-400 transition; }
+  .seg button.on { @apply bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-sm; }
+  .input { @apply w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-base outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500 placeholder:text-slate-400; }
+  .lbl { @apply block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-wide; }
+  .hint { @apply text-xs text-slate-500 dark:text-slate-400 mt-1; }
+  .sec { @apply text-sm font-bold mb-2; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-1.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-semibold px-4 py-3 active:scale-[.98] transition; }
+  .btn-ghost { @apply inline-flex items-center justify-center gap-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium px-4 py-3 text-sm active:scale-[.98] transition; }
+  .btn-danger { @apply inline-flex items-center justify-center gap-1.5 rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400 font-semibold px-4 py-3 active:scale-[.98] transition; }
+  .chip { @apply inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-transparent; }
+  .chip-on { @apply bg-teal-600 text-white dark:bg-teal-600 dark:text-white; }
+  .chip-new { @apply border-dashed border-teal-500 text-teal-700 dark:text-teal-300 bg-transparent dark:bg-transparent; }
+  .badge { @apply text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 truncate max-w-[60%]; }
+  .pill { @apply px-3.5 py-1.5 rounded-full text-sm font-medium whitespace-nowrap bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300; }
+  .pill.on { @apply bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white; }
+  .key { @apply h-16 rounded-full bg-white/10 text-white text-2xl font-medium grid place-items-center active:bg-white/25 transition select-none; }
+  .st { @apply text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded; }
+  .dot { @apply inline-block w-2 h-2 rounded-full mr-1 align-middle; }
+}
+</style>
+<style>
+  html { -webkit-tap-highlight-color: transparent; }
+  body { overscroll-behavior-y: none; font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; }
+  .hbtn svg, .ibtn svg { width: 20px; height: 20px; }
+  .sheet-up { animation: up .28s cubic-bezier(.2,.8,.2,1); }
+  @keyframes up { from { transform: translateY(48px); opacity: 0; } }
+  .sheet-fade { animation: fade .2s ease; }
+  @keyframes fade { from { opacity: 0; } }
+  .shake { animation: shake .38s; }
+  @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
+  .toast { transition: all .3s ease; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; }
+  input[type=date] { min-height: 3rem; }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+</style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased">
+
+<div id="lock" class="fixed inset-0 z-40 overflow-y-auto"></div>
+
+<div id="app" class="hidden min-h-[100dvh]">
+  <header id="header" class="sticky top-0 z-30 bg-slate-50/85 dark:bg-slate-950/85 backdrop-blur border-b border-slate-200/60 dark:border-slate-800/60 pt-[env(safe-area-inset-top)]"></header>
+  <div id="installTip"></div>
+  <main id="view" class="max-w-lg mx-auto px-4 pt-4 pb-40 space-y-4"></main>
+  <button data-act="fab" aria-label="Add transaction" class="fixed right-5 z-30 w-14 h-14 rounded-full bg-teal-600 text-white shadow-xl shadow-teal-600/30 grid place-items-center active:scale-95 transition" style="bottom:calc(5.25rem + env(safe-area-inset-bottom))"><i data-lucide="plus" class="w-7 h-7"></i></button>
+  <nav id="nav" class="fixed bottom-0 inset-x-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-t border-slate-200/70 dark:border-slate-800 pb-[env(safe-area-inset-bottom)]"></nav>
+</div>
+
+<div id="sheet"></div>
+<div id="toasts" class="fixed top-0 inset-x-0 z-[70] flex flex-col items-center gap-2 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pointer-events-none"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Family Finance Tracker — single-file PWA
+   Storage: Firebase Firestore (cloud) or localStorage (Local Mode)
+   ===================================================================== */
+
+const LKEY = 'fft_data_v1', FBKEY = 'fft_firebase_v1', THEMEKEY = 'fft_theme',
+      LOCKOPENKEY = 'fft_lock_on_open', INSTALLKEY = 'fft_install_dismissed', SESSKEY = 'fft_session';
+const COLLS = ['tx', 'bills', 'goals', 'contribs'];
+const DEF = {
+  names: { husband: 'Husband', wife: 'Wife' },
+  currency: 'RM',
+  expenseTypes: ['Groceries', 'Dining', 'Petrol', 'Utilities', 'Kids', 'Household', 'Bills'],
+  incomeTypes: ['Salary', 'Bonus', 'Side Hustle', 'Dividends', 'Refund'],
+  budgets: {}, pins: {}, lowBal: { mode: 'pct', value: 15 }
+};
+const FIREBASE_VERSION = '10.12.2';
+const RULES = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /families/{familyId}/{document=**} {
+      allow read, write: if true;
+    }
+  }
+}`;
+
+/* ---------------- Helpers ---------------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const todayStr = () => ymd(new Date());
+const curMonth = () => todayStr().slice(0, 7);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+const r2 = n => Math.round((+n || 0) * 100) / 100;
+const clone = o => JSON.parse(JSON.stringify(o));
+const parseAmt = v => r2(parseFloat(String(v).replace(/[^0-9.]/g, '')));
+const b64 = s => btoa(unescape(encodeURIComponent(s)));
+const ub64 = s => decodeURIComponent(escape(atob(s)));
+function addMonths(m, k) { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 + k, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; }
+function monthLabel(m, short) { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString('en-GB', { month: short ? 'short' : 'long', year: 'numeric' }); }
+function monthShort(m) { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString('en-GB', { month: 'short' }); }
+function daysInMonth(m) { const [y, mo] = m.split('-').map(Number); return new Date(y, mo, 0).getDate(); }
+function fmtDate(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
+function fmtDateY(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
+function dayDiff(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5); }
+function weekRange() { const d = new Date(); const dow = (d.getDay() + 6) % 7; const s = new Date(d); s.setDate(d.getDate() - dow); const e = new Date(s); e.setDate(s.getDate() + 6); return [ymd(s), ymd(e)]; }
+function icons() { if (window.lucide) try { lucide.createIcons(); } catch (e) {} }
+function randomFamilyId() { const a = new Uint8Array(8); crypto.getRandomValues(a); return 'fam-' + [...a].map(x => x.toString(16).padStart(2, '0')).join(''); }
+function sessStore() { return localStorage.getItem(LOCKOPENKEY) === '1' ? sessionStorage : localStorage; }
+
+/* ---------------- App state ---------------- */
+let store = null, ready = false, booted = false, me = null, masked = true, syncStatus = 'local', slowConn = false, deferredPrompt = null;
+let data = { tx: [], bills: [], goals: [], contribs: [], settings: clone(DEF) };
+const ui = {
+  view: 'dash', month: curMonth(), tf: 'month', chartSel: 5, alertsOpen: true,
+  txFilter: 'all', txSearch: '', txLimit: 150, bbTab: 'budgets',
+  lock: { step: 'pick', profile: null, buf: '', stage: 'enter', first: '', err: '', fails: 0, until: 0 }
+};
+const S = () => data.settings;
+const nm = p => (S().names && S().names[p]) || (p === 'husband' ? 'Husband' : p === 'wife' ? 'Wife' : 'Unknown');
+
+function normSettings(s) {
+  s = s || {};
+  return {
+    names: { ...DEF.names, ...(s.names || {}) },
+    currency: s.currency || DEF.currency,
+    expenseTypes: Array.isArray(s.expenseTypes) && s.expenseTypes.length ? s.expenseTypes.slice() : DEF.expenseTypes.slice(),
+    incomeTypes: Array.isArray(s.incomeTypes) && s.incomeTypes.length ? s.incomeTypes.slice() : DEF.incomeTypes.slice(),
+    budgets: { ...(s.budgets || {}) },
+    pins: { ...(s.pins || {}) },
+    lowBal: { ...DEF.lowBal, ...(s.lowBal || {}) }
+  };
+}
+
+/* ---------------- Money formatting (respects mask) ---------------- */
+function money(n, opts = {}) {
+  const c = S().currency || 'RM';
+  if (masked) return `${c} ••••••`;
+  n = +n || 0;
+  const v = Math.abs(n).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const sign = n < 0 ? '−' : (opts.sign && n > 0 ? '+' : '');
+  return `${sign}${c} ${v}`;
+}
+const moneyAbs = n => money(Math.abs(+n || 0));
+function compact(n) {
+  if (masked) return '•••';
+  if (n >= 1e6) return (n / 1e6).toFixed(n % 1e6 ? 1 : 0) + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(n % 1e3 ? 1 : 0) + 'k';
+  return String(Math.round(n));
+}
+function niceMax(x) { const p = Math.pow(10, Math.floor(Math.log10(x))); const n = x / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
+
+/* ---------------- PIN hashing ---------------- */
+async function hashPin(profile, pin) {
+  const txt = `fft-v1|${profile}|${pin}`;
+  if (window.crypto && crypto.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
+    return [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  let h1 = 0x811c9dc5, h2 = 0x1505;
+  for (let i = 0; i < txt.length; i++) { h1 = Math.imul(h1 ^ txt.charCodeAt(i), 16777619) >>> 0; h2 = ((h2 << 5) + h2 + txt.charCodeAt(i)) >>> 0; }
+  return 'f' + h1.toString(16) + h2.toString(16);
+}
+
+/* =====================================================================
+   Storage layer
+   ===================================================================== */
+const LocalStore = {
+  mode: 'local',
+  load() { try { return JSON.parse(localStorage.getItem(LKEY)) || {}; } catch (e) { return {}; } },
+  save(d) { localStorage.setItem(LKEY, JSON.stringify(d)); },
+  start(cb) { this.cb = cb; this.emit(); window.addEventListener('storage', e => { if (e.key === LKEY) this.emit(); }); },
+  emit() { const d = this.load(); const out = { settings: d.settings || {} }; COLLS.forEach(c => out[c] = Object.values(d[c] || {})); this.cb(out); },
+  mutate(fn) { const d = this.load(); fn(d); this.save(d); this.emit(); return Promise.resolve(); },
+  put(c, o) { return this.mutate(d => { d[c] = d[c] || {}; d[c][o.id] = clone(o); }); },
+  del(c, id) { return this.mutate(d => { if (d[c]) delete d[c][id]; }); },
+  putMany(c, arr) { return this.mutate(d => { d[c] = d[c] || {}; arr.forEach(o => d[c][o.id] = clone(o)); }); },
+  setSetting(k, v) { return this.mutate(d => { d.settings = d.settings || {}; d.settings[k] = clone(v); }); },
+  setSettingSub(k, sub, v) { return this.mutate(d => { d.settings = d.settings || {}; d.settings[k] = d.settings[k] || {}; if (v === null) delete d.settings[k][sub]; else d.settings[k][sub] = v; }); },
+  addType(k, name, cur) { return this.mutate(d => { d.settings = d.settings || {}; const L = d.settings[k] || cur.slice(); if (!L.includes(name)) L.push(name); d.settings[k] = L; }); },
+  removeType(k, name, cur) { return this.mutate(d => { d.settings = d.settings || {}; d.settings[k] = (d.settings[k] || cur).filter(x => x !== name); }); }
+};
+
+function CloudStore(fb) {
+  firebase.initializeApp(fb.config);
+  const db = firebase.firestore();
+  db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+  const FV = firebase.firestore.FieldValue;
+  const base = db.collection('families').doc(fb.familyId || 'family');
+  const sref = base.collection('meta').doc('settings');
+  const cache = { tx: [], bills: [], goals: [], contribs: [], settings: {} };
+  let gotSettings = false, errShown = false;
+  const onErr = err => {
+    setSync('error');
+    if (!errShown) { errShown = true; toast('Sync error: ' + (err && err.message ? err.message : err), 'error', 6000); }
+  };
+  const w = p => { p && p.catch && p.catch(onErr); return Promise.resolve(); };
+  const clean = o => clone(o);
+  return {
+    mode: 'cloud',
+    start(cb) {
+      const fire = () => { if (gotSettings) cb({ ...cache }); };
+      COLLS.forEach(c => base.collection(c).onSnapshot(s => { cache[c] = s.docs.map(d => d.data()); fire(); }, onErr));
+      sref.onSnapshot({ includeMetadataChanges: true }, s => {
+        cache.settings = s.data() || {}; gotSettings = true;
+        setSync(s.metadata.fromCache ? (navigator.onLine ? 'connecting' : 'offline') : 'synced');
+        fire();
+      }, onErr);
+      window.addEventListener('offline', () => setSync('offline'));
+    },
+    put: (c, o) => w(base.collection(c).doc(o.id).set(clean(o))),
+    del: (c, id) => w(base.collection(c).doc(id).delete()),
+    putMany(c, arr) {
+      for (let i = 0; i < arr.length; i += 400) { const b = db.batch(); arr.slice(i, i + 400).forEach(o => b.set(base.collection(c).doc(o.id), clean(o))); w(b.commit()); }
+      return Promise.resolve();
+    },
+    setSetting: (k, v) => w(sref.set({ [k]: clean(v) }, { merge: true })),
+    setSettingSub: (k, sub, v) => w(sref.set({ [k]: { [sub]: v === null ? FV.delete() : v } }, { merge: true })),
+    addType: (k, name, cur) => w(sref.set({ [k]: FV.arrayUnion(...cur, name) }, { merge: true })),
+    removeType: (k, name, cur) => w(sref.set({ [k]: cur.filter(x => x !== name) }, { merge: true }))
+  };
+}
+
+function getFb() { try { const o = JSON.parse(localStorage.getItem(FBKEY)); return o && o.config && o.config.apiKey ? o : null; } catch (e) { return null; } }
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Failed to load ' + src)); document.head.appendChild(s); }); }
+async function loadFirebase() {
+  await loadScript(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-app-compat.js`);
+  await loadScript(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-firestore-compat.js`);
+}
+function setSync(s) {
+  if (syncStatus === s) return;
+  syncStatus = s;
+  if (me) { renderHeader(); icons(); } else if (booted || !ready) renderLock();
+}
+
+/* ---------------- Data arrival ---------------- */
+function txSort(a, b) { return (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0); }
+function onData(d) {
+  data = {
+    tx: (d.tx || []).filter(t => t && t.id && t.date).sort(txSort),
+    bills: (d.bills || []).filter(b => b && b.id),
+    goals: (d.goals || []).filter(g => g && g.id).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)),
+    contribs: (d.contribs || []).filter(c => c && c.id),
+    settings: normSettings(d.settings)
+  };
+  ready = true;
+  if (!booted) {
+    booted = true;
+    const s = sessStore().getItem(SESSKEY);
+    if ((s === 'husband' || s === 'wife') && data.settings.pins[s]) { me = s; showApp(); return; }
+  }
+  if (me) {
+    const active = document.activeElement, id = active && active.id, pos = active && active.selectionStart;
+    render();
+    if (id === 'txSearch') { const el = document.getElementById(id); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) {} } }
+  } else renderLock();
+}
+
+/* =====================================================================
+   Calculations
+   ===================================================================== */
+const txIn = (from, to) => data.tx.filter(t => t.date >= from && t.date <= to);
+function sums(list) {
+  const r = { inc: 0, exp: 0, by: { husband: { inc: 0, exp: 0 }, wife: { inc: 0, exp: 0 } } };
+  for (const t of list) { const a = +t.amount || 0; const p = r.by[t.loggedBy]; if (t.type === 'income') { r.inc += a; if (p) p.inc += a; } else { r.exp += a; if (p) p.exp += a; } }
+  r.net = r.inc - r.exp; return r;
+}
+function spentByCat(m) { const o = {}; for (const t of data.tx) if (t.type === 'expense' && t.date.startsWith(m)) o[t.category] = (o[t.category] || 0) + (+t.amount || 0); return o; }
+function period() {
+  if (ui.tf === 'today') { const t = todayStr(); return [t, t]; }
+  if (ui.tf === 'week') return weekRange();
+  return [ui.month + '-01', ui.month + '-' + pad(daysInMonth(ui.month))];
+}
+function periodLabel() {
+  const [f, t] = period();
+  if (ui.tf === 'today') return 'Today · ' + fmtDateY(f);
+  if (ui.tf === 'week') return 'This week · ' + fmtDate(f) + ' – ' + fmtDate(t);
+  return monthLabel(ui.month);
+}
+function computeAlerts(m, txs = data.tx) {
+  const out = [], sp = {}; let inc = 0, exp = 0;
+  for (const t of txs) { if (!t.date || !t.date.startsWith(m)) continue; const a = +t.amount || 0; if (t.type === 'income') inc += a; else { exp += a; sp[t.category] = (sp[t.category] || 0) + a; } }
+  for (const [cat, lim] of Object.entries(S().budgets)) {
+    if (!(lim > 0)) continue;
+    const p = (sp[cat] || 0) / lim;
+    if (p >= 1) out.push({ lvl: 'red', key: 'b:' + cat, text: `${cat} is over budget — ${Math.round(p * 100)}% used` });
+    else if (p >= 0.8) out.push({ lvl: 'amber', key: 'b:' + cat, text: `${cat} has used ${Math.round(p * 100)}% of its monthly budget` });
+  }
+  const lb = S().lowBal; const thr = lb.mode === 'pct' ? inc * (+lb.value || 0) / 100 : (+lb.value || 0); const rem = inc - exp;
+  if ((inc > 0 || exp > 0) && rem < thr) {
+    out.push({ lvl: rem < 0 ? 'red' : 'amber', key: 'low', text: rem < 0 ? `Monthly balance is negative (${money(rem)})` : `Remaining balance ${money(rem)} is below your ${lb.mode === 'pct' ? lb.value + '% of income' : 'low-balance'} threshold (${money(thr)})` });
+  }
+  return out.sort((a, b) => (a.lvl === 'red' ? 0 : 1) - (b.lvl === 'red' ? 0 : 1));
+}
+function checkAlertsAfter(obj) {
+  if (obj.type !== 'expense') return;
+  const proj = data.tx.filter(x => x.id !== obj.id).concat(obj);
+  computeAlerts(obj.date.slice(0, 7), proj).filter(a => a.key === 'b:' + obj.category || a.key === 'low')
+    .forEach((a, i) => setTimeout(() => toast(a.text, a.lvl === 'red' ? 'error' : 'warn', 5000), 500 + i * 350));
+}
+function billStatus(b, m) {
+  const txId = b.paid && b.paid[m];
+  const tx = txId && data.tx.find(t => t.id === txId);
+  const dd = Math.min(Math.max(1, +b.dueDay || 1), daysInMonth(m));
+  const due = `${m}-${pad(dd)}`;
+  if (tx) return { paid: true, tx, due };
+  const t = todayStr(); const days = dayDiff(t, due);
+  return { paid: false, due, days, state: days < 0 ? 'overdue' : days <= 5 ? 'soon' : 'upcoming' };
+}
+function billsFor(m) { return data.bills.filter(b => !b.startMonth || b.startMonth <= m).map(b => ({ b, st: billStatus(b, m) })).sort((x, y) => x.st.due.localeCompare(y.st.due) || x.b.title.localeCompare(y.b.title)); }
+function goalStats(g) { const cs = data.contribs.filter(c => c.goalId === g.id); let saved = 0, h = 0, w = 0; cs.forEach(c => { const a = +c.amount || 0; saved += a; if (c.by === 'husband') h += a; else if (c.by === 'wife') w += a; }); return { saved, h, w, cs }; }
+function canonType(kind, cat) { const L = kind === 'income' ? S().incomeTypes : S().expenseTypes; return L.find(x => x.toLowerCase() === cat.toLowerCase()) || cat; }
+function ensureType(kind, cat) { const key = kind === 'income' ? 'incomeTypes' : 'expenseTypes'; const L = S()[key]; if (!L.some(x => x.toLowerCase() === cat.toLowerCase())) { store.addType(key, cat, L); L.push(cat); } }
+function saveTx(obj) { store.put('tx', obj); checkAlertsAfter(obj); }
+
+/* =====================================================================
+   Rendering — shell
+   ===================================================================== */
+function showApp() { $('#lock').classList.add('hidden'); $('#lock').innerHTML = ''; $('#app').classList.remove('hidden'); render(); }
+function render() { if (!me) return; renderHeader(); renderView(); renderNav(); renderInstallTip(); icons(); }
+
+function modeBadge(light) {
+  const M = {
+    local: ['Local Mode', 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300', 'hard-drive'],
+    synced: ['Cloud Synced', 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300', 'cloud'],
+    connecting: ['Connecting…', 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300', 'loader'],
+    offline: ['Cloud · Offline', 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300', 'cloud-off'],
+    error: ['Sync Error', 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300', 'cloud-off']
+  }[syncStatus] || ['Local Mode', '', 'hard-drive'];
+  const cls = light ? 'bg-white/15 text-white' : M[1];
+  return `<span class="st inline-flex items-center gap-1 ${cls}"><i data-lucide="${M[2]}" class="w-3 h-3"></i>${M[0]}</span>`;
+}
+
+function renderHeader() {
+  const n = nm(me);
+  $('#header').innerHTML = `
+  <div class="max-w-lg mx-auto px-4 py-3 flex items-center gap-2">
+    <div class="w-10 h-10 shrink-0 rounded-full ${me === 'husband' ? 'bg-sky-500' : 'bg-pink-500'} text-white grid place-items-center font-bold">${esc((n[0] || '?').toUpperCase())}</div>
+    <div class="flex-1 min-w-0 ml-1"><div class="font-semibold truncate leading-tight">${esc(n)}</div>${modeBadge()}</div>
+    <button data-act="mask" class="hbtn ${masked ? '' : '!bg-teal-600 !text-white'}" aria-label="${masked ? 'Show amounts' : 'Hide amounts'}"><i data-lucide="${masked ? 'eye-off' : 'eye'}"></i></button>
+    <button data-act="theme" class="hbtn" aria-label="Toggle theme"><i data-lucide="${isDark() ? 'sun' : 'moon'}"></i></button>
+    <button data-act="settings" class="hbtn" aria-label="Settings"><i data-lucide="settings"></i></button>
+    <button data-act="lock" class="hbtn" aria-label="Lock / switch user"><i data-lucide="lock"></i></button>
+  </div>`;
+}
+
+function renderNav() {
+  const items = [['dash', 'layout-dashboard', 'Dashboard'], ['tx', 'list', 'Transactions'], ['bb', 'wallet', 'Budgets & Bills'], ['goals', 'target', 'Goals']];
+  $('#nav').innerHTML = `<div class="max-w-lg mx-auto grid grid-cols-4">${items.map(([k, ic, l]) => `
+    <button data-act="nav" data-v="${k}" class="flex flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] leading-tight text-center font-medium ${ui.view === k ? 'text-teal-600 dark:text-teal-400' : 'text-slate-500'}">
+      <i data-lucide="${ic}" class="w-5 h-5"></i>${l}</button>`).join('')}</div>`;
+}
+
+function renderView() {
+  const v = $('#view');
+  v.innerHTML = ui.view === 'dash' ? viewDash() : ui.view === 'tx' ? viewTx() : ui.view === 'bb' ? viewBB() : viewGoals();
+  if (ui.view === 'tx') fillTxList();
+}
+
+function isStandalone() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+function renderInstallTip() {
+  const box = $('#installTip'); if (!box) return;
+  if (isStandalone() || localStorage.getItem(INSTALLKEY)) { box.innerHTML = ''; return; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const msg = ios ? 'In Safari tap the Share icon, then “Add to Home Screen”.' : deferredPrompt ? 'Launch it full-screen like a native app.' : 'Open the browser menu (⋮) and choose “Add to Home screen” or “Install app”.';
+  box.innerHTML = `<div class="max-w-lg mx-auto px-4 pt-3"><div class="flex items-start gap-3 rounded-2xl bg-teal-50 dark:bg-teal-500/10 border border-teal-200/70 dark:border-teal-500/20 p-3 text-sm">
+    <i data-lucide="smartphone" class="w-5 h-5 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5"></i>
+    <div class="flex-1"><div class="font-semibold">Install App to Home Screen</div><div class="text-slate-600 dark:text-slate-300 text-xs mt-0.5">${msg}</div>
+    ${!ios && deferredPrompt ? `<button data-act="install" class="btn-primary !py-1.5 !px-3 text-xs mt-2">Install</button>` : ''}</div>
+    <button data-act="dismissInstall" class="text-slate-400 p-1" aria-label="Dismiss"><i data-lucide="x" class="w-4 h-4"></i></button></div></div>`;
+}
+
+function monthSwitcher() {
+  const now = ui.month === curMonth();
+  return `<div class="card !py-1.5 !px-1.5 flex items-center justify-between">
+    <button data-act="month" data-d="-1" class="ibtn" aria-label="Previous month"><i data-lucide="chevron-left"></i></button>
+    <button data-act="monthNow" class="flex flex-col items-center leading-tight"><span class="font-semibold">${monthLabel(ui.month)}</span>${now ? '' : '<span class="text-[11px] text-teal-600 dark:text-teal-400">Tap to return to this month</span>'}</button>
+    <button data-act="month" data-d="1" class="ibtn" aria-label="Next month"><i data-lucide="chevron-right"></i></button></div>`;
+}
+
+/* =====================================================================
+   Dashboard
+   ===================================================================== */
+function viewDash() {
+  const m = ui.month, al = computeAlerts(m), [from, to] = period(), s = sums(txIn(from, to));
+  const tabs = { today: 'Today', week: 'This Week', month: monthShort(m) };
+  return `${monthSwitcher()}
+  ${alertsBanner(al)}
+  <div class="card">
+    <div class="seg">${Object.keys(tabs).map(k => `<button data-act="tf" data-k="${k}" class="${ui.tf === k ? 'on' : ''}">${tabs[k]}</button>`).join('')}</div>
+    <div class="text-xs text-slate-500 mt-4">${periodLabel()}</div>
+    <div class="text-[11px] uppercase tracking-wide font-semibold text-slate-500 mt-2">Remaining balance</div>
+    <div class="text-3xl font-extrabold tracking-tight mt-0.5 ${!masked && s.net < 0 ? 'text-rose-600 dark:text-rose-400' : ''}">${money(s.net)}</div>
+    <div class="grid grid-cols-2 gap-3 mt-4">
+      <div class="rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 p-3"><div class="flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"><i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i>Income</div><div class="font-bold mt-1 truncate">${money(s.inc)}</div></div>
+      <div class="rounded-2xl bg-rose-50 dark:bg-rose-500/10 p-3"><div class="flex items-center gap-1 text-xs font-medium text-rose-700 dark:text-rose-300"><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>Expenses</div><div class="font-bold mt-1 truncate">${money(s.exp)}</div></div>
+    </div>
+    ${splitBar('Income contribution', s.by.husband.inc, s.by.wife.inc)}
+    ${splitBar('Spending', s.by.husband.exp, s.by.wife.exp)}
+  </div>
+  ${dueBillsCard(m)}
+  ${budgetMini(m)}
+  ${chartCard(m)}
+  ${recentCard()}`;
+}
+
+function alertsBanner(al) {
+  if (!al.length) return '';
+  const red = al.some(a => a.lvl === 'red');
+  return `<div class="rounded-3xl border ${red ? 'border-rose-200 bg-rose-50 dark:bg-rose-500/10 dark:border-rose-500/30' : 'border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30'}">
+    <button data-act="toggleAlerts" class="w-full flex items-center gap-2 px-4 py-3 text-left">
+      <i data-lucide="triangle-alert" class="w-5 h-5 ${red ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'}"></i>
+      <span class="flex-1 font-semibold text-sm">${al.length} alert${al.length > 1 ? 's' : ''} · ${monthLabel(ui.month, true)}</span>
+      <i data-lucide="${ui.alertsOpen ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i></button>
+    ${ui.alertsOpen ? `<ul class="px-4 pb-3 space-y-1.5">${al.map(a => `<li class="flex gap-2 text-sm"><span class="mt-1.5 w-2 h-2 rounded-full shrink-0 ${a.lvl === 'red' ? 'bg-rose-500' : 'bg-amber-500'}"></span><span>${esc(a.text)}</span></li>`).join('')}</ul>` : ''}
+  </div>`;
+}
+
+function splitBar(label, h, w) {
+  const t = h + w, hp = t ? Math.round(h / t * 100) : 50, wp = t ? 100 - hp : 50;
+  return `<div class="mt-4">
+    <div class="flex justify-between text-xs mb-1.5"><span class="font-semibold text-slate-600 dark:text-slate-300">${label}</span>${t ? '' : '<span class="text-slate-400">No entries</span>'}</div>
+    <div class="h-2.5 rounded-full overflow-hidden flex bg-slate-200 dark:bg-slate-800">${t ? `<div class="bg-sky-500" style="width:${hp}%"></div><div class="bg-pink-500" style="width:${wp}%"></div>` : ''}</div>
+    <div class="flex justify-between gap-2 text-xs mt-1.5 text-slate-600 dark:text-slate-300">
+      <span class="truncate"><span class="dot bg-sky-500"></span>${esc(nm('husband'))}${t ? ' ' + hp + '%' : ''} · ${money(h)}</span>
+      <span class="truncate text-right"><span class="dot bg-pink-500"></span>${esc(nm('wife'))}${t ? ' ' + wp + '%' : ''} · ${money(w)}</span></div></div>`;
+}
+
+function billRow({ b, st }, m) {
+  let chip;
+  if (st.paid) chip = `<span class="st bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">Paid</span>`;
+  else if (st.state === 'overdue') chip = `<span class="st bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">Overdue</span>`;
+  else if (st.state === 'soon') chip = `<span class="st bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">${st.days === 0 ? 'Due today' : 'Due in ' + st.days + 'd'}</span>`;
+  else chip = `<span class="st bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Upcoming</span>`;
+  const tile = st.paid ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : st.state === 'overdue' ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300' : st.state === 'soon' ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+  const d = +st.due.slice(8);
+  return `<div class="flex items-center gap-3 py-2.5">
+    <div class="w-11 h-11 rounded-2xl grid place-items-center shrink-0 text-center leading-none ${tile}"><div><div class="text-[9px] uppercase font-semibold">${monthShort(m)}</div><div class="font-bold text-base">${d}</div></div></div>
+    <button data-act="editBill" data-id="${b.id}" class="flex-1 min-w-0 text-left">
+      <div class="font-medium truncate">${esc(b.title)}</div>
+      <div class="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5 min-w-0">${chip}<span class="truncate">${st.paid ? moneyAbs(st.tx.amount) + ' · ' + esc(nm(st.tx.loggedBy)) : money(+b.amount) + (b.variable ? ' est.' : '')}</span></div></button>
+    ${st.paid ? `<button data-act="unpay" data-id="${b.id}" class="btn-ghost !px-3 !py-2 text-xs">Undo</button>`
+              : `<button data-act="pay" data-id="${b.id}" class="btn-primary !px-3 !py-2 text-xs"><i data-lucide="check" class="w-4 h-4"></i>Paid</button>`}
+  </div>`;
+}
+
+function dueBillsCard(m) {
+  if (!data.bills.length) return `<div class="card"><div class="flex items-center gap-2"><i data-lucide="receipt" class="w-5 h-5 text-teal-600"></i><h3 class="ctitle">Upcoming Bills</h3></div>
+    <p class="text-sm text-slate-500 mt-1">Add fixed commitments like rent, car loan or Unifi to track them monthly.</p>
+    <button data-act="goto" data-v="bb" data-t="bills" class="btn-ghost w-full mt-3"><i data-lucide="plus" class="w-4 h-4"></i>Add a recurring bill</button></div>`;
+  const all = billsFor(m), unpaid = all.filter(x => !x.st.paid);
+  return `<div class="card">
+    <div class="flex items-center justify-between"><div class="flex items-center gap-2"><i data-lucide="receipt" class="w-5 h-5 text-teal-600"></i><h3 class="ctitle">Upcoming / Due Bills</h3></div>
+    <button data-act="goto" data-v="bb" data-t="bills" class="text-xs font-semibold text-teal-600 dark:text-teal-400">${all.length - unpaid.length}/${all.length} paid ›</button></div>
+    ${unpaid.length ? `<div class="divide-y divide-slate-100 dark:divide-slate-800 mt-1">${unpaid.slice(0, 5).map(x => billRow(x, m)).join('')}</div>${unpaid.length > 5 ? `<button data-act="goto" data-v="bb" data-t="bills" class="text-xs text-slate-500 mt-1">+${unpaid.length - 5} more</button>` : ''}`
+      : `<div class="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-300 mt-3"><i data-lucide="circle-check" class="w-4 h-4"></i>All bills paid for ${monthLabel(m)}</div>`}
+  </div>`;
+}
+
+function budgetRow(cat, lim, spent) {
+  const p = lim > 0 ? spent / lim : 0, pct = Math.round(p * 100), rem = lim - spent;
+  const col = p >= 1 ? 'bg-rose-500' : p >= .75 ? 'bg-amber-500' : 'bg-emerald-500';
+  const tc = p >= 1 ? 'text-rose-600 dark:text-rose-400' : p >= .75 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400';
+  return `<button data-act="editBudget" data-cat="${esc(cat)}" class="w-full text-left py-2.5">
+    <div class="flex justify-between items-baseline gap-2"><span class="font-medium truncate">${esc(cat)}</span><span class="text-xs font-bold ${tc}">${pct}%</span></div>
+    <div class="h-2 mt-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full ${col} rounded-full transition-all" style="width:${Math.min(100, pct)}%"></div></div>
+    <div class="flex justify-between gap-2 text-xs text-slate-500 mt-1"><span>${money(spent)} / ${money(lim)}</span><span class="${rem < 0 ? 'text-rose-600 dark:text-rose-400 font-medium' : ''}">${rem < 0 ? 'Over by ' + money(-rem) : money(rem) + ' left'}</span></div></button>`;
+}
+
+function budgetMini(m) {
+  const b = Object.entries(S().budgets).filter(([, l]) => l > 0);
+  if (!b.length) return `<div class="card"><div class="flex items-center gap-2"><i data-lucide="gauge" class="w-5 h-5 text-teal-600"></i><h3 class="ctitle">Budgets</h3></div>
+    <p class="text-sm text-slate-500 mt-1">Set monthly limits per category to get 80% and over-budget alerts.</p>
+    <button data-act="goto" data-v="bb" data-t="budgets" class="btn-ghost w-full mt-3"><i data-lucide="plus" class="w-4 h-4"></i>Set a budget</button></div>`;
+  const sp = spentByCat(m);
+  const rows = b.map(([c, l]) => ({ c, l, s: sp[c] || 0 })).sort((x, y) => y.s / y.l - x.s / x.l).slice(0, 4);
+  return `<div class="card"><div class="flex items-center justify-between"><div class="flex items-center gap-2"><i data-lucide="gauge" class="w-5 h-5 text-teal-600"></i><h3 class="ctitle">Budgets</h3></div>
+    <button data-act="goto" data-v="bb" data-t="budgets" class="text-xs font-semibold text-teal-600 dark:text-teal-400">See all ›</button></div>
+    <div class="divide-y divide-slate-100 dark:divide-slate-800">${rows.map(r => budgetRow(r.c, r.l, r.s)).join('')}</div></div>`;
+}
+
+function chartCard(m) {
+  const months = [...Array(6)].map((_, i) => addMonths(m, i - 5));
+  const vals = months.map(mm => { let i = 0, e = 0; for (const t of data.tx) if (t.date.startsWith(mm)) { if (t.type === 'income') i += +t.amount || 0; else e += +t.amount || 0; } return { mm, i, e }; });
+  const max = niceMax(Math.max(1, ...vals.flatMap(v => [v.i, v.e])));
+  const W = 340, H = 190, L = 40, R = 4, T = 10, B = 24, ch = H - T - B, cw = W - L - R, gw = cw / 6, bw = Math.min(16, gw * 0.3);
+  let svg = '';
+  vals.forEach((v, idx) => { if (idx === ui.chartSel) svg += `<rect x="${L + gw * idx + 2}" y="${T - 4}" width="${gw - 4}" height="${ch + B + 2}" rx="8" class="fill-slate-100 dark:fill-slate-800"/>`; });
+  for (let k = 0; k <= 4; k++) {
+    const y = T + ch - ch * k / 4;
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" class="stroke-slate-200 dark:stroke-slate-700" stroke-width="1" ${k ? 'stroke-dasharray="3 3"' : ''}/>`;
+    svg += `<text x="${L - 6}" y="${y + 3}" text-anchor="end" font-size="9" class="fill-slate-400">${compact(max * k / 4)}</text>`;
+  }
+  vals.forEach((v, idx) => {
+    const cx = L + gw * idx + gw / 2, hi = ch * v.i / max, he = ch * v.e / max, sel = idx === ui.chartSel;
+    svg += `<g data-act="chartSel" data-i="${idx}" style="cursor:pointer">
+      <rect x="${L + gw * idx}" y="${T}" width="${gw}" height="${ch + B}" fill="transparent"/>
+      <rect x="${cx - bw - 1.5}" y="${T + ch - hi}" width="${bw}" height="${hi}" rx="3" class="fill-emerald-500"/>
+      <rect x="${cx + 1.5}" y="${T + ch - he}" width="${bw}" height="${he}" rx="3" class="fill-rose-500"/>
+      <text x="${cx}" y="${H - 7}" text-anchor="middle" font-size="10" font-weight="${sel ? 700 : 500}" class="${sel ? 'fill-slate-900 dark:fill-white' : 'fill-slate-500'}">${monthShort(v.mm)}</text></g>`;
+  });
+  const sv = vals[ui.chartSel] || vals[5];
+  return `<div class="card">
+    <div class="flex items-center justify-between"><div class="flex items-center gap-2"><i data-lucide="chart-column" class="w-5 h-5 text-teal-600"></i><h3 class="ctitle">6-Month Trend</h3></div>
+    <div class="flex gap-3 text-[11px] text-slate-500"><span><span class="dot bg-emerald-500"></span>Income</span><span><span class="dot bg-rose-500"></span>Expenses</span></div></div>
+    <svg viewBox="0 0 ${W} ${H}" class="w-full mt-3 select-none">${svg}</svg>
+    <div class="mt-2 rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-3 text-sm">
+      <div class="font-semibold mb-1">${monthLabel(sv.mm)}</div>
+      <div class="grid grid-cols-3 gap-2 text-xs"><div><div class="text-slate-500">Income</div><div class="font-semibold text-emerald-600 dark:text-emerald-400 truncate">${money(sv.i)}</div></div>
+      <div><div class="text-slate-500">Expenses</div><div class="font-semibold text-rose-600 dark:text-rose-400 truncate">${money(sv.e)}</div></div>
+      <div><div class="text-slate-500">Net</div><div class="font-semibold truncate">${money(sv.i - sv.e)}</div></div></div></div>
+  </div>`;
+}
+
+function txRow(t) {
+  const inc = t.type === 'income';
+  return `<button data-act="editTx" data-id="${t.id}" class="w-full flex items-center gap-3 py-2.5 px-1 text-left">
+    <div class="w-10 h-10 rounded-2xl grid place-items-center shrink-0 ${inc ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'}"><i data-lucide="${inc ? 'arrow-down-left' : 'arrow-up-right'}" class="w-5 h-5"></i></div>
+    <div class="flex-1 min-w-0">
+      <div class="flex items-center gap-1.5 min-w-0"><span class="badge">${esc(t.category)}</span>${t.billId ? '<i data-lucide="receipt" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>' : ''}${t.goalId ? '<i data-lucide="piggy-bank" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>' : ''}</div>
+      <div class="text-sm truncate mt-0.5">${t.note ? esc(t.note) : '<span class="text-slate-400">No note</span>'}</div>
+      <div class="text-[11px] text-slate-500"><span class="dot ${t.loggedBy === 'husband' ? 'bg-sky-500' : 'bg-pink-500'}"></span>${esc(nm(t.loggedBy))} · ${fmtDate(t.date)}</div></div>
+    <div class="font-semibold text-right whitespace-nowrap ${inc ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-200'}">${inc ? '+' : '−'}${moneyAbs(t.amount)}</div></button>`;
+}
+
+function recentCard() {
+  const r = data.tx.slice(0, 5);
+  return `<div class="card"><div class="flex items-center justify-between"><div class="flex items-center gap-2"><i data-lucide="history" class="w-5 h-5 text-teal-600"></i><h3 class="ctitle">Recent Activity</h3></div>
+    ${r.length ? '<button data-act="nav" data-v="tx" class="text-xs font-semibold text-teal-600 dark:text-teal-400">See all ›</button>' : ''}</div>
+    ${r.length ? `<div class="divide-y divide-slate-100 dark:divide-slate-800 mt-1">${r.map(txRow).join('')}</div>` : '<p class="text-sm text-slate-500 mt-2">No transactions yet. Tap the + button to log your first one.</p>'}</div>`;
+}
+
+/* =====================================================================
+   Transactions
+   ===================================================================== */
+function viewTx() {
+  const pills = [['all', 'All'], ['expense', 'Expenses'], ['income', 'Income'], ['husband', nm('husband')], ['wife', nm('wife')]];
+  return `<div class="relative"><i data-lucide="search" class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+    <input id="txSearch" class="input !pl-11 !bg-white dark:!bg-slate-900" placeholder="Search note, type or amount" value="${esc(ui.txSearch)}" autocomplete="off" type="search"></div>
+  <div class="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4">${pills.map(([k, l]) => `<button data-act="txFilter" data-f="${k}" class="pill ${ui.txFilter === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
+  <div id="txList"></div>`;
+}
+
+function fillTxList() {
+  const box = $('#txList'); if (!box) return;
+  const q = ui.txSearch.trim().toLowerCase(), qn = q.replace(/[^0-9.]/g, ''), f = ui.txFilter;
+  const list = data.tx.filter(t => {
+    if (f === 'expense' && t.type !== 'expense') return false;
+    if (f === 'income' && t.type !== 'income') return false;
+    if ((f === 'husband' || f === 'wife') && t.loggedBy !== f) return false;
+    if (!q) return true;
+    const amt = +t.amount || 0;
+    return (t.note || '').toLowerCase().includes(q) || (t.category || '').toLowerCase().includes(q) || nm(t.loggedBy).toLowerCase().includes(q)
+      || (qn && (amt.toFixed(2).includes(qn) || String(amt).includes(qn)));
+  });
+  const s = sums(list);
+  let html = `<div class="flex items-center justify-between text-xs text-slate-500 px-1 mb-2"><span>${list.length} entr${list.length === 1 ? 'y' : 'ies'}</span><span><span class="text-emerald-600 dark:text-emerald-400">+${moneyAbs(s.inc)}</span> · <span class="text-rose-600 dark:text-rose-400">−${moneyAbs(s.exp)}</span></span></div>`;
+  if (!list.length) html += `<div class="card text-center py-10"><i data-lucide="search-x" class="w-8 h-8 mx-auto text-slate-300"></i><p class="text-sm text-slate-500 mt-2">${data.tx.length ? 'No matching transactions.' : 'No transactions yet — tap + to add one.'}</p></div>`;
+  else {
+    const shown = list.slice(0, ui.txLimit); let curM = '', groups = '';
+    shown.forEach(t => {
+      const m = t.date.slice(0, 7);
+      if (m !== curM) { if (curM) groups += '</div></div>'; curM = m; groups += `<div class="card !py-2 mb-3"><div class="text-xs font-bold uppercase tracking-wide text-slate-500 pt-2 px-1">${monthLabel(m)}</div><div class="divide-y divide-slate-100 dark:divide-slate-800">`; }
+      groups += txRow(t);
+    });
+    groups += '</div></div>';
+    html += groups;
+    if (list.length > shown.length) html += `<button data-act="txMore" class="btn-ghost w-full">Show more (${list.length - shown.length} left)</button>`;
+  }
+  box.innerHTML = html;
+}
+
+/* =====================================================================
+   Budgets & Bills
+   ===================================================================== */
+function viewBB() {
+  return `${monthSwitcher()}
+  <div class="seg"><button data-act="bbTab" data-t="budgets" class="${ui.bbTab === 'budgets' ? 'on' : ''}">Budgets</button><button data-act="bbTab" data-t="bills" class="${ui.bbTab === 'bills' ? 'on' : ''}">Recurring Bills</button></div>
+  ${ui.bbTab === 'budgets' ? budgetsPanel() : billsPanel()}`;
+}
+
+function budgetsPanel() {
+  const m = ui.month, sp = spentByCat(m), B = S().budgets;
+  const rows = Object.entries(B).filter(([, l]) => l > 0).map(([c, l]) => ({ c, l, s: sp[c] || 0 })).sort((x, y) => y.s / y.l - x.s / x.l);
+  const unb = Object.entries(sp).filter(([c]) => !(B[c] > 0)).sort((a, b) => b[1] - a[1]);
+  const tl = rows.reduce((a, r) => a + r.l, 0), ts = rows.reduce((a, r) => a + r.s, 0);
+  let html = '';
+  if (rows.length) {
+    const p = tl ? ts / tl : 0, col = p >= 1 ? 'bg-rose-500' : p >= .75 ? 'bg-amber-500' : 'bg-emerald-500';
+    html += `<div class="card"><div class="text-[11px] uppercase tracking-wide font-semibold text-slate-500">Budgeted spending · ${monthLabel(m)}</div>
+      <div class="flex items-baseline justify-between mt-1"><div class="text-2xl font-extrabold">${money(ts)}</div><div class="text-sm text-slate-500">of ${money(tl)}</div></div>
+      <div class="h-2.5 mt-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full ${col}" style="width:${Math.min(100, Math.round(p * 100))}%"></div></div>
+      <div class="text-xs text-slate-500 mt-1.5">${Math.round(p * 100)}% used · ${tl - ts >= 0 ? money(tl - ts) + ' remaining' : 'Over by ' + money(ts - tl)}</div></div>
+    <div class="card !py-1"><div class="divide-y divide-slate-100 dark:divide-slate-800">${rows.map(r => budgetRow(r.c, r.l, r.s)).join('')}</div></div>`;
+  } else html += `<div class="card text-center py-8"><i data-lucide="gauge" class="w-8 h-8 mx-auto text-slate-300"></i><p class="text-sm text-slate-500 mt-2">No budgets yet. Set a monthly limit for any expense type.</p></div>`;
+  html += `<button data-act="addBudget" class="btn-primary w-full"><i data-lucide="plus" class="w-4 h-4"></i>Set Budget Limit</button>`;
+  if (unb.length) html += `<div class="card"><h3 class="ctitle mb-1">Spending without a budget</h3>${unb.map(([c, v]) => `
+    <div class="flex items-center justify-between py-2 gap-2"><div class="min-w-0"><div class="font-medium truncate">${esc(c)}</div><div class="text-xs text-slate-500">${money(v)} this month</div></div>
+    <button data-act="editBudget" data-cat="${esc(c)}" class="btn-ghost !py-2 !px-3 text-xs">Set limit</button></div>`).join('')}</div>`;
+  html += `<p class="hint px-1">Limits apply to every month. Colours: green &lt; 75%, amber 75–99%, red ≥ 100%.</p>`;
+  return html;
+}
+
+function billsPanel() {
+  const m = ui.month, all = billsFor(m);
+  const paid = all.filter(x => x.st.paid);
+  const expTotal = all.reduce((a, x) => a + (+x.b.amount || 0), 0), paidTotal = paid.reduce((a, x) => a + (+x.st.tx.amount || 0), 0);
+  let html = '';
+  if (all.length) html += `<div class="card"><div class="flex items-center justify-between"><div><div class="text-[11px] uppercase tracking-wide font-semibold text-slate-500">Bills paid · ${monthLabel(m)}</div>
+      <div class="text-2xl font-extrabold mt-1">${paid.length}<span class="text-slate-400 text-lg font-semibold">/${all.length}</span></div></div>
+      <div class="text-right text-sm"><div class="text-slate-500 text-xs">Paid</div><div class="font-semibold">${money(paidTotal)}</div><div class="text-slate-500 text-xs mt-1">Expected</div><div class="font-semibold">${money(expTotal)}</div></div></div></div>
+    <div class="card !py-1"><div class="divide-y divide-slate-100 dark:divide-slate-800">${all.map(x => billRow(x, m)).join('')}</div></div>`;
+  else html += `<div class="card text-center py-8"><i data-lucide="receipt" class="w-8 h-8 mx-auto text-slate-300"></i><p class="text-sm text-slate-500 mt-2">${data.bills.length ? 'No bills were active in this month.' : 'No recurring bills yet. Add mortgage, car loan, Unifi, insurance…'}</p></div>`;
+  html += `<button data-act="addBill" class="btn-primary w-full"><i data-lucide="plus" class="w-4 h-4"></i>Add Recurring Bill</button>
+    <p class="hint px-1">Tapping <b>Paid</b> logs an expense for ${monthLabel(m)} under your name. Bills marked “amount varies” ask for the actual amount first. Tap a bill to edit it.</p>`;
+  return html;
+}
+
+/* =====================================================================
+   Goals
+   ===================================================================== */
+function viewGoals() {
+  let tS = 0, tT = 0; data.goals.forEach(g => { tS += goalStats(g).saved; tT += +g.target || 0; });
+  const p = tT ? Math.round(tS / tT * 100) : 0;
+  let html = `<div class="card bg-gradient-to-br from-teal-600 to-emerald-700 !border-0 text-white">
+    <div class="text-[11px] uppercase tracking-wide font-semibold text-teal-100">Total saved across goals</div>
+    <div class="text-3xl font-extrabold mt-1">${money(tS)}</div>
+    <div class="text-sm text-teal-100 mt-0.5">of ${money(tT)} target${data.goals.length ? ' · ' + p + '%' : ''}</div>
+    <div class="h-2 mt-3 rounded-full bg-white/20 overflow-hidden"><div class="h-full bg-white rounded-full" style="width:${Math.min(100, p)}%"></div></div></div>`;
+  html += data.goals.length ? data.goals.map(goalCard).join('') : `<div class="card text-center py-8"><i data-lucide="piggy-bank" class="w-8 h-8 mx-auto text-slate-300"></i><p class="text-sm text-slate-500 mt-2">Create shared jars like Emergency Fund, Family Holiday or Home Renovation.</p></div>`;
+  html += `<button data-act="addGoal" class="btn-primary w-full"><i data-lucide="plus" class="w-4 h-4"></i>New Savings Goal</button>`;
+  return html;
+}
+
+function goalCard(g) {
+  const st = goalStats(g), tgt = +g.target || 0, p = tgt > 0 ? st.saved / tgt : 0, pct = Math.max(0, Math.round(p * 100)), done = p >= 1;
+  let info = 'No target date';
+  if (g.targetDate) {
+    const days = dayDiff(todayStr(), g.targetDate);
+    if (done) info = `Reached! · target ${fmtDateY(g.targetDate)}`;
+    else if (days < 0) info = `<span class="text-rose-600 dark:text-rose-400">Target date passed (${fmtDateY(g.targetDate)})</span>`;
+    else { const ml = Math.max(1, Math.ceil(days / 30.44)); info = `${fmtDateY(g.targetDate)} · ${days}d left · ${money(Math.max(0, tgt - st.saved) / ml)}/mo`; }
+  } else if (done) info = 'Goal reached!';
+  return `<div class="card">
+    <button data-act="goalDetail" data-id="${g.id}" class="w-full text-left">
+      <div class="flex items-start gap-3"><div class="w-11 h-11 shrink-0 rounded-2xl grid place-items-center ${done ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300'}"><i data-lucide="${done ? 'trophy' : 'piggy-bank'}" class="w-5 h-5"></i></div>
+      <div class="flex-1 min-w-0"><div class="font-semibold truncate">${esc(g.name)}</div><div class="text-xs text-slate-500 mt-0.5">${info}</div></div>
+      <div class="text-sm font-bold ${done ? 'text-emerald-600 dark:text-emerald-400' : 'text-teal-600 dark:text-teal-400'}">${pct}%</div></div>
+      <div class="h-2.5 mt-3 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full rounded-full ${done ? 'bg-emerald-500' : 'bg-gradient-to-r from-teal-500 to-emerald-500'}" style="width:${Math.min(100, pct)}%"></div></div>
+      <div class="flex justify-between text-sm mt-2"><span class="font-semibold">${money(st.saved)}</span><span class="text-slate-500">of ${money(tgt)}</span></div>
+      <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 mt-1"><span><span class="dot bg-sky-500"></span>${esc(nm('husband'))}: ${money(st.h)}</span><span><span class="dot bg-pink-500"></span>${esc(nm('wife'))}: ${money(st.w)}</span></div>
+    </button>
+    <button data-act="addSavings" data-id="${g.id}" class="btn-primary w-full mt-3 !py-2.5"><i data-lucide="plus" class="w-4 h-4"></i>Add Savings</button></div>`;
+}
+
+/* =====================================================================
+   Sheets (bottom modals)
+   ===================================================================== */
+function openSheet(title, body, mount) {
+  const root = $('#sheet');
+  root.innerHTML = `<div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+    <div data-act="closeSheet" class="absolute inset-0 bg-slate-950/50 backdrop-blur-sm sheet-fade"></div>
+    <div class="sheet-panel relative w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sheet-up">
+      <div class="mx-auto w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 mb-3 sm:hidden"></div>
+      <div class="flex items-center justify-between mb-4"><h2 class="text-lg font-bold">${title}</h2><button data-act="closeSheet" class="ibtn" aria-label="Close"><i data-lucide="x"></i></button></div>
+      ${body}</div></div>`;
+  document.body.style.overflow = 'hidden';
+  icons();
+  if (mount) mount(root.querySelector('.sheet-panel'));
+}
+function closeSheet() { $('#sheet').innerHTML = ''; document.body.style.overflow = ''; }
+
+/* ---- Creatable combobox ---- */
+const comboLists = {};
+function combo(id, val) {
+  return `<input id="${id}" data-combo="${id}" class="input" value="${esc(val)}" placeholder="Pick below or type a new one" autocomplete="off" autocapitalize="words">
+  <div id="${id}_chips" class="flex flex-wrap gap-1.5 mt-2"></div>`;
+}
+function refreshCombo(id, list) {
+  if (list) comboLists[id] = list;
+  const inp = document.getElementById(id), box = document.getElementById(id + '_chips'); if (!inp || !box) return;
+  const raw = inp.value.trim(), q = raw.toLowerCase(), L = comboLists[id] || [];
+  const exact = L.some(x => x.toLowerCase() === q);
+  const items = exact || !q ? L : L.filter(x => x.toLowerCase().includes(q));
+  box.innerHTML = items.map(x => `<button type="button" data-act="comboPick" data-id="${id}" data-v="${esc(x)}" class="chip ${x.toLowerCase() === q ? 'chip-on' : ''}">${esc(x)}</button>`).join('')
+    + (q && !exact ? `<span class="chip chip-new"><i data-lucide="plus" class="w-3.5 h-3.5"></i>New type “${esc(raw)}” — saved for both of you</span>` : '');
+  icons();
+}
+
+/* ---- Transaction sheet ---- */
+function openTxSheet(t, preset = {}) {
+  const edit = !!t; let type = t ? t.type : (preset.type || 'expense');
+  const body = `<form id="txForm" class="space-y-4" autocomplete="off">
+    <div class="seg" id="txType"><button type="button" data-t="expense">Expense (−)</button><button type="button" data-t="income">Income (+)</button></div>
+    <div><label class="lbl">Amount</label><div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">${esc(S().currency)}</span>
+      <input id="fAmt" class="input !pl-14 !text-2xl !font-bold" type="text" inputmode="decimal" placeholder="0.00" value="${t ? (+t.amount).toFixed(2) : ''}"></div></div>
+    <div><label class="lbl">Type / Category</label>${combo('fCat', t ? t.category : '')}</div>
+    <div><label class="lbl">Note</label><input id="fNote" class="input" maxlength="140" value="${esc(t ? t.note || '' : '')}" placeholder="Optional description"></div>
+    <div><label class="lbl">Date</label><input id="fDate" type="date" class="input" value="${t ? t.date : todayStr()}"></div>
+    ${edit ? `<div class="text-xs text-slate-500">Logged by ${esc(nm(t.loggedBy))}${t.updatedBy && t.updatedBy !== t.loggedBy ? ' · edited by ' + esc(nm(t.updatedBy)) : ''}${t.billId ? ' · from a recurring bill' : ''}${t.goalId ? ' · linked to a savings goal' : ''}</div>` : ''}
+    <div class="flex gap-2 pt-1">${edit ? `<button type="button" id="txDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>` : ''}
+      <button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Changes' : 'Add Transaction'}</button></div></form>`;
+  openSheet(edit ? 'Edit Transaction' : 'New Transaction', body, root => {
+    const setType = tp => { type = tp; root.querySelectorAll('#txType button').forEach(b => b.classList.toggle('on', b.dataset.t === tp)); refreshCombo('fCat', tp === 'income' ? S().incomeTypes : S().expenseTypes); };
+    root.querySelectorAll('#txType button').forEach(b => b.onclick = () => setType(b.dataset.t));
+    setType(type);
+    if (!edit) setTimeout(() => { const a = root.querySelector('#fAmt'); a && a.focus(); }, 300);
+    root.querySelector('#txForm').onsubmit = e => {
+      e.preventDefault();
+      const amount = parseAmt(root.querySelector('#fAmt').value);
+      if (!(amount > 0)) return toast('Enter a valid amount', 'error');
+      let cat = root.querySelector('#fCat').value.trim();
+      if (!cat) return toast('Pick or type a category', 'error');
+      cat = canonType(type, cat); ensureType(type, cat);
+      const obj = { ...(t || {}), id: t ? t.id : uid(), type, amount, category: cat, note: root.querySelector('#fNote').value.trim(),
+        date: root.querySelector('#fDate').value || todayStr(), loggedBy: t ? t.loggedBy : me, createdAt: t ? t.createdAt || Date.now() : Date.now(), updatedAt: Date.now(), updatedBy: me };
+      saveTx(obj); closeSheet();
+      toast(edit ? 'Transaction updated' : (type === 'income' ? 'Income added' : 'Expense added'), 'success');
+    };
+    const del = root.querySelector('#txDel');
+    if (del) del.onclick = () => { if (confirm('Delete this transaction?')) { store.del('tx', t.id); closeSheet(); toast('Transaction deleted'); } };
+  });
+}
+
+/* ---- Budget sheet ---- */
+function openBudgetSheet(cat) {
+  const exists = !!(cat && S().budgets[cat] > 0);
+  const body = `<form id="bForm" class="space-y-4" autocomplete="off">
+    <div><label class="lbl">Expense type</label>${combo('fBCat', cat || '')}</div>
+    <div><label class="lbl">Monthly limit</label><div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">${esc(S().currency)}</span>
+      <input id="fBLim" class="input !pl-14 !text-xl !font-bold" inputmode="decimal" placeholder="1,200.00" value="${exists ? (+S().budgets[cat]).toFixed(2) : ''}"></div>
+      <p class="hint">Applies to every month. Alerts fire at 80% and 100%.</p></div>
+    <div class="flex gap-2">${exists ? `<button type="button" id="bDel" class="btn-danger" aria-label="Remove budget"><i data-lucide="trash-2" class="w-5 h-5"></i></button>` : ''}
+      <button type="submit" class="btn-primary flex-1 !py-3.5">Save Budget</button></div></form>`;
+  openSheet(exists ? 'Edit Budget' : 'Set Budget Limit', body, root => {
+    refreshCombo('fBCat', S().expenseTypes);
+    root.querySelector('#bForm').onsubmit = e => {
+      e.preventDefault();
+      let c = root.querySelector('#fBCat').value.trim(); const lim = parseAmt(root.querySelector('#fBLim').value);
+      if (!c) return toast('Choose an expense type', 'error');
+      if (!(lim > 0)) return toast('Enter a limit above zero', 'error');
+      c = canonType('expense', c); ensureType('expense', c);
+      if (exists && c !== cat) store.setSettingSub('budgets', cat, null);
+      store.setSettingSub('budgets', c, lim); closeSheet(); toast(`Budget saved for ${c}`, 'success');
+    };
+    const d = root.querySelector('#bDel');
+    if (d) d.onclick = () => { if (confirm(`Remove the budget for ${cat}?`)) { store.setSettingSub('budgets', cat, null); closeSheet(); toast('Budget removed'); } };
+  });
+}
+
+/* ---- Bill sheets ---- */
+function openBillSheet(b) {
+  const edit = !!b;
+  const body = `<form id="blForm" class="space-y-4" autocomplete="off">
+    <div><label class="lbl">Title</label><input id="blT" class="input" maxlength="60" placeholder="e.g. Mortgage, Unifi Fibre" value="${esc(b ? b.title : '')}"></div>
+    <div class="grid grid-cols-2 gap-3">
+      <div><label class="lbl">Expected amount</label><input id="blA" class="input" inputmode="decimal" placeholder="0.00" value="${b ? (+b.amount).toFixed(2) : ''}"></div>
+      <div><label class="lbl">Due day (1–31)</label><input id="blD" class="input" type="number" inputmode="numeric" min="1" max="31" placeholder="1" value="${b ? b.dueDay : ''}"></div></div>
+    <div><label class="lbl">Category</label>${combo('blC', b ? b.category : 'Bills')}</div>
+    <label class="flex items-start gap-3 rounded-2xl bg-slate-50 dark:bg-slate-800 p-3"><input id="blV" type="checkbox" class="mt-0.5 w-5 h-5 accent-teal-600" ${b && b.variable ? 'checked' : ''}>
+      <span><span class="font-medium text-sm">Amount varies each month</span><span class="block hint">e.g. electricity — you'll confirm the actual amount when marking paid.</span></span></label>
+    <div class="flex gap-2">${edit ? `<button type="button" id="blDel" class="btn-danger" aria-label="Delete bill"><i data-lucide="trash-2" class="w-5 h-5"></i></button>` : ''}
+      <button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Bill' : 'Add Bill'}</button></div></form>`;
+  openSheet(edit ? 'Edit Recurring Bill' : 'New Recurring Bill', body, root => {
+    refreshCombo('blC', S().expenseTypes);
+    root.querySelector('#blForm').onsubmit = e => {
+      e.preventDefault();
+      const title = root.querySelector('#blT').value.trim(), amount = parseAmt(root.querySelector('#blA').value), dueDay = parseInt(root.querySelector('#blD').value, 10);
+      let cat = root.querySelector('#blC').value.trim() || 'Bills';
+      if (!title) return toast('Give the bill a title', 'error');
+      if (!(amount >= 0) || isNaN(amount)) return toast('Enter the expected amount', 'error');
+      if (!(dueDay >= 1 && dueDay <= 31)) return toast('Due day must be 1–31', 'error');
+      cat = canonType('expense', cat); ensureType('expense', cat);
+      const startMonth = b && b.startMonth ? b.startMonth : (ui.month < curMonth() ? ui.month : curMonth());
+      store.put('bills', { ...(b || {}), id: b ? b.id : uid(), title, amount, dueDay, category: cat, variable: root.querySelector('#blV').checked, startMonth, paid: b ? b.paid || {} : {}, createdBy: b ? b.createdBy || me : me, createdAt: b ? b.createdAt || Date.now() : Date.now() });
+      closeSheet(); toast(edit ? 'Bill updated' : 'Bill added', 'success');
+    };
+    const d = root.querySelector('#blDel');
+    if (d) d.onclick = () => { if (confirm(`Delete "${b.title}"? Transactions already logged for it are kept.`)) { store.del('bills', b.id); closeSheet(); toast('Bill deleted'); } };
+  });
+}
+function markPaid(b, amount, date, note) {
+  const m = ui.month, st = billStatus(b, m);
+  const cat = canonType('expense', b.category || 'Bills'); ensureType('expense', cat);
+  const tx = { id: uid(), type: 'expense', amount: r2(amount), category: cat, note: note || b.title, date: date || (m === curMonth() ? todayStr() : st.due), loggedBy: me, billId: b.id, billMonth: m, createdAt: Date.now() };
+  saveTx(tx);
+  store.put('bills', { ...b, paid: { ...(b.paid || {}), [m]: tx.id } });
+  toast(`${b.title} marked paid`, 'success');
+}
+function openPaySheet(b) {
+  const m = ui.month, st = billStatus(b, m);
+  const body = `<form id="pForm" class="space-y-4" autocomplete="off">
+    <p class="text-sm text-slate-500">Mark <b class="text-slate-900 dark:text-white">${esc(b.title)}</b> paid for ${monthLabel(m)}. This logs an expense under ${esc(nm(me))}.</p>
+    <div><label class="lbl">Actual amount</label><div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">${esc(S().currency)}</span>
+      <input id="pA" class="input !pl-14 !text-2xl !font-bold" inputmode="decimal" value="${(+b.amount).toFixed(2)}"></div></div>
+    <div><label class="lbl">Payment date</label><input id="pD" type="date" class="input" value="${m === curMonth() ? todayStr() : st.due}"></div>
+    <button type="submit" class="btn-primary w-full !py-3.5"><i data-lucide="check" class="w-5 h-5"></i>Confirm Paid</button></form>`;
+  openSheet('Mark Bill Paid', body, root => {
+    const a = root.querySelector('#pA'); setTimeout(() => { a.focus(); a.select(); }, 300);
+    root.querySelector('#pForm').onsubmit = e => {
+      e.preventDefault(); const amt = parseAmt(a.value);
+      if (!(amt > 0)) return toast('Enter the amount paid', 'error');
+      markPaid(b, amt, root.querySelector('#pD').value); closeSheet();
+    };
+  });
+}
+
+/* ---- Goal sheets ---- */
+function openGoalSheet(g) {
+  const edit = !!g;
+  const body = `<form id="gForm" class="space-y-4" autocomplete="off">
+    <div><label class="lbl">Goal name</label><input id="gN" class="input" maxlength="50" placeholder="e.g. Emergency Fund" value="${esc(g ? g.name : '')}"></div>
+    <div><label class="lbl">Target amount</label><div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">${esc(S().currency)}</span>
+      <input id="gT" class="input !pl-14 !text-xl !font-bold" inputmode="decimal" placeholder="10,000.00" value="${g ? (+g.target).toFixed(2) : ''}"></div></div>
+    <div><label class="lbl">Target date (optional)</label><input id="gD" type="date" class="input" value="${g && g.targetDate ? g.targetDate : ''}"></div>
+    <div class="flex gap-2">${edit ? `<button type="button" id="gDel" class="btn-danger" aria-label="Delete goal"><i data-lucide="trash-2" class="w-5 h-5"></i></button>` : ''}
+      <button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Goal' : 'Create Goal'}</button></div></form>`;
+  openSheet(edit ? 'Edit Goal' : 'New Savings Goal', body, root => {
+    root.querySelector('#gForm').onsubmit = e => {
+      e.preventDefault();
+      const name = root.querySelector('#gN').value.trim(), target = parseAmt(root.querySelector('#gT').value);
+      if (!name) return toast('Name your goal', 'error');
+      if (!(target > 0)) return toast('Enter a target amount', 'error');
+      store.put('goals', { ...(g || {}), id: g ? g.id : uid(), name, target, targetDate: root.querySelector('#gD').value || '', createdBy: g ? g.createdBy || me : me, createdAt: g ? g.createdAt || Date.now() : Date.now() });
+      closeSheet(); toast(edit ? 'Goal updated' : 'Goal created', 'success');
+    };
+    const d = root.querySelector('#gDel');
+    if (d) d.onclick = () => {
+      if (!confirm(`Delete "${g.name}" and its contribution history? Linked transactions stay in your feed.`)) return;
+      data.contribs.filter(c => c.goalId === g.id).forEach(c => store.del('contribs', c.id));
+      store.del('goals', g.id); closeSheet(); toast('Goal deleted');
+    };
+  });
+}
+function openSavingsSheet(g) {
+  let mode = 'add';
+  const body = `<form id="svForm" class="space-y-4" autocomplete="off">
+    <div class="flex items-center gap-2 text-sm"><i data-lucide="piggy-bank" class="w-4 h-4 text-teal-600"></i><b class="truncate">${esc(g.name)}</b></div>
+    <div class="seg" id="svMode"><button type="button" data-m="add" class="on">Add</button><button type="button" data-m="withdraw">Withdraw</button></div>
+    <div><label class="lbl">Amount</label><div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">${esc(S().currency)}</span>
+      <input id="svA" class="input !pl-14 !text-2xl !font-bold" inputmode="decimal" placeholder="0.00"></div></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl">Date</label><input id="svD" type="date" class="input" value="${todayStr()}"></div>
+      <div><label class="lbl">Note</label><input id="svN" class="input" maxlength="80" placeholder="Optional"></div></div>
+    <label class="flex items-start gap-3 rounded-2xl bg-slate-50 dark:bg-slate-800 p-3"><input id="svL" type="checkbox" class="mt-0.5 w-5 h-5 accent-teal-600">
+      <span><span class="font-medium text-sm" id="svLT">Also log as an expense (Savings Transfer)</span><span class="block hint" id="svLH">Moves it out of this month's cash balance. Leave off to only track the jar.</span></span></label>
+    <button type="submit" class="btn-primary w-full !py-3.5">Save</button></form>`;
+  openSheet('Add Savings', body, root => {
+    root.querySelectorAll('#svMode button').forEach(bt => bt.onclick = () => {
+      mode = bt.dataset.m; root.querySelectorAll('#svMode button').forEach(x => x.classList.toggle('on', x === bt));
+      root.querySelector('#svLT').textContent = mode === 'add' ? 'Also log as an expense (Savings Transfer)' : 'Also log as income (Savings Withdrawal)';
+      root.querySelector('#svLH').textContent = mode === 'add' ? "Moves it out of this month's cash balance. Leave off to only track the jar." : "Adds it back to this month's cash balance.";
+    });
+    setTimeout(() => root.querySelector('#svA').focus(), 300);
+    root.querySelector('#svForm').onsubmit = e => {
+      e.preventDefault();
+      const amt = parseAmt(root.querySelector('#svA').value); if (!(amt > 0)) return toast('Enter an amount', 'error');
+      const date = root.querySelector('#svD').value || todayStr(), note = root.querySelector('#svN').value.trim();
+      const c = { id: uid(), goalId: g.id, amount: mode === 'add' ? amt : -amt, date, note, by: me, createdAt: Date.now() };
+      if (root.querySelector('#svL').checked) {
+        const kind = mode === 'add' ? 'expense' : 'income', cat = canonType(kind, mode === 'add' ? 'Savings Transfer' : 'Savings Withdrawal');
+        ensureType(kind, cat);
+        const tx = { id: uid(), type: kind, amount: amt, category: cat, note: (mode === 'add' ? 'To ' : 'From ') + g.name + (note ? ' – ' + note : ''), date, loggedBy: me, goalId: g.id, contribId: c.id, createdAt: Date.now() };
+        c.txId = tx.id; saveTx(tx);
+      }
+      store.put('contribs', c); closeSheet();
+      toast(mode === 'add' ? `Added to ${g.name}` : `Withdrawn from ${g.name}`, 'success');
+    };
+  });
+}
+function openGoalDetail(id) {
+  const g = data.goals.find(x => x.id === id); if (!g) return closeSheet();
+  const st = goalStats(g), tgt = +g.target || 0, pct = tgt ? Math.round(st.saved / tgt * 100) : 0;
+  const rows = st.cs.slice().sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+  const body = `<div class="rounded-3xl bg-gradient-to-br from-teal-600 to-emerald-700 text-white p-4">
+      <div class="text-3xl font-extrabold">${money(st.saved)}</div><div class="text-sm text-teal-100">of ${money(tgt)} · ${pct}%${g.targetDate ? ' · by ' + fmtDateY(g.targetDate) : ''}</div>
+      <div class="h-2 mt-3 rounded-full bg-white/20 overflow-hidden"><div class="h-full bg-white" style="width:${Math.min(100, Math.max(0, pct))}%"></div></div>
+      <div class="flex gap-4 text-xs mt-3 text-teal-50"><span>${esc(nm('husband'))}: ${money(st.h)}</span><span>${esc(nm('wife'))}: ${money(st.w)}</span></div></div>
+    <div class="flex gap-2 mt-3"><button data-act="addSavings" data-id="${g.id}" class="btn-primary flex-1"><i data-lucide="plus" class="w-4 h-4"></i>Add Savings</button>
+      <button data-act="editGoal" data-id="${g.id}" class="btn-ghost"><i data-lucide="pencil" class="w-4 h-4"></i>Edit</button></div>
+    <h3 class="sec mt-5">Contribution history</h3>
+    <div class="divide-y divide-slate-100 dark:divide-slate-800">${rows.map(c => `
+      <div class="flex items-center gap-3 py-2.5"><span class="w-8 h-8 shrink-0 rounded-full ${c.by === 'husband' ? 'bg-sky-500' : 'bg-pink-500'} text-white grid place-items-center text-xs font-bold">${esc((nm(c.by)[0] || '?').toUpperCase())}</span>
+      <div class="flex-1 min-w-0"><div class="text-sm font-medium">${esc(nm(c.by))}${c.txId ? ' <span class="badge">linked</span>' : ''}</div><div class="text-xs text-slate-500 truncate">${fmtDateY(c.date)}${c.note ? ' · ' + esc(c.note) : ''}</div></div>
+      <div class="font-semibold whitespace-nowrap ${c.amount < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}">${c.amount < 0 ? '−' : '+'}${moneyAbs(c.amount)}</div>
+      <button data-act="delContrib" data-id="${c.id}" class="ibtn text-slate-400" aria-label="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`).join('') || '<p class="text-sm text-slate-500 py-3">No contributions yet.</p>'}</div>`;
+  openSheet(esc(g.name), body);
+}
+
+/* ---- Settings ---- */
+function localHasData() { try { const d = JSON.parse(localStorage.getItem(LKEY) || '{}'); return COLLS.some(c => d[c] && Object.keys(d[c]).length); } catch (e) { return false; } }
+function openSettings() {
+  const s = S(), other = me === 'husband' ? 'wife' : 'husband', lockOpen = localStorage.getItem(LOCKOPENKEY) === '1';
+  const body = `<div class="space-y-6">
+    <section><h3 class="sec">Profiles</h3><div class="grid grid-cols-2 gap-2">
+      <div><label class="lbl">Husband name</label><input id="stH" class="input" maxlength="20" value="${esc(s.names.husband)}"></div>
+      <div><label class="lbl">Wife name</label><input id="stW" class="input" maxlength="20" value="${esc(s.names.wife)}"></div></div></section>
+    <section><h3 class="sec">Currency & Low-Balance Alert</h3><div class="grid grid-cols-3 gap-2">
+      <div><label class="lbl">Symbol</label><input id="stCur" class="input" maxlength="5" value="${esc(s.currency)}"></div>
+      <div class="col-span-2"><label class="lbl">Alert when balance below</label><div class="flex gap-2">
+        <select id="stLbM" class="input !w-auto !px-3"><option value="pct" ${s.lowBal.mode === 'pct' ? 'selected' : ''}>% income</option><option value="amt" ${s.lowBal.mode === 'amt' ? 'selected' : ''}>Amount</option></select>
+        <input id="stLbV" class="input" inputmode="decimal" value="${esc(s.lowBal.value)}"></div></div></div>
+      <button id="stSave" class="btn-primary w-full mt-3">Save Settings</button></section>
+    <section><h3 class="sec">Expense types</h3><div id="st_expenseTypes" class="flex flex-wrap gap-1.5"></div>
+      <h3 class="sec mt-4">Income types</h3><div id="st_incomeTypes" class="flex flex-wrap gap-1.5"></div>
+      <p class="hint">New types are added automatically when you type them in a transaction.</p></section>
+    <section><h3 class="sec">Security</h3>
+      <label class="flex items-center justify-between gap-3 py-2"><span><span class="block font-medium text-sm">Ask for PIN every time the app opens</span><span class="hint block">Otherwise stays unlocked until you tap the lock icon.</span></span>
+        <input id="stLockOpen" type="checkbox" class="w-5 h-5 accent-teal-600 shrink-0" ${lockOpen ? 'checked' : ''}></label>
+      <div class="grid grid-cols-2 gap-2 mt-1"><button id="stPin" class="btn-ghost">Change my PIN</button><button id="stReset" class="btn-ghost">Reset ${esc(s.names[other])}'s PIN</button></div></section>
+    <section><h3 class="sec">Cloud Sync</h3><div class="flex items-center justify-between gap-2">${modeBadge()}<button id="stSync" class="btn-ghost"><i data-lucide="cloud" class="w-4 h-4"></i>Firebase Setup</button></div>
+      ${store.mode === 'cloud' && localHasData() ? `<button id="stPush" class="btn-ghost w-full mt-2"><i data-lucide="upload" class="w-4 h-4"></i>Copy this phone's Local Mode data to the cloud</button>` : ''}</section>
+    <section><h3 class="sec">Backup</h3><div class="grid grid-cols-2 gap-2"><button id="stExp" class="btn-ghost"><i data-lucide="download" class="w-4 h-4"></i>Export JSON</button>
+      <label class="btn-ghost cursor-pointer"><i data-lucide="upload" class="w-4 h-4"></i>Import JSON<input id="stImp" type="file" accept="application/json,.json" class="hidden"></label></div></section>
+    <p class="text-center text-xs text-slate-400">Family Finance Tracker · ${store.mode === 'cloud' ? 'synced via Firebase Firestore' : 'data stored on this device only'}</p></div>`;
+  openSheet('Settings', body, root => {
+    const drawTypes = () => { ['expenseTypes', 'incomeTypes'].forEach(k => {
+      root.querySelector('#st_' + k).innerHTML = S()[k].map(x => `<span class="chip !pr-1">${esc(x)}<button type="button" data-rm="${esc(x)}" data-k="${k}" class="w-5 h-5 grid place-items-center rounded-full hover:bg-slate-300/50" aria-label="Remove"><i data-lucide="x" class="w-3 h-3"></i></button></span>`).join('');
+    }); icons(); };
+    drawTypes();
+    root.addEventListener('click', e => {
+      const b = e.target.closest('[data-rm]'); if (!b) return;
+      const k = b.dataset.k, n = b.dataset.rm;
+      if (confirm(`Remove "${n}" from the list? Existing transactions keep it.`)) { store.removeType(k, n, S()[k]); setTimeout(drawTypes, 120); }
+    });
+    root.querySelector('#stSave').onclick = () => {
+      const h = root.querySelector('#stH').value.trim() || 'Husband', w = root.querySelector('#stW').value.trim() || 'Wife';
+      store.setSetting('names', { husband: h, wife: w });
+      store.setSetting('currency', root.querySelector('#stCur').value.trim() || 'RM');
+      store.setSetting('lowBal', { mode: root.querySelector('#stLbM').value, value: parseAmt(root.querySelector('#stLbV').value) || 0 });
+      closeSheet(); toast('Settings saved', 'success');
+    };
+    root.querySelector('#stLockOpen').onchange = e => {
+      if (e.target.checked) { localStorage.setItem(LOCKOPENKEY, '1'); localStorage.removeItem(SESSKEY); sessionStorage.setItem(SESSKEY, me); }
+      else { localStorage.removeItem(LOCKOPENKEY); sessionStorage.removeItem(SESSKEY); localStorage.setItem(SESSKEY, me); }
+      toast(e.target.checked ? 'PIN will be required each time the app opens' : 'Session stays unlocked until you lock it');
+    };
+    root.querySelector('#stPin').onclick = openPinSheet;
+    root.querySelector('#stReset').onclick = () => {
+      if (confirm(`Reset ${nm(other)}'s PIN? They'll create a new one the next time they unlock.`)) { store.setSettingSub('pins', other, null); toast(`${nm(other)}'s PIN was reset`); }
+    };
+    root.querySelector('#stSync').onclick = openSyncSheet;
+    const push = root.querySelector('#stPush');
+    if (push) push.onclick = () => {
+      if (!confirm('Copy all Local Mode data stored on this phone into the shared cloud database?')) return;
+      const d = JSON.parse(localStorage.getItem(LKEY) || '{}'); const o = { settings: d.settings || {} };
+      COLLS.forEach(c => o[c] = Object.values(d[c] || {})); importData(o, true); closeSheet(); toast('Local data copied to cloud', 'success');
+    };
+    root.querySelector('#stExp').onclick = exportJSON;
+    root.querySelector('#stImp').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        try {
+          const o = JSON.parse(rd.result);
+          const n = COLLS.map(c => (o[c] || []).length);
+          if (!confirm(`Import ${n[0]} transactions, ${n[1]} bills, ${n[2]} goals and ${n[3]} contributions? Entries with the same ID will be overwritten.`)) return;
+          importData(o, false); closeSheet(); toast('Backup imported', 'success');
+        } catch (err) { toast('That file is not a valid backup', 'error'); }
+      };
+      rd.readAsText(f);
+    };
+  });
+}
+function openPinSheet() {
+  const has = !!S().pins[me];
+  const pinInput = (id, label) => `<div><label class="lbl">${label}</label><input id="${id}" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" class="input tracking-[0.4em] text-center !text-xl" autocomplete="off"></div>`;
+  const body = `<form id="pinForm" class="space-y-4">${has ? pinInput('pc', 'Current PIN') : ''}${pinInput('pn', 'New PIN (4–6 digits)')}${pinInput('pn2', 'Confirm new PIN')}
+    <button type="submit" class="btn-primary w-full !py-3.5">Update PIN</button></form>`;
+  openSheet('Change My PIN', body, root => {
+    root.querySelector('#pinForm').onsubmit = async e => {
+      e.preventDefault();
+      if (has) { const h = await hashPin(me, root.querySelector('#pc').value); if (h !== S().pins[me]) return toast('Current PIN is incorrect', 'error'); }
+      const n = root.querySelector('#pn').value, n2 = root.querySelector('#pn2').value;
+      if (!/^\d{4,6}$/.test(n)) return toast('PIN must be 4–6 digits', 'error');
+      if (n !== n2) return toast('New PINs do not match', 'error');
+      store.setSettingSub('pins', me, await hashPin(me, n)); closeSheet(); toast('PIN updated', 'success');
+    };
+  });
+}
+
+/* ---- Firebase setup ---- */
+function parseConfig(txt) {
+  let t = txt.trim(); const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b < a) throw new Error('No { … } object found');
+  t = t.slice(a, b + 1);
+  let o;
+  try { o = JSON.parse(t); }
+  catch (e) {
+    t = t.replace(/^\s*\/\/.*$/gm, '').replace(/([{,]\s*)([A-Za-z_$][\w$]*)\s*:/g, '$1"$2":').replace(/'([^']*)'/g, '"$1"').replace(/,\s*}/g, '}');
+    o = JSON.parse(t);
+  }
+  if (!o.apiKey || !o.projectId) throw new Error('Config must include apiKey and projectId');
+  return o;
+}
+function shareUrl(fb) { return location.origin + location.pathname + '?cfg=' + encodeURIComponent(b64(JSON.stringify({ c: fb.config, f: fb.familyId }))); }
+async function copyText(t) { try { await navigator.clipboard.writeText(t); toast('Link copied', 'success'); } catch (e) { prompt('Copy this link:', t); } }
+function openSyncSheet() {
+  const fb = getFb(), fid = fb ? fb.familyId : randomFamilyId();
+  const body = `<div class="space-y-4">
+    <div class="flex items-center justify-between rounded-2xl bg-slate-50 dark:bg-slate-800 p-3"><span class="text-sm">Current mode</span>${modeBadge()}</div>
+    <ol class="text-sm text-slate-600 dark:text-slate-300 space-y-1.5 list-decimal pl-5">
+      <li>At <b>console.firebase.google.com</b> create a project, then add a <b>Web app</b> (&lt;/&gt; icon).</li>
+      <li>Open <b>Build → Firestore Database</b> → Create database, then set the rules below.</li>
+      <li>Paste the <code>firebaseConfig</code> object here and tap Save &amp; Connect.</li>
+      <li>Tap <b>Share Link</b> and open it on your spouse's phone — it arrives pre-configured.</li></ol>
+    <div><label class="lbl">firebaseConfig</label><textarea id="sCfg" rows="8" class="input font-mono !text-xs" spellcheck="false" placeholder='{ "apiKey": "...", "authDomain": "...", "projectId": "...", "appId": "..." }'>${fb ? esc(JSON.stringify(fb.config, null, 2)) : ''}</textarea></div>
+    <div><label class="lbl">Family ID (shared space)</label><div class="flex gap-2"><input id="sFam" class="input font-mono !text-sm" value="${esc(fid)}" spellcheck="false" autocapitalize="off">
+      <button type="button" id="sRand" class="btn-ghost !px-3" aria-label="Generate random ID"><i data-lucide="refresh-cw" class="w-4 h-4"></i></button></div>
+      <p class="hint">Both phones must use the same ID (the share link includes it). A long random ID is hard to guess.</p></div>
+    <details class="rounded-2xl bg-slate-50 dark:bg-slate-800 p-3 text-sm"><summary class="font-medium cursor-pointer">Firestore security rules</summary>
+      <pre class="mt-2 text-[11px] overflow-x-auto whitespace-pre font-mono">${esc(RULES)}</pre>
+      <p class="hint">Paste into Firestore → Rules → Publish. The PIN locks the app screen only; anyone holding your config <i>and</i> Family ID could reach the data, so share the link only with your spouse.</p></details>
+    <button id="sSave" class="btn-primary w-full !py-3.5"><i data-lucide="cloud" class="w-5 h-5"></i>Save &amp; Connect</button>
+    ${fb ? `<div class="grid grid-cols-2 gap-2"><button id="sShare" class="btn-ghost"><i data-lucide="share-2" class="w-4 h-4"></i>Share Link</button><button id="sCopy" class="btn-ghost"><i data-lucide="copy" class="w-4 h-4"></i>Copy Link</button></div>
+      <button id="sLocal" class="btn-ghost w-full !text-rose-600">Disconnect · use Local Mode</button>` : ''}</div>`;
+  openSheet('Firebase Setup / Sync', body, root => {
+    root.querySelector('#sRand').onclick = () => { root.querySelector('#sFam').value = randomFamilyId(); };
+    root.querySelector('#sSave').onclick = () => {
+      let cfg; try { cfg = parseConfig(root.querySelector('#sCfg').value); } catch (e) { return toast('Invalid config: ' + e.message, 'error', 4500); }
+      const familyId = root.querySelector('#sFam').value.trim().replace(/[^\w-]/g, '') || randomFamilyId();
+      localStorage.setItem(FBKEY, JSON.stringify({ config: cfg, familyId }));
+      toast('Saved — reconnecting…', 'success'); setTimeout(() => location.reload(), 700);
+    };
+    if (fb) {
+      root.querySelector('#sCopy').onclick = () => copyText(shareUrl(fb));
+      root.querySelector('#sShare').onclick = () => {
+        const url = shareUrl(fb);
+        if (navigator.share) navigator.share({ title: 'Family Finance', text: 'Open this to sync our Family Finance app:', url }).catch(() => {});
+        else copyText(url);
+      };
+      root.querySelector('#sLocal').onclick = () => {
+        if (!confirm('Disconnect from Firebase on this phone? Cloud data stays in Firebase; this phone switches to Local Mode.')) return;
+        localStorage.removeItem(FBKEY); location.reload();
+      };
+    }
+  });
+}
+
+/* ---- Backup ---- */
+function exportJSON() {
+  const o = { app: 'family-finance-tracker', version: 1, exportedAt: new Date().toISOString(), settings: data.settings, tx: data.tx, bills: data.bills, goals: data.goals, contribs: data.contribs };
+  const name = `family-finance-backup-${todayStr()}.json`, blob = new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' });
+  const dl = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast('Backup downloaded', 'success'); };
+  try {
+    const f = new File([blob], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [f] }) && /android|iphone|ipad/i.test(navigator.userAgent)) { navigator.share({ files: [f], title: name }).catch(e => { if (e && e.name !== 'AbortError') dl(); }); return; }
+  } catch (e) {}
+  dl();
+}
+function importData(o, includePins) {
+  COLLS.forEach(c => { const arr = (o[c] || []).filter(x => x && x.id); if (arr.length) store.putMany(c, arr); });
+  const s = o.settings || {};
+  ['names', 'currency', 'budgets', 'lowBal'].forEach(k => { if (s[k] !== undefined) store.setSetting(k, s[k]); });
+  ['expenseTypes', 'incomeTypes'].forEach(k => { if (Array.isArray(s[k])) s[k].forEach(n => { if (!S()[k].includes(n)) store.addType(k, n, S()[k]); }); });
+  if (includePins && s.pins) Object.entries(s.pins).forEach(([p, h]) => { if (!S().pins[p]) store.setSettingSub('pins', p, h); });
+}
+
+/* =====================================================================
+   Lock screen
+   ===================================================================== */
+function renderLock() {
+  const L = ui.lock, N = data.settings.names, pins = data.settings.pins, el = $('#lock');
+  el.classList.remove('hidden');
+  let inner;
+  if (!ready) {
+    inner = `<div class="flex flex-col items-center gap-3 text-teal-50 mt-6"><i data-lucide="loader" class="w-8 h-8 animate-spin"></i><div>Connecting to cloud…</div>
+      ${slowConn ? `<p class="text-xs text-teal-100/80 text-center max-w-xs">Taking a while. Check your internet connection or the Firebase config (gear icon).</p>` : ''}</div>`;
+  } else if (L.step === 'pick') {
+    inner = `<div class="w-16 h-16 rounded-3xl bg-white/15 grid place-items-center mb-3"><i data-lucide="wallet" class="w-8 h-8 text-white"></i></div>
+      <h1 class="text-2xl font-extrabold text-white">Family Finance</h1><p class="text-teal-100/80 text-sm mt-1 mb-6">Who's using the app?</p>
+      <div class="grid grid-cols-2 gap-3 w-full">${['husband', 'wife'].map(p => `
+        <button data-act="lockPick" data-p="${p}" class="rounded-3xl bg-white/10 active:scale-[.98] transition p-5 flex flex-col items-center gap-3 border border-white/10">
+          <div class="w-16 h-16 rounded-full ${p === 'husband' ? 'bg-sky-500' : 'bg-pink-500'} grid place-items-center text-2xl font-bold text-white shadow-lg">${esc((N[p] || '?')[0].toUpperCase())}</div>
+          <div class="font-semibold text-white truncate max-w-full">${esc(N[p])}</div>
+          <div class="text-[11px] text-teal-100/80">${pins[p] ? 'Enter PIN' : 'Set up PIN'}</div></button>`).join('')}</div>`;
+  } else {
+    const creating = !pins[L.profile];
+    const title = creating ? (L.stage === 'confirm' ? 'Confirm your new PIN' : 'Create a 4–6 digit PIN') : 'Enter your PIN';
+    const locked = L.until > Date.now();
+    inner = `<button data-act="lockBack" class="self-start text-teal-50 flex items-center gap-1 text-sm mb-4"><i data-lucide="chevron-left" class="w-4 h-4"></i>Switch profile</button>
+      <div class="w-16 h-16 rounded-full ${L.profile === 'husband' ? 'bg-sky-500' : 'bg-pink-500'} grid place-items-center text-2xl font-bold text-white shadow-lg">${esc((N[L.profile] || '?')[0].toUpperCase())}</div>
+      <div class="text-white font-semibold mt-3 text-lg">${esc(N[L.profile])}</div><div class="text-teal-100/80 text-sm">${title}</div>
+      <div class="flex gap-3 my-6 ${L.err ? 'shake' : ''}">${[0, 1, 2, 3, 4, 5].map(i => `<span class="w-3.5 h-3.5 rounded-full border-2 border-white/80 ${i < L.buf.length ? 'bg-white' : ''} ${i >= 4 && i >= L.buf.length ? 'opacity-40' : ''}"></span>`).join('')}</div>
+      <div class="h-5 text-rose-100 text-sm font-medium">${esc(locked ? 'Too many attempts — wait ' + Math.ceil((L.until - Date.now()) / 1000) + 's' : L.err)}</div>
+      <div class="grid grid-cols-3 gap-3 mt-3 w-full max-w-[290px]">${['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(k => `
+        <button data-act="key" data-k="${k}" class="key ${k === 'ok' ? '!bg-white !text-teal-800' : ''} ${k === 'del' ? '!bg-transparent' : ''}" aria-label="${k === 'del' ? 'Delete' : k === 'ok' ? 'Unlock' : k}">${k === 'del' ? '<i data-lucide="delete" class="w-6 h-6"></i>' : k === 'ok' ? '<i data-lucide="arrow-right" class="w-6 h-6"></i>' : k}</button>`).join('')}</div>`;
+  }
+  el.innerHTML = `<div class="min-h-[100dvh] flex flex-col bg-gradient-to-br from-teal-600 via-teal-700 to-emerald-900 px-6 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+    <div class="flex justify-between items-center">${modeBadge(true)}<button data-act="sync" class="w-10 h-10 grid place-items-center rounded-full bg-white/10 text-white" aria-label="Firebase setup"><i data-lucide="settings" class="w-5 h-5"></i></button></div>
+    <div class="flex-1 flex flex-col items-center justify-center max-w-sm w-full mx-auto py-6">${inner}</div></div>`;
+  icons();
+}
+function resetLock() { ui.lock = { step: 'pick', profile: null, buf: '', stage: 'enter', first: '', err: '', fails: 0, until: 0 }; }
+async function pressKey(k) {
+  const L = ui.lock; if (L.step !== 'pin') return;
+  if (L.until > Date.now()) return renderLock();
+  L.err = '';
+  if (k === 'del') L.buf = L.buf.slice(0, -1);
+  else if (k === 'ok') return submitPin();
+  else if (L.buf.length < 6) L.buf += k;
+  renderLock();
+}
+async function submitPin() {
+  const L = ui.lock, pins = data.settings.pins;
+  if (L.buf.length < 4) { L.err = 'PIN must be 4–6 digits'; return renderLock(); }
+  const h = await hashPin(L.profile, L.buf);
+  if (!pins[L.profile]) {
+    if (L.stage !== 'confirm') { L.first = L.buf; L.buf = ''; L.stage = 'confirm'; return renderLock(); }
+    if (L.buf !== L.first) { L.err = "PINs didn't match — try again"; L.stage = 'enter'; L.first = ''; L.buf = ''; return renderLock(); }
+    store.setSettingSub('pins', L.profile, h); data.settings.pins[L.profile] = h;
+    return login(L.profile);
+  }
+  if (h === pins[L.profile]) return login(L.profile);
+  L.fails++; L.buf = ''; L.err = 'Incorrect PIN';
+  if (L.fails >= 5) { L.until = Date.now() + 30000; L.fails = 0; setTimeout(() => { if (!me) renderLock(); }, 30100); }
+  if (navigator.vibrate) navigator.vibrate(120);
+  renderLock();
+}
+function login(p) {
+  me = p; masked = true; resetLock();
+  localStorage.removeItem(SESSKEY); sessionStorage.removeItem(SESSKEY); sessStore().setItem(SESSKEY, p);
+  ui.view = 'dash'; ui.month = curMonth(); ui.chartSel = 5;
+  showApp(); window.scrollTo(0, 0); toast(`Welcome, ${nm(p)}`, 'success');
+}
+function lockApp() {
+  me = null; masked = true; resetLock(); closeSheet();
+  localStorage.removeItem(SESSKEY); sessionStorage.removeItem(SESSKEY);
+  $('#app').classList.add('hidden'); renderLock();
+}
+
+/* =====================================================================
+   Theme, toasts, events
+   ===================================================================== */
+function isDark() { return document.documentElement.classList.contains('dark'); }
+function applyTheme(d) { document.documentElement.classList.toggle('dark', d); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = d ? '#020617' : '#0f766e'; }
+function toast(msg, type = 'info', ms = 2600) {
+  const c = { info: 'bg-slate-900 text-white dark:bg-white dark:text-slate-900', success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white', warn: 'bg-amber-400 text-slate-950' }[type];
+  const ic = { info: 'info', success: 'circle-check', error: 'circle-alert', warn: 'triangle-alert' }[type];
+  const d = document.createElement('div');
+  d.className = `toast pointer-events-auto max-w-md flex items-center gap-2 px-4 py-3 rounded-2xl shadow-lg text-sm font-medium ${c}`;
+  d.innerHTML = `<i data-lucide="${ic}" class="w-4 h-4 shrink-0"></i><span>${esc(msg)}</span>`;
+  $('#toasts').appendChild(d); icons();
+  setTimeout(() => { d.style.opacity = '0'; d.style.transform = 'translateY(-8px)'; setTimeout(() => d.remove(), 300); }, ms);
+}
+
+const ACT = {
+  mask() { masked = !masked; render(); },
+  theme() { const d = !isDark(); applyTheme(d); localStorage.setItem(THEMEKEY, d ? 'dark' : 'light'); render(); },
+  settings() { openSettings(); },
+  sync() { openSyncSheet(); },
+  lock() { lockApp(); },
+  nav(d) { ui.view = d.v; render(); window.scrollTo(0, 0); },
+  goto(d) { ui.view = d.v; if (d.t) ui.bbTab = d.t; render(); window.scrollTo(0, 0); },
+  month(d) { ui.month = addMonths(ui.month, +d.d); ui.chartSel = 5; render(); },
+  monthNow() { ui.month = curMonth(); ui.chartSel = 5; render(); },
+  tf(d) { ui.tf = d.k; render(); },
+  toggleAlerts() { ui.alertsOpen = !ui.alertsOpen; render(); },
+  chartSel(d) { ui.chartSel = +d.i; render(); },
+  fab() { openTxSheet(null); },
+  editTx(d) { const t = data.tx.find(x => x.id === d.id); if (t) openTxSheet(t); },
+  txFilter(d) { ui.txFilter = d.f; ui.txLimit = 150; render(); },
+  txMore() { ui.txLimit += 150; fillTxList(); icons(); },
+  bbTab(d) { ui.bbTab = d.t; render(); },
+  addBudget() { openBudgetSheet(null); },
+  editBudget(d) { openBudgetSheet(d.cat); },
+  addBill() { openBillSheet(null); },
+  editBill(d) { const b = data.bills.find(x => x.id === d.id); if (b) openBillSheet(b); },
+  pay(d) { const b = data.bills.find(x => x.id === d.id); if (!b) return; if (b.variable) openPaySheet(b); else markPaid(b, +b.amount || 0); },
+  unpay(d) {
+    const b = data.bills.find(x => x.id === d.id); if (!b) return; const m = ui.month, txId = b.paid && b.paid[m];
+    if (!confirm(`Undo payment for ${b.title}? Its expense transaction will be deleted.`)) return;
+    if (txId) store.del('tx', txId);
+    const p = { ...(b.paid || {}) }; delete p[m]; store.put('bills', { ...b, paid: p }); toast('Payment undone');
+  },
+  addGoal() { openGoalSheet(null); },
+  editGoal(d) { const g = data.goals.find(x => x.id === d.id); if (g) openGoalSheet(g); },
+  goalDetail(d) { openGoalDetail(d.id); },
+  addSavings(d) { const g = data.goals.find(x => x.id === d.id); if (g) openSavingsSheet(g); },
+  delContrib(d) {
+    const c = data.contribs.find(x => x.id === d.id); if (!c) return;
+    if (!confirm(c.txId ? 'Delete this contribution and its linked transaction?' : 'Delete this contribution?')) return;
+    store.del('contribs', c.id); if (c.txId) store.del('tx', c.txId);
+    setTimeout(() => openGoalDetail(c.goalId), 120);
+  },
+  comboPick(d) { const inp = document.getElementById(d.id); if (inp) { inp.value = d.v; refreshCombo(d.id); } },
+  closeSheet() { closeSheet(); },
+  lockPick(d) { ui.lock = { ...ui.lock, step: 'pin', profile: d.p, buf: '', stage: 'enter', first: '', err: '' }; renderLock(); },
+  lockBack() { ui.lock.step = 'pick'; ui.lock.buf = ''; ui.lock.err = ''; renderLock(); },
+  key(d) { pressKey(d.k); },
+  install() { if (!deferredPrompt) return; deferredPrompt.prompt(); deferredPrompt.userChoice.finally(() => { deferredPrompt = null; renderInstallTip(); icons(); }); },
+  dismissInstall() { localStorage.setItem(INSTALLKEY, '1'); renderInstallTip(); }
+};
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const f = ACT[el.dataset.act]; if (f) f(el.dataset, el, e);
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'txSearch') { ui.txSearch = t.value; ui.txLimit = 150; fillTxList(); icons(); }
+  else if (t.dataset && t.dataset.combo) refreshCombo(t.dataset.combo);
+});
+document.addEventListener('keydown', e => {
+  if (me || ui.lock.step !== 'pin' || $('#sheet').innerHTML) return;
+  if (/^[0-9]$/.test(e.key)) pressKey(e.key);
+  else if (e.key === 'Backspace') pressKey('del');
+  else if (e.key === 'Enter') pressKey('ok');
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && me && !masked) { masked = true; render(); }
+});
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; if (me) { renderInstallTip(); icons(); } });
+window.addEventListener('appinstalled', () => { deferredPrompt = null; localStorage.setItem(INSTALLKEY, '1'); renderInstallTip(); });
+
+/* =====================================================================
+   Boot
+   ===================================================================== */
+(async function boot() {
+  const th = localStorage.getItem(THEMEKEY);
+  applyTheme(th ? th === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+
+  // Pre-configured share link: ?cfg=base64
+  let cfgImported = false;
+  const p = new URLSearchParams(location.search).get('cfg');
+  if (p) {
+    try { const o = JSON.parse(ub64(p)); if (o.c && o.c.apiKey) { localStorage.setItem(FBKEY, JSON.stringify({ config: o.c, familyId: o.f || 'family' })); cfgImported = true; } } catch (e) {}
+    history.replaceState(null, '', location.pathname + location.hash);
+  }
+
+  const fb = getFb();
+  if (fb) {
+    syncStatus = 'connecting'; renderLock();
+    setTimeout(() => { slowConn = true; if (!ready) renderLock(); }, 9000);
+    try { await loadFirebase(); store = CloudStore(fb); }
+    catch (e) { store = LocalStore; syncStatus = 'local'; toast('Could not reach Firebase — using Local Mode on this phone for now', 'error', 5000); }
+  } else store = LocalStore;
+  if (cfgImported) toast('Sync settings imported from link', 'success', 3500);
+  store.start(onData);
+  if (!ready) renderLock();
+})();
+</script>
+</body>
+</html>
