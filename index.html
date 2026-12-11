@@ -87,6 +87,24 @@ if (window.tailwind) tailwind.config = { darkMode: 'class', theme: { extend: { f
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { scrollbar-width: none; }
   input[type=date] { min-height: 3rem; }
+  #printArea { display: none; }
+  @media print {
+    body > *:not(#printArea) { display: none !important; }
+    body { background: #fff !important; }
+    #printArea { display: block; color: #0f172a; font: 10.5pt/1.45 Inter, system-ui, sans-serif; }
+    #printArea h1 { font-size: 18pt; margin: 0 0 2pt; font-weight: 800; }
+    #printArea h2 { font-size: 12pt; margin: 14pt 0 4pt; padding-bottom: 2pt; border-bottom: 1px solid #94a3b8; font-weight: 700; break-after: avoid; }
+    #printArea .sub { color: #475569; font-size: 9.5pt; }
+    #printArea table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+    #printArea th, #printArea td { padding: 3pt 4pt; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
+    #printArea th { color: #475569; font-weight: 600; }
+    #printArea tr { break-inside: avoid; }
+    #printArea .r { text-align: right; white-space: nowrap; }
+    #printArea .kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6pt; }
+    #printArea .kpi div { border: 1px solid #cbd5e1; border-radius: 6pt; padding: 6pt; font-size: 9pt; color: #475569; }
+    #printArea .kpi b { display: block; font-size: 12.5pt; color: #0f172a; }
+    @page { margin: 14mm; }
+  }
   input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 </style>
 </head>
@@ -103,6 +121,7 @@ if (window.tailwind) tailwind.config = { darkMode: 'class', theme: { extend: { f
 </div>
 
 <div id="sheet"></div>
+<div id="printArea"></div>
 <div id="toasts" class="fixed top-0 inset-x-0 z-[70] flex flex-col items-center gap-2 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pointer-events-none"></div>
 
 <script>
@@ -113,13 +132,15 @@ if (window.tailwind) tailwind.config = { darkMode: 'class', theme: { extend: { f
    ===================================================================== */
 
 const LKEY = 'fft_data_v1', FBKEY = 'fft_firebase_v1', THEMEKEY = 'fft_theme',
-      LOCKOPENKEY = 'fft_lock_on_open', INSTALLKEY = 'fft_install_dismissed', SESSKEY = 'fft_session';
-const COLLS = ['tx', 'bills', 'goals', 'contribs'];
+      LOCKOPENKEY = 'fft_lock_on_open', INSTALLKEY = 'fft_install_dismissed', SESSKEY = 'fft_session', LASTMETHODKEY = 'fft_last_method', EMAILKEY = 'fft_report_email', LASTINCKEY = 'fft_last_income';
+const COLLS = ['tx', 'bills', 'goals', 'contribs', 'accounts'];
 const DEF = {
   names: { husband: 'Husband', wife: 'Wife' },
   currency: 'RM',
   expenseTypes: ['Groceries', 'Dining', 'Petrol', 'Utilities', 'Kids', 'Household', 'Bills'],
   incomeTypes: ['Salary', 'Bonus', 'Side Hustle', 'Dividends', 'Refund'],
+  nowSources: ['Debit Card', 'TnG eWallet', 'ShopeePay', 'Cash'],
+  laterSources: ['Credit Card', 'SPayLater'],
   budgets: {}, pins: {}, lowBal: { mode: 'pct', value: 15 }
 };
 const FIREBASE_VERSION = '10.12.2';
@@ -159,10 +180,11 @@ function sessStore() { return localStorage.getItem(LOCKOPENKEY) === '1' ? sessio
 
 /* ---------------- App state ---------------- */
 let store = null, ready = false, booted = false, me = null, masked = true, syncStatus = 'local', slowConn = false, deferredPrompt = null;
-let data = { tx: [], bills: [], goals: [], contribs: [], settings: clone(DEF) };
+let data = { tx: [], bills: [], goals: [], contribs: [], accounts: [], settings: clone(DEF) };
+let seedTried = false;
 const ui = {
   view: 'dash', month: curMonth(), tf: 'month', chartSel: 5, alertsOpen: true,
-  txFilter: 'all', txSearch: '', txLimit: 150, bbTab: 'budgets',
+  txFilter: 'all', txSearch: '', txLimit: 150, bbTab: 'budgets', acctOwner: 'all',
   lock: { step: 'pick', profile: null, buf: '', stage: 'enter', first: '', err: '', fails: 0, until: 0 }
 };
 const S = () => data.settings;
@@ -175,9 +197,12 @@ function normSettings(s) {
     currency: s.currency || DEF.currency,
     expenseTypes: Array.isArray(s.expenseTypes) && s.expenseTypes.length ? s.expenseTypes.slice() : DEF.expenseTypes.slice(),
     incomeTypes: Array.isArray(s.incomeTypes) && s.incomeTypes.length ? s.incomeTypes.slice() : DEF.incomeTypes.slice(),
+    nowSources: Array.isArray(s.nowSources) && s.nowSources.length ? s.nowSources.slice() : DEF.nowSources.slice(),
+    laterSources: Array.isArray(s.laterSources) && s.laterSources.length ? s.laterSources.slice() : DEF.laterSources.slice(),
     budgets: { ...(s.budgets || {}) },
     pins: { ...(s.pins || {}) },
-    lowBal: { ...DEF.lowBal, ...(s.lowBal || {}) }
+    lowBal: { ...DEF.lowBal, ...(s.lowBal || {}) },
+    openBal: { ...(s.openBal || {}) }
   };
 }
 
@@ -248,8 +273,9 @@ function CloudStore(fb) {
   return {
     mode: 'cloud',
     start(cb) {
-      const fire = () => { if (gotSettings) cb({ ...cache }); };
-      COLLS.forEach(c => base.collection(c).onSnapshot(s => { cache[c] = s.docs.map(d => d.data()); fire(); }, onErr));
+      const got = {};
+      const fire = () => { if (gotSettings && COLLS.every(c => got[c])) cb({ ...cache }); };
+      COLLS.forEach(c => base.collection(c).onSnapshot(s => { got[c] = true; cache[c] = s.docs.map(d => d.data()); fire(); }, onErr));
       sref.onSnapshot({ includeMetadataChanges: true }, s => {
         cache.settings = s.data() || {}; gotSettings = true;
         setSync(s.metadata.fromCache ? (navigator.onLine ? 'connecting' : 'offline') : 'synced');
@@ -286,12 +312,15 @@ function setSync(s) {
 function txSort(a, b) { return (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0); }
 function onData(d) {
   data = {
-    tx: (d.tx || []).filter(t => t && t.id && t.date).sort(txSort),
-    bills: (d.bills || []).filter(b => b && b.id),
+    tx: (d.tx || []).filter(t => t && t.id && t.date).map(normTx).sort(txSort),
+    bills: (d.bills || []).filter(b => b && b.id).map(normBill),
     goals: (d.goals || []).filter(g => g && g.id).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)),
     contribs: (d.contribs || []).filter(c => c && c.id),
+    accounts: (d.accounts || []).filter(a => a && a.id).map(normAcct),
     settings: normSettings(d.settings)
   };
+  indexAccounts();
+  if (!seedTried) { seedTried = true; if (!data.accounts.length) seedAccounts(d.settings); }
   ready = true;
   if (!booted) {
     booted = true;
@@ -310,25 +339,33 @@ function onData(d) {
    ===================================================================== */
 const txIn = (from, to) => data.tx.filter(t => t.date >= from && t.date <= to);
 function sums(list) {
-  const r = { inc: 0, exp: 0, by: { husband: { inc: 0, exp: 0 }, wife: { inc: 0, exp: 0 } } };
-  for (const t of list) { const a = +t.amount || 0; const p = r.by[t.loggedBy]; if (t.type === 'income') { r.inc += a; if (p) p.inc += a; } else { r.exp += a; if (p) p.exp += a; } }
-  r.net = r.inc - r.exp; return r;
+  const r = { inc: 0, exp: 0, incLater: 0, cashExp: 0, cardExp: 0, cardPay: 0, by: { husband: { inc: 0, exp: 0 }, wife: { inc: 0, exp: 0 } } };
+  for (const t of list) {
+    const a = +t.amount || 0, p = r.by[t.loggedBy];
+    if (t.type === 'income') { r.inc += a; if (t.bucket === 'later') r.incLater += a; if (p) p.inc += a; }
+    else if (t.type === 'cardpay') r.cardPay += a;               // settlement: never an expense
+    else if (t.type === 'expense') { r.exp += a; if (t.bucket === 'later') r.cardExp += a; else r.cashExp += a; if (p) p.exp += a; }
+    // 'transfer' between own wallets: neither income nor expense
+  }
+  r.net = r.inc - r.exp;                                        // budget view: income − all expenses
+  r.cash = r.inc - r.incLater - r.cashExp - r.cardPay;          // My Money view: what actually moved in/out of wallets
+  return r;
 }
 function spentByCat(m) { const o = {}; for (const t of data.tx) if (t.type === 'expense' && t.date.startsWith(m)) o[t.category] = (o[t.category] || 0) + (+t.amount || 0); return o; }
-function period() {
-  if (ui.tf === 'today') { const t = todayStr(); return [t, t]; }
-  if (ui.tf === 'week') return weekRange();
+function period(tf = ui.tf) {
+  if (tf === 'today') { const t = todayStr(); return [t, t]; }
+  if (tf === 'week') return weekRange();
   return [ui.month + '-01', ui.month + '-' + pad(daysInMonth(ui.month))];
 }
-function periodLabel() {
-  const [f, t] = period();
-  if (ui.tf === 'today') return 'Today · ' + fmtDateY(f);
-  if (ui.tf === 'week') return 'This week · ' + fmtDate(f) + ' – ' + fmtDate(t);
+function periodLabel(tf = ui.tf) {
+  const [f, t] = period(tf);
+  if (tf === 'today') return 'Today · ' + fmtDateY(f);
+  if (tf === 'week') return 'This week · ' + fmtDate(f) + ' – ' + fmtDate(t);
   return monthLabel(ui.month);
 }
 function computeAlerts(m, txs = data.tx) {
   const out = [], sp = {}; let inc = 0, exp = 0;
-  for (const t of txs) { if (!t.date || !t.date.startsWith(m)) continue; const a = +t.amount || 0; if (t.type === 'income') inc += a; else { exp += a; sp[t.category] = (sp[t.category] || 0) + a; } }
+  for (const t of txs) { if (!t.date || !t.date.startsWith(m)) continue; const a = +t.amount || 0; if (t.type === 'income') inc += a; else if (t.type === 'expense') { exp += a; sp[t.category] = (sp[t.category] || 0) + a; } }
   for (const [cat, lim] of Object.entries(S().budgets)) {
     if (!(lim > 0)) continue;
     const p = (sp[cat] || 0) / lim;
@@ -337,7 +374,7 @@ function computeAlerts(m, txs = data.tx) {
   }
   const lb = S().lowBal; const thr = lb.mode === 'pct' ? inc * (+lb.value || 0) / 100 : (+lb.value || 0); const rem = inc - exp;
   if ((inc > 0 || exp > 0) && rem < thr) {
-    out.push({ lvl: rem < 0 ? 'red' : 'amber', key: 'low', text: rem < 0 ? `Monthly balance is negative (${money(rem)})` : `Remaining balance ${money(rem)} is below your ${lb.mode === 'pct' ? lb.value + '% of income' : 'low-balance'} threshold (${money(thr)})` });
+    out.push({ lvl: rem < 0 ? 'red' : 'amber', key: 'low', text: rem < 0 ? `${monthLabel(m, true)}: spending is higher than income logged (income − expenses = ${money(rem)})` : `${monthLabel(m, true)} remaining (income − expenses) ${money(rem)} is below your ${lb.mode === 'pct' ? lb.value + '% of income' : 'low-balance'} threshold (${money(thr)})` });
   }
   return out.sort((a, b) => (a.lvl === 'red' ? 0 : 1) - (b.lvl === 'red' ? 0 : 1));
 }
@@ -360,6 +397,146 @@ function billsFor(m) { return data.bills.filter(b => !b.startMonth || b.startMon
 function goalStats(g) { const cs = data.contribs.filter(c => c.goalId === g.id); let saved = 0, h = 0, w = 0; cs.forEach(c => { const a = +c.amount || 0; saved += a; if (c.by === 'husband') h += a; else if (c.by === 'wife') w += a; }); return { saved, h, w, cs }; }
 function canonType(kind, cat) { const L = kind === 'income' ? S().incomeTypes : S().expenseTypes; return L.find(x => x.toLowerCase() === cat.toLowerCase()) || cat; }
 function ensureType(kind, cat) { const key = kind === 'income' ? 'incomeTypes' : 'expenseTypes'; const L = S()[key]; if (!L.some(x => x.toLowerCase() === cat.toLowerCase())) { store.addType(key, cat, L); L.push(cat); } }
+/* Payment buckets: 'now' = My Money (one combined pool), 'later' = Pay Later (liability) */
+function normTx(t) {
+  if (t.type === 'expense') {
+    const later = t.bucket ? t.bucket === 'later' : t.method === 'card';
+    return { ...t, bucket: later ? 'later' : 'now', source: t.source || (t.method === 'card' ? 'Credit Card' : t.method === 'cash' ? 'Cash' : '') };
+  }
+  if (t.type === 'cardpay') return { ...t, source: t.source || 'Credit Card' };
+  if (t.type === 'income') return { ...t, bucket: t.bucket === 'later' ? 'later' : 'now', source: t.source || '' };
+  return t;
+}
+function normBill(b) {
+  const later = b.bucket ? b.bucket === 'later' : b.method === 'card';
+  return { ...b, bucket: later ? 'later' : 'now', source: b.source || (b.kind === 'cardpay' || b.method === 'card' ? 'Credit Card' : '') };
+}
+/* ===== Accounts: every wallet / card is a record with an owner and an optional dated opening balance ===== */
+const ACCT_TYPES = { bank: ['🏦', 'Bank / Debit'], ewallet: ['📱', 'E-Wallet'], cash: ['💵', 'Cash'], other: ['👛', 'Other'], card: ['💳', 'Credit Card'], bnpl: ['🕒', 'BNPL / Pay Later'] };
+const LATER_TYPES = ['card', 'bnpl'];
+const kindOfType = ty => LATER_TYPES.includes(ty) ? 'later' : 'now';
+const slug = x => String(x).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'x';
+function guessType(name, kind) {
+  const n = String(name).toLowerCase();
+  if (kind === 'later') return /card|cc\b|visa|master|amex/.test(n) && !/later/.test(n) ? 'card' : 'bnpl';
+  if (/tng|touch|shopee ?pay|grab ?pay|boost|wallet|bigpay|mae\b|setel/.test(n)) return 'ewallet';
+  if (/cash|tunai/.test(n)) return 'cash';
+  if (/bank|debit|maybank|cimb|rhb|public|hong ?leong|ambank|bsn|islam|savings|current|joint|asb|tabung/.test(n)) return 'bank';
+  return 'other';
+}
+function normAcct(a) {
+  const type = ACCT_TYPES[a.type] ? a.type : (a.kind === 'later' ? 'bnpl' : 'other');
+  return { ...a, type, kind: kindOfType(type), name: a.name || 'Account', owner: a.owner === 'husband' || a.owner === 'wife' ? a.owner : 'shared' };
+}
+let AIDX = { id: {}, name: {} };
+function indexAccounts() {
+  AIDX = { id: {}, name: {} };
+  for (const a of data.accounts) {
+    AIDX.id[a.id] = a;
+    [a.name, ...(a.aliases || [])].forEach(n => { const k = String(n).toLowerCase(); if (!AIDX.name[k] || (AIDX.name[k].archived && !a.archived)) AIDX.name[k] = a; });
+  }
+}
+function acct(ref) { if (!ref) return null; return AIDX.id[ref] || AIDX.name[String(ref).toLowerCase()] || null; }
+const aIcon = a => (ACCT_TYPES[a.type] || ['•'])[0];
+function acctName(ref) { const a = acct(ref); return a ? a.name : (ref || 'Unassigned'); }
+function acctIcon(ref) { const a = acct(ref); return a ? aIcon(a) : '•'; }
+function acctFull(ref) { const a = acct(ref); return a ? a.name + (a.owner !== 'shared' ? ` (${nm(a.owner)})` : '') : (ref || 'Unassigned'); }
+const ownerLabel = o => o === 'husband' || o === 'wife' ? nm(o) : 'Shared Family';
+const ownerDot = o => o === 'husband' ? 'bg-sky-500' : o === 'wife' ? 'bg-pink-500' : 'bg-teal-500';
+function activeAccts(kind) {
+  const rank = a => a.owner === me ? 0 : a.owner === 'shared' ? 1 : 2;
+  return data.accounts.filter(a => !a.archived && (!kind || a.kind === kind)).sort((x, y) => rank(x) - rank(y) || (x.order || 0) - (y.order || 0) || x.name.localeCompare(y.name));
+}
+function firstAcct(kind) { const L = activeAccts(kind); return L.length ? L[0].id : ''; }
+function defaultBank() {
+  const N = activeAccts('now');
+  return (N.find(a => a.type === 'bank' && a.owner === me) || N.find(a => a.type === 'bank' && a.owner === 'shared') || N.find(a => a.type === 'bank') || N[0] || {}).id || '';
+}
+const defaultFrom = defaultBank;
+function newAcct(name, kind, owner, type) {
+  const a = normAcct({ id: 'a_' + uid(), name: String(name).trim().slice(0, 30), type: type || guessType(name, kind), owner: owner || 'shared', openAmt: 0, openDate: '', openSetAt: 0, createdBy: me, createdAt: Date.now(), order: Date.now() });
+  store.put('accounts', a); data.accounts.push(a); indexAccounts(); return a;
+}
+function seedAccounts(settings) {
+  // first run (or upgrade): turn the old source lists into shared accounts; names kept as aliases so older entries still match
+  const st = normSettings(settings), ob = (settings && settings.openBal) || {}, list = [];
+  st.nowSources.forEach((n, i) => list.push([n, 'now', i])); st.laterSources.forEach((n, i) => list.push([n, 'later', 50 + i]));
+  store.putMany('accounts', list.map(([n, kind, i]) => normAcct({ id: 'a_' + slug(n), name: n, aliases: [n], type: guessType(n, kind), owner: 'shared', openAmt: +ob[n] || 0, openDate: '', openSetAt: 0, createdBy: 'system', createdAt: Date.now(), order: i })));
+}
+/* How each transaction moves each account. now-accounts track money held; later-accounts track money owed. */
+function txLegs(t) {
+  const a = +t.amount || 0, later = t.bucket === 'later';
+  if (t.type === 'income') return [[t.source, later ? 'later' : 'now', later ? -a : a]];
+  if (t.type === 'expense') return [[t.source, later ? 'later' : 'now', later ? a : -a]];
+  if (t.type === 'cardpay') return [[t.source, 'later', -a], [t.from, 'now', -a]];
+  if (t.type === 'transfer') return [[t.from, 'now', -a], [t.to, 'now', a]];
+  return [];
+}
+/* Opening balance rule: entries dated after the opening date apply; on the same date only entries logged after the balance was saved apply. */
+function counts(a, t) { if (!a || !a.openDate) return true; if (t.date !== a.openDate) return t.date > a.openDate; return (t.createdAt || 0) > (a.openSetAt || 0); }
+function acctBalances() {
+  const byId = {}, U = {};
+  for (const a of data.accounts) byId[a.id] = { a, bal: +a.openAmt || 0, ledger: [], lastTs: a.openSetAt || 0, lastBy: a.openSetAt ? a.openBy : null };
+  for (const t of data.tx) for (const [ref, kind, eff] of txLegs(t)) {
+    const a = acct(ref);
+    const rec = a ? byId[a.id] : (U[kind] = U[kind] || { a: { id: '__u_' + kind, name: 'Unassigned', kind, type: kind === 'later' ? 'bnpl' : 'other', owner: 'shared', virtual: true }, bal: 0, ledger: [], lastTs: 0, lastBy: null });
+    const inc = counts(a, t);
+    if (inc) rec.bal += eff;
+    rec.ledger.push({ t, eff, inc });
+    const ts = t.updatedAt || t.createdAt || 0;
+    if (ts >= rec.lastTs) { rec.lastTs = ts; rec.lastBy = t.updatedBy || t.loggedBy; }
+  }
+  const list = Object.values(byId).concat(Object.values(U));
+  list.forEach(r => r.bal = r2(r.bal));
+  return { list, byId: Object.fromEntries(list.map(r => [r.a.id, r])) };
+}
+function kindTotals(kind) {
+  const by = {}; let total = 0;
+  acctBalances().list.filter(r => r.a.kind === kind && (r.a.virtual ? r.ledger.length : (!r.a.archived || r.bal))).forEach(r => { const k = r.a.virtual ? 'Unassigned' : acctFull(r.a.id); by[k] = r.bal; total += r.bal; });
+  return { by, total: r2(total) };
+}
+function cardBalances() { const k = kindTotals('later'), by = {}; for (const n in k.by) by[n] = { bal: k.by[n] }; return { by, total: k.total }; }
+function walletBalances() { return kindTotals('now'); }
+function methodLabel(t) {
+  if (t.type === 'cardpay') return ('settle settlement pay later bill ' + acctFull(t.source) + ' ' + acctFull(t.from)).toLowerCase();
+  if (t.type === 'transfer') return ('transfer top up ' + acctFull(t.from) + ' ' + acctFull(t.to)).toLowerCase();
+  if (t.type === 'expense' || t.type === 'income') return (acctFull(t.source) + (t.bucket === 'later' ? ' pay later' : ' my money')).toLowerCase();
+  return '';
+}
+function txSrcText(t) { return t.type === 'transfer' ? `${acctFull(t.from)} → ${acctFull(t.to)}` : t.type === 'cardpay' ? acctFull(t.source) + (t.from ? ` (paid from ${acctFull(t.from)})` : '') : (t.source ? acctFull(t.source) : ''); }
+function payLabel(t) { return t.type === 'expense' ? (t.bucket === 'later' ? 'Pay Later' : 'My Money') : t.type === 'income' ? (t.bucket === 'later' ? 'Pay Later refund' : 'My Money') : t.type === 'cardpay' ? 'Settlement' : 'Transfer'; }
+function lastPay() {
+  let o = null; try { o = JSON.parse(localStorage.getItem(LASTMETHODKEY)); } catch (e) {}
+  const a = o && acct(o.source);
+  if (a && !a.archived) return { bucket: a.kind, source: a.id };
+  const bk = o && o.bucket === 'later' ? 'later' : 'now';
+  return { bucket: bk, source: bk === 'now' ? defaultBank() : firstAcct('later') };
+}
+function acctChip(a, sel) {
+  const on = a.id === sel;
+  const tag = a.owner !== 'shared' ? `<span class="text-[10px] font-bold px-1 rounded ${on ? 'bg-white/25' : a.owner === 'husband' ? 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300' : 'bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300'}">${esc(nm(a.owner).slice(0, 10))}</span>` : '';
+  return `<button type="button" data-src="${a.id}" class="chip ${on ? 'chip-on' : ''}">${aIcon(a)} ${esc(a.name)}${tag}</button>`;
+}
+function srcChips(kind, sel, addable, exclude) {
+  const s = acct(sel); let L = activeAccts(kind).filter(a => a.id !== exclude);
+  if (s && !L.includes(s) && s.id !== exclude) L = L.concat(s);
+  return (L.length ? L.map(a => acctChip(a, s ? s.id : sel)).join('') : '<span class="text-xs text-slate-400">No accounts yet</span>')
+    + (addable ? `<button type="button" data-addsrc="${kind}" class="chip chip-new"><i data-lucide="plus" class="w-3.5 h-3.5"></i>New account</button>` : '');
+}
+function addSourcePrompt(kind) {
+  const n = (prompt(kind === 'later' ? 'New Pay Later account (e.g. Maybank Visa, Atome)' : 'New wallet / account (e.g. Maybank Savings, GrabPay)') || '').trim().slice(0, 30);
+  if (!n) return null;
+  const a = newAcct(n, kind, 'shared'); toast(`"${n}" added as Shared — change owner in Settings → Accounts`, 'success', 3500);
+  return a.id;
+}
+function bindSrc(box, onPick) {
+  box.onclick = e => {
+    const a = e.target.closest('[data-src]'); if (a) return onPick(a.dataset.src);
+    const ad = e.target.closest('[data-addsrc]'); if (ad) { const n = addSourcePrompt(ad.dataset.addsrc); if (n) onPick(n); }
+  };
+}
+const BUCKET_SEG = id => `<div class="seg" id="${id}"><button type="button" data-b="now">💵 My Money</button><button type="button" data-b="later">🕒 Pay Later</button></div>`;
+const BUCKET_HINT = bk => bk === 'later' ? 'Counts as an expense now and adds to the Unpaid Pay Later balance until settled.' : 'Paid from your combined available money (bank, cash, debit card, e-wallets).';
 function saveTx(obj) { store.put('tx', obj); checkAlertsAfter(obj); }
 
 /* =====================================================================
@@ -431,26 +608,84 @@ function monthSwitcher() {
    Dashboard
    ===================================================================== */
 function viewDash() {
-  const m = ui.month, al = computeAlerts(m), [from, to] = period(), s = sums(txIn(from, to));
+  const m = ui.month, al = acctAlerts().concat(computeAlerts(m)), [from, to] = period(), s = sums(txIn(from, to));
   const tabs = { today: 'Today', week: 'This Week', month: monthShort(m) };
   return `${monthSwitcher()}
   ${alertsBanner(al)}
   <div class="card">
     <div class="seg">${Object.keys(tabs).map(k => `<button data-act="tf" data-k="${k}" class="${ui.tf === k ? 'on' : ''}">${tabs[k]}</button>`).join('')}</div>
-    <div class="text-xs text-slate-500 mt-4">${periodLabel()}</div>
-    <div class="text-[11px] uppercase tracking-wide font-semibold text-slate-500 mt-2">Remaining balance</div>
+    <div class="flex items-center justify-between gap-2 mt-3"><div class="text-xs text-slate-500 truncate">${periodLabel()}</div><button data-act="report" class="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-teal-600 dark:text-teal-400 px-2 py-1 -mr-2 rounded-lg"><i data-lucide="send" class="w-3.5 h-3.5"></i>Share / Email</button></div>
+    ${nowStrip()}
+    <div class="flex items-baseline justify-between gap-2 mt-4"><div class="text-[11px] uppercase tracking-wide font-semibold text-slate-500">Remaining balance · ${ui.tf === 'today' ? 'today' : ui.tf === 'week' ? 'this week' : 'this month'}</div><div class="text-[10px] text-slate-400 whitespace-nowrap">Income − Expenses</div></div>
     <div class="text-3xl font-extrabold tracking-tight mt-0.5 ${!masked && s.net < 0 ? 'text-rose-600 dark:text-rose-400' : ''}">${money(s.net)}</div>
+    ${s.inc === 0 && s.exp > 0 ? `<div class="mt-2 text-[11px] leading-relaxed rounded-xl bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300 p-2.5">No income logged ${ui.tf === 'today' ? 'today' : ui.tf === 'week' ? 'this week' : 'this month'}, so this equals your expenses. It's the period's cash flow, not the money in your accounts (shown above). Log salary as <b>Income</b> into your bank to see what's left of it.</div>` : ''}
     <div class="grid grid-cols-2 gap-3 mt-4">
       <div class="rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 p-3"><div class="flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"><i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i>Income</div><div class="font-bold mt-1 truncate">${money(s.inc)}</div></div>
       <div class="rounded-2xl bg-rose-50 dark:bg-rose-500/10 p-3"><div class="flex items-center gap-1 text-xs font-medium text-rose-700 dark:text-rose-300"><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>Expenses</div><div class="font-bold mt-1 truncate">${money(s.exp)}</div></div>
     </div>
+    ${cashRow(s)}
     ${splitBar('Income contribution', s.by.husband.inc, s.by.wife.inc)}
     ${splitBar('Spending', s.by.husband.exp, s.by.wife.exp)}
   </div>
+  ${cardCard(m)}
   ${dueBillsCard(m)}
   ${budgetMini(m)}
   ${chartCard(m)}
   ${recentCard()}`;
+}
+
+function nowStrip() {
+  const n = walletBalances().total, l = cardBalances().total;
+  return `<button data-act="scrollAccts" class="w-full grid grid-cols-3 gap-2 mt-2 text-left">
+    <div class="rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 p-2.5 min-w-0"><div class="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">In accounts now</div><div class="font-bold text-sm truncate ${!masked && n < 0 ? 'text-rose-600 dark:text-rose-400' : ''}">${money(n)}</div></div>
+    <div class="rounded-2xl bg-amber-50 dark:bg-amber-500/10 p-2.5 min-w-0"><div class="text-[10px] font-semibold text-amber-700 dark:text-amber-300">Pay Later owed</div><div class="font-bold text-sm truncate">${money(l)}</div></div>
+    <div class="rounded-2xl bg-slate-100 dark:bg-slate-800 p-2.5 min-w-0"><div class="text-[10px] font-semibold text-slate-600 dark:text-slate-300">Net worth now</div><div class="font-bold text-sm truncate ${!masked && n - l < 0 ? 'text-rose-600 dark:text-rose-400' : ''}">${money(n - l)}</div></div></button>`;
+}
+function acctAlerts() {
+  return acctBalances().list.filter(r => r.a.kind === 'now' && !r.a.archived && r.bal < 0 && (!r.a.virtual || r.ledger.length))
+    .map(r => ({ lvl: 'red', key: 'acct:' + r.a.id, text: r.a.virtual ? `Unassigned entries total ${money(r.bal)} — edit them to pick an account` : `${acctFull(r.a.id)} is below zero (${money(r.bal)}) — set its real balance with Reconcile, or check for missing income / wrong account` }));
+}
+function cashRow(s) {
+  return `<div class="mt-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-3">
+    <div class="flex items-center justify-between gap-2"><span class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300"><i data-lucide="wallet" class="w-3.5 h-3.5"></i>Cash flow in/out of accounts</span>
+    <span class="font-bold truncate ${!masked && s.cash < 0 ? 'text-rose-600 dark:text-rose-400' : ''}">${money(s.cash)}</span></div>
+    <div class="text-[11px] text-slate-500 mt-1 leading-relaxed">Expenses: 💵 My Money ${money(s.cashExp)} · 🕒 Pay Later ${money(s.cardExp)}${s.cardPay ? ` · 🔄 ${money(s.cardPay)} settled` : ''}</div></div>`;
+}
+
+function acctTile(r) {
+  const a = r.a, later = a.kind === 'later', neg = !masked && r.bal < 0;
+  const balCls = later ? (!masked && r.bal > 0 ? 'text-amber-700 dark:text-amber-300' : neg ? 'text-emerald-600 dark:text-emerald-400' : '') : (neg ? 'text-rose-600 dark:text-rose-400' : '');
+  const btn = a.virtual ? '' : a.type === 'ewallet' ? `<button data-act="topup" data-id="${a.id}" class="mt-2 w-full rounded-xl bg-teal-600 text-white text-xs font-semibold py-1.5 active:scale-95 transition">+ Top Up</button>`
+    : later ? `<button data-act="paybill" data-id="${a.id}" class="mt-2 w-full rounded-xl bg-blue-600 text-white text-xs font-semibold py-1.5 active:scale-95 transition">Pay Bill</button>` : '';
+  const upd = r.lastBy ? `Updated by ${esc(nm(r.lastBy))}${r.lastTs ? ' · ' + fmtDate(ymd(new Date(r.lastTs))) : ''}` : 'No activity yet';
+  return `<div data-act="ledger" data-id="${a.id}" role="button" tabindex="0" class="flex flex-col rounded-2xl p-3 min-w-0 cursor-pointer active:scale-[.98] transition border ${later ? 'bg-amber-50 dark:bg-amber-500/10 border-amber-200/70 dark:border-amber-500/20' : 'bg-emerald-50/70 dark:bg-emerald-500/5 border-emerald-200/60 dark:border-emerald-500/15'}">
+    <div class="flex items-center gap-1.5 min-w-0"><span>${aIcon(a)}</span><span class="text-xs font-semibold truncate">${esc(a.name)}</span>${a.archived ? '<span class="st bg-slate-200 dark:bg-slate-700">Archived</span>' : ''}</div>
+    <div class="text-[10px] text-slate-500 mt-0.5 truncate"><span class="dot ${ownerDot(a.owner)}"></span>${a.virtual ? 'Entries with no account' : esc(ownerLabel(a.owner))}</div>
+    <div class="font-bold mt-1 truncate ${balCls}">${money(r.bal)}${later && neg ? ' cr' : ''}</div>${!later && !masked && r.bal < 0 ? '<div class="text-[10px] font-semibold text-rose-600 dark:text-rose-400">Below zero · tap to check</div>' : ''}
+    <div class="text-[10px] text-slate-400 truncate">${upd}</div>
+    <div class="mt-auto">${btn}</div></div>`;
+}
+function cardCard(m) {
+  const B = acctBalances(), f = ui.acctOwner || 'all';
+  const rank = a => a.virtual ? 9 : a.owner === me ? 0 : a.owner === 'shared' ? 1 : 2;
+  const show = r => r.a.virtual ? (f === 'all' && r.ledger.length > 0) : ((!r.a.archived || r.bal) && (f === 'all' || r.a.owner === f));
+  const pick = kind => B.list.filter(r => r.a.kind === kind && show(r)).sort((x, y) => rank(x.a) - rank(y.a) || (x.a.order || 0) - (y.a.order || 0));
+  const N = pick('now'), L = pick('later'), nt = r2(N.reduce((t, r) => t + r.bal, 0)), lt = r2(L.reduce((t, r) => t + r.bal, 0)), net = nt - lt;
+  const mm = sums(txIn(m + '-01', m + '-' + pad(daysInMonth(m))));
+  const filters = [['all', 'All Family'], ['shared', 'Shared'], ['husband', nm('husband')], ['wife', nm('wife')]];
+  const grid = rows => rows.length ? `<div class="grid grid-cols-2 gap-2 mt-2">${rows.map(acctTile).join('')}</div>` : '<p class="text-xs text-slate-400 mt-2">No accounts for this filter.</p>';
+  return `<div class="card" id="acctCard">
+    <div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2 min-w-0"><i data-lucide="wallet-cards" class="w-5 h-5 text-teal-600 shrink-0"></i><h3 class="ctitle truncate">Account Balances</h3></div>
+      <div class="flex gap-1.5"><button data-act="transfer" class="btn-ghost !px-2.5 !py-1.5 text-xs" aria-label="Transfer"><i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>Transfer</button>
+      <button data-act="addAcct" class="btn-ghost !px-2.5 !py-1.5 text-xs" aria-label="Add account"><i data-lucide="plus" class="w-3.5 h-3.5"></i>Account</button></div></div>
+    <div class="flex gap-1.5 overflow-x-auto no-scrollbar mt-3 -mx-1 px-1">${filters.map(([k, l]) => `<button data-act="acctOwner" data-o="${k}" class="pill !py-1 !px-3 text-xs ${f === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
+    <div class="mt-4 flex items-center justify-between gap-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300"><span>💵 Available Money</span><span class="truncate">${money(nt)}</span></div>
+    ${grid(N)}
+    <div class="mt-4 flex items-center justify-between gap-2 text-xs font-semibold text-amber-800 dark:text-amber-300"><span>🕒 Unpaid Pay Later</span><span class="truncate ${!masked && lt > 0 ? 'text-rose-600 dark:text-rose-400' : ''}">${money(lt)}</span></div>
+    ${grid(L)}
+    <div class="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800"><span class="text-sm text-slate-500">Net position${f === 'all' ? '' : ' · ' + esc(filters.find(x => x[0] === f)[1])}</span><b class="${!masked && net < 0 ? 'text-rose-600 dark:text-rose-400' : ''}">${money(net)}</b></div>
+    <div class="text-xs text-slate-500 mt-2">${monthLabel(m, true)}: 🕒 ${money(mm.cardExp)} bought on Pay Later · 🔄 ${money(mm.cardPay)} settled</div>
+    <p class="hint">Tap an account to see its ledger or set its opening balance. Top-ups and bill payments move money between accounts — never counted as income or expense.</p></div>`;
 }
 
 function alertsBanner(al) {
@@ -487,7 +722,7 @@ function billRow({ b, st }, m) {
     <div class="w-11 h-11 rounded-2xl grid place-items-center shrink-0 text-center leading-none ${tile}"><div><div class="text-[9px] uppercase font-semibold">${monthShort(m)}</div><div class="font-bold text-base">${d}</div></div></div>
     <button data-act="editBill" data-id="${b.id}" class="flex-1 min-w-0 text-left">
       <div class="font-medium truncate">${esc(b.title)}</div>
-      <div class="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5 min-w-0">${chip}<span class="truncate">${st.paid ? moneyAbs(st.tx.amount) + ' · ' + esc(nm(st.tx.loggedBy)) : money(+b.amount) + (b.variable ? ' est.' : '')}</span></div></button>
+      <div class="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5 min-w-0">${chip}<span class="truncate">${st.paid ? moneyAbs(st.tx.amount) + ' · ' + esc(nm(st.tx.loggedBy)) : (b.kind === 'cardpay' ? '🔄 Settles ' + esc(acctFull(b.source)) + (+b.amount ? ' · ~' + money(+b.amount) : '') : (b.source ? acctIcon(b.source) + ' ' + esc(acctFull(b.source)) + ' · ' : '') + money(+b.amount) + (b.variable ? ' est.' : ''))}</span></div></button>
     ${st.paid ? `<button data-act="unpay" data-id="${b.id}" class="btn-ghost !px-3 !py-2 text-xs">Undo</button>`
               : `<button data-act="pay" data-id="${b.id}" class="btn-primary !px-3 !py-2 text-xs"><i data-lucide="check" class="w-4 h-4"></i>Paid</button>`}
   </div>`;
@@ -530,7 +765,7 @@ function budgetMini(m) {
 
 function chartCard(m) {
   const months = [...Array(6)].map((_, i) => addMonths(m, i - 5));
-  const vals = months.map(mm => { let i = 0, e = 0; for (const t of data.tx) if (t.date.startsWith(mm)) { if (t.type === 'income') i += +t.amount || 0; else e += +t.amount || 0; } return { mm, i, e }; });
+  const vals = months.map(mm => { let i = 0, e = 0; for (const t of data.tx) if (t.date.startsWith(mm)) { if (t.type === 'income') i += +t.amount || 0; else if (t.type === 'expense') e += +t.amount || 0; } return { mm, i, e }; });
   const max = niceMax(Math.max(1, ...vals.flatMap(v => [v.i, v.e])));
   const W = 340, H = 190, L = 40, R = 4, T = 10, B = 24, ch = H - T - B, cw = W - L - R, gw = cw / 6, bw = Math.min(16, gw * 0.3);
   let svg = '';
@@ -562,14 +797,22 @@ function chartCard(m) {
 }
 
 function txRow(t) {
-  const inc = t.type === 'income';
+  const inc = t.type === 'income', cp = t.type === 'cardpay', tr = t.type === 'transfer', later = (t.type === 'expense' || inc) && t.bucket === 'later';
+  const tileCls = tr ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' : cp ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300' : inc ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300';
+  const srcTxt = t.source ? acctIcon(t.source) + ' ' + esc(acctFull(t.source)) : '💵 My Money';
+  const srcBadge = `<span class="st truncate max-w-[45%] ${later ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300' : inc ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'}">${srcTxt}</span>`;
+  const badges = cp ? `<span class="badge !bg-blue-100 !text-blue-700 dark:!bg-blue-500/15 dark:!text-blue-300">🔄 Settled</span><span class="st truncate max-w-[45%] bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">${acctIcon(t.source)} ${esc(acctFull(t.source))}</span>`
+    : tr ? `<span class="badge">⇄ Transfer</span>`
+    : `<span class="badge">${esc(t.category)}</span>` + srcBadge;
+  const note = t.note ? esc(t.note) : cp ? `${esc(acctFull(t.source))} bill` : tr ? `${esc(acctFull(t.from))} → ${esc(acctFull(t.to))}` : '<span class="text-slate-400">No note</span>';
+  const extra = cp && t.from ? ` · from ${esc(acctFull(t.from))}` : tr && t.note ? ` · ${esc(acctFull(t.from))} → ${esc(acctFull(t.to))}` : '';
   return `<button data-act="editTx" data-id="${t.id}" class="w-full flex items-center gap-3 py-2.5 px-1 text-left">
-    <div class="w-10 h-10 rounded-2xl grid place-items-center shrink-0 ${inc ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'}"><i data-lucide="${inc ? 'arrow-down-left' : 'arrow-up-right'}" class="w-5 h-5"></i></div>
+    <div class="w-10 h-10 rounded-2xl grid place-items-center shrink-0 ${tileCls}"><i data-lucide="${tr ? 'arrow-left-right' : cp ? 'refresh-cw' : inc ? 'arrow-down-left' : 'arrow-up-right'}" class="w-5 h-5"></i></div>
     <div class="flex-1 min-w-0">
-      <div class="flex items-center gap-1.5 min-w-0"><span class="badge">${esc(t.category)}</span>${t.billId ? '<i data-lucide="receipt" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>' : ''}${t.goalId ? '<i data-lucide="piggy-bank" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>' : ''}</div>
-      <div class="text-sm truncate mt-0.5">${t.note ? esc(t.note) : '<span class="text-slate-400">No note</span>'}</div>
-      <div class="text-[11px] text-slate-500"><span class="dot ${t.loggedBy === 'husband' ? 'bg-sky-500' : 'bg-pink-500'}"></span>${esc(nm(t.loggedBy))} · ${fmtDate(t.date)}</div></div>
-    <div class="font-semibold text-right whitespace-nowrap ${inc ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-200'}">${inc ? '+' : '−'}${moneyAbs(t.amount)}</div></button>`;
+      <div class="flex items-center gap-1.5 min-w-0">${badges}${t.billId ? '<i data-lucide="receipt" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>' : ''}${t.goalId ? '<i data-lucide="piggy-bank" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>' : ''}</div>
+      <div class="text-sm truncate mt-0.5">${note}</div>
+      <div class="text-[11px] text-slate-500 truncate"><span class="dot ${t.loggedBy === 'husband' ? 'bg-sky-500' : 'bg-pink-500'}"></span>${esc(nm(t.loggedBy))} · ${fmtDate(t.date)}${extra}</div></div>
+    <div class="font-semibold text-right whitespace-nowrap ${tr ? 'text-slate-500' : cp ? 'text-blue-600 dark:text-blue-400' : inc ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-200'}">${tr ? '⇄ ' : cp ? '🔄 ' : inc ? '+' : '−'}${moneyAbs(t.amount)}</div></button>`;
 }
 
 function recentCard() {
@@ -583,9 +826,9 @@ function recentCard() {
    Transactions
    ===================================================================== */
 function viewTx() {
-  const pills = [['all', 'All'], ['expense', 'Expenses'], ['income', 'Income'], ['husband', nm('husband')], ['wife', nm('wife')]];
+  const pills = [['all', 'All'], ['expense', 'Expenses'], ['income', 'Income'], ['later', '🕒 Pay Later'], ['husband', nm('husband')], ['wife', nm('wife')]];
   return `<div class="relative"><i data-lucide="search" class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
-    <input id="txSearch" class="input !pl-11 !bg-white dark:!bg-slate-900" placeholder="Search note, type or amount" value="${esc(ui.txSearch)}" autocomplete="off" type="search"></div>
+    <input id="txSearch" class="input !pl-11 !bg-white dark:!bg-slate-900" placeholder="Search note, type, source or amount" value="${esc(ui.txSearch)}" autocomplete="off" type="search"></div>
   <div class="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4">${pills.map(([k, l]) => `<button data-act="txFilter" data-f="${k}" class="pill ${ui.txFilter === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
   <div id="txList"></div>`;
 }
@@ -596,14 +839,15 @@ function fillTxList() {
   const list = data.tx.filter(t => {
     if (f === 'expense' && t.type !== 'expense') return false;
     if (f === 'income' && t.type !== 'income') return false;
+    if (f === 'later' && !(t.type === 'cardpay' || ((t.type === 'expense' || t.type === 'income') && t.bucket === 'later'))) return false;
     if ((f === 'husband' || f === 'wife') && t.loggedBy !== f) return false;
     if (!q) return true;
     const amt = +t.amount || 0;
-    return (t.note || '').toLowerCase().includes(q) || (t.category || '').toLowerCase().includes(q) || nm(t.loggedBy).toLowerCase().includes(q)
+    return (t.note || '').toLowerCase().includes(q) || (t.category || '').toLowerCase().includes(q) || nm(t.loggedBy).toLowerCase().includes(q) || methodLabel(t).includes(q)
       || (qn && (amt.toFixed(2).includes(qn) || String(amt).includes(qn)));
   });
   const s = sums(list);
-  let html = `<div class="flex items-center justify-between text-xs text-slate-500 px-1 mb-2"><span>${list.length} entr${list.length === 1 ? 'y' : 'ies'}</span><span><span class="text-emerald-600 dark:text-emerald-400">+${moneyAbs(s.inc)}</span> · <span class="text-rose-600 dark:text-rose-400">−${moneyAbs(s.exp)}</span></span></div>`;
+  let html = `<div class="flex items-center justify-between text-xs text-slate-500 px-1 mb-2"><span>${list.length} entr${list.length === 1 ? 'y' : 'ies'}</span><span><span class="text-emerald-600 dark:text-emerald-400">+${moneyAbs(s.inc)}</span> · <span class="text-rose-600 dark:text-rose-400">−${moneyAbs(s.exp)}</span>${s.cardPay ? ` · <span class="text-blue-600 dark:text-blue-400">🔄 ${moneyAbs(s.cardPay)}</span>` : ''}</span></div>`;
   if (!list.length) html += `<div class="card text-center py-10"><i data-lucide="search-x" class="w-8 h-8 mx-auto text-slate-300"></i><p class="text-sm text-slate-500 mt-2">${data.tx.length ? 'No matching transactions.' : 'No transactions yet — tap + to add one.'}</p></div>`;
   else {
     const shown = list.slice(0, ui.txLimit); let curM = '', groups = '';
@@ -661,7 +905,7 @@ function billsPanel() {
     <div class="card !py-1"><div class="divide-y divide-slate-100 dark:divide-slate-800">${all.map(x => billRow(x, m)).join('')}</div></div>`;
   else html += `<div class="card text-center py-8"><i data-lucide="receipt" class="w-8 h-8 mx-auto text-slate-300"></i><p class="text-sm text-slate-500 mt-2">${data.bills.length ? 'No bills were active in this month.' : 'No recurring bills yet. Add mortgage, car loan, Unifi, insurance…'}</p></div>`;
   html += `<button data-act="addBill" class="btn-primary w-full"><i data-lucide="plus" class="w-4 h-4"></i>Add Recurring Bill</button>
-    <p class="hint px-1">Tapping <b>Paid</b> logs an expense for ${monthLabel(m)} under your name. Bills marked “amount varies” ask for the actual amount first. Tap a bill to edit it.</p>`;
+    <p class="hint px-1">Tapping <b>Paid</b> logs an expense for ${monthLabel(m)} under your name (🔄 Pay Later bills record a settlement instead, so nothing is double-counted). Bills marked “amount varies” ask for the actual amount first. Tap a bill to edit it.</p>`;
   return html;
 }
 
@@ -737,37 +981,239 @@ function refreshCombo(id, list) {
 }
 
 /* ---- Transaction sheet ---- */
+function lastIncome() { const a = acct(localStorage.getItem(LASTINCKEY)); return a && !a.archived && a.kind === 'now' ? a.id : defaultBank(); }
+function ownerSegHtml(id, sel) { return `<div class="seg" id="${id}">${['shared', 'husband', 'wife'].map(o => `<button type="button" data-o="${o}" style="font-size:12px" class="${o === sel ? 'on' : ''}">${o === 'shared' ? '⌂ Shared' : esc(nm(o))}</button>`).join('')}</div>`; }
 function openTxSheet(t, preset = {}) {
-  const edit = !!t; let type = t ? t.type : (preset.type || 'expense');
+  const edit = !!t, lp = lastPay(), B = acctBalances(), rid = ref => (acct(ref) || {}).id || ref || '';
+  const owedOf = id => { const a = acct(id), r = a && B.byId[a.id]; return r ? r.bal : 0; };
+  let type = t ? t.type : (preset.type || 'expense');
+  const st = {
+    expense: t && t.type === 'expense' ? { bucket: t.bucket, source: rid(t.source) } : { bucket: lp.bucket, source: lp.source },
+    income: t && t.type === 'income' ? { bucket: t.bucket || 'now', source: rid(t.source) } : { bucket: 'now', source: lastIncome() }
+  };
+  let settleSrc = t && t.type === 'cardpay' ? rid(t.source) : (preset.source || (activeAccts('later').find(a => owedOf(a.id) > 0) || {}).id || firstAcct('later'));
+  let settleFrom = t && t.type === 'cardpay' ? rid(t.from) : defaultBank();
+  let tFrom = t && t.type === 'transfer' ? rid(t.from) : (preset.from || defaultBank());
+  let tTo = t && t.type === 'transfer' ? rid(t.to) : (preset.to || (activeAccts('now').find(a => a.id !== tFrom) || {}).id || '');
+  let newOwner = me;
+  const typeBtn = (k, l) => `<button type="button" data-t="${k}" style="font-size:13px">${l}</button>`;
   const body = `<form id="txForm" class="space-y-4" autocomplete="off">
-    <div class="seg" id="txType"><button type="button" data-t="expense">Expense (−)</button><button type="button" data-t="income">Income (+)</button></div>
+    <div class="seg" id="txType">${typeBtn('expense', 'Expense −')}${typeBtn('income', 'Income +')}${typeBtn('cardpay', '🔄 Settle')}${typeBtn('transfer', '⇄ Transfer')}</div>
+    <div id="cpInfo" class="hidden rounded-2xl bg-blue-50 dark:bg-blue-500/10 text-blue-900 dark:text-blue-200 p-3 text-xs leading-relaxed">🔄 Settling a Pay Later bill (full or partial) moves money from one of your accounts to the card / BNPL. It lowers what you owe and that account, but is <b>not</b> counted as an expense again.</div>
+    <div id="trInfo" class="hidden rounded-2xl bg-slate-100 dark:bg-slate-800 p-3 text-xs leading-relaxed">⇄ Moving money between your own accounts (e.g. topping up TnG eWallet from your bank) is neither income nor an expense — it only shifts the account balances.</div>
     <div><label class="lbl">Amount</label><div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">${esc(S().currency)}</span>
       <input id="fAmt" class="input !pl-14 !text-2xl !font-bold" type="text" inputmode="decimal" placeholder="0.00" value="${t ? (+t.amount).toFixed(2) : ''}"></div></div>
-    <div><label class="lbl">Type / Category</label>${combo('fCat', t ? t.category : '')}</div>
+    <div id="rowPay"><label class="lbl" id="payLbl">Source / Wallet</label>${BUCKET_SEG('txBucket')}<div id="srcBox" class="flex flex-wrap gap-1.5 mt-2"></div>
+      <div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-2.5 mt-2 space-y-2">
+        <div class="flex gap-2"><input id="srcNew" class="input !py-2 !text-sm" maxlength="30" placeholder="+ New account (e.g. Maybank, GrabPay)" autocapitalize="words"><button type="button" id="srcAdd" class="btn-ghost !py-2 !px-4 shrink-0">Add</button></div>
+        ${ownerSegHtml('nOwner', newOwner)}</div>
+      <p class="hint" id="bucketHint"></p></div>
+    <div id="rowSettle" class="space-y-3"><div><label class="lbl">Settling</label><div id="setBox" class="flex flex-wrap gap-1.5"></div><div id="setBal" class="hint"></div></div>
+      <div><label class="lbl">Paid from</label><div id="fromBox" class="flex flex-wrap gap-1.5"></div></div></div>
+    <div id="rowTransfer" class="space-y-3"><div><label class="lbl">From</label><div id="trFrom" class="flex flex-wrap gap-1.5"></div></div><div><label class="lbl">To</label><div id="trTo" class="flex flex-wrap gap-1.5"></div></div></div>
+    <div id="rowCat"><label class="lbl">Type / Category</label>${combo('fCat', t && (t.type === 'expense' || t.type === 'income') ? t.category : '')}</div>
     <div><label class="lbl">Note</label><input id="fNote" class="input" maxlength="140" value="${esc(t ? t.note || '' : '')}" placeholder="Optional description"></div>
     <div><label class="lbl">Date</label><input id="fDate" type="date" class="input" value="${t ? t.date : todayStr()}"></div>
     ${edit ? `<div class="text-xs text-slate-500">Logged by ${esc(nm(t.loggedBy))}${t.updatedBy && t.updatedBy !== t.loggedBy ? ' · edited by ' + esc(nm(t.updatedBy)) : ''}${t.billId ? ' · from a recurring bill' : ''}${t.goalId ? ' · linked to a savings goal' : ''}</div>` : ''}
     <div class="flex gap-2 pt-1">${edit ? `<button type="button" id="txDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>` : ''}
-      <button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Changes' : 'Add Transaction'}</button></div></form>`;
+      <button type="submit" id="txSubmit" class="btn-primary flex-1 !py-3.5"></button></div></form>`;
   openSheet(edit ? 'Edit Transaction' : 'New Transaction', body, root => {
-    const setType = tp => { type = tp; root.querySelectorAll('#txType button').forEach(b => b.classList.toggle('on', b.dataset.t === tp)); refreshCombo('fCat', tp === 'income' ? S().incomeTypes : S().expenseTypes); };
-    root.querySelectorAll('#txType button').forEach(b => b.onclick = () => setType(b.dataset.t));
-    setType(type);
-    if (!edit) setTimeout(() => { const a = root.querySelector('#fAmt'); a && a.focus(); }, 300);
-    root.querySelector('#txForm').onsubmit = e => {
-      e.preventDefault();
-      const amount = parseAmt(root.querySelector('#fAmt').value);
-      if (!(amount > 0)) return toast('Enter a valid amount', 'error');
-      let cat = root.querySelector('#fCat').value.trim();
-      if (!cat) return toast('Pick or type a category', 'error');
-      cat = canonType(type, cat); ensureType(type, cat);
-      const obj = { ...(t || {}), id: t ? t.id : uid(), type, amount, category: cat, note: root.querySelector('#fNote').value.trim(),
-        date: root.querySelector('#fDate').value || todayStr(), loggedBy: t ? t.loggedBy : me, createdAt: t ? t.createdAt || Date.now() : Date.now(), updatedAt: Date.now(), updatedBy: me };
-      saveTx(obj); closeSheet();
-      toast(edit ? 'Transaction updated' : (type === 'income' ? 'Income added' : 'Expense added'), 'success');
+    const q = x => root.querySelector(x), flow = () => type === 'expense' || type === 'income';
+    const sync = () => {
+      const cur = st[type];
+      root.querySelectorAll('#txType button').forEach(b => b.classList.toggle('on', b.dataset.t === type));
+      q('#rowPay').classList.toggle('hidden', !flow()); q('#rowCat').classList.toggle('hidden', !flow());
+      q('#rowSettle').classList.toggle('hidden', type !== 'cardpay'); q('#rowTransfer').classList.toggle('hidden', type !== 'transfer');
+      q('#cpInfo').classList.toggle('hidden', type !== 'cardpay'); q('#trInfo').classList.toggle('hidden', type !== 'transfer');
+      if (cur) {
+        root.querySelectorAll('#txBucket button').forEach(b => b.classList.toggle('on', b.dataset.b === cur.bucket));
+        q('#txBucket [data-b=later]').textContent = type === 'income' ? '🕒 Pay Later refund' : '🕒 Pay Later';
+        q('#payLbl').textContent = type === 'income' ? 'Source / Wallet (received into)' : 'Source / Wallet (paid with)';
+        q('#srcBox').innerHTML = srcChips(cur.bucket, cur.source, false);
+        q('#bucketHint').textContent = type === 'income'
+          ? (cur.bucket === 'later' ? 'Refund or cashback credited to a card / BNPL — counts as income and lowers what you owe.' : 'Which account received the money (e.g. salary → your bank).')
+          : BUCKET_HINT(cur.bucket);
+        refreshCombo('fCat', type === 'income' ? S().incomeTypes : S().expenseTypes);
+      }
+      root.querySelectorAll('#nOwner button').forEach(b => b.classList.toggle('on', b.dataset.o === newOwner));
+      q('#setBox').innerHTML = srcChips('later', settleSrc, true);
+      q('#fromBox').innerHTML = srcChips('now', settleFrom, true);
+      q('#trFrom').innerHTML = srcChips('now', tFrom, true);
+      q('#trTo').innerHTML = srcChips('now', tTo, true, tFrom);
+      const bal = owedOf(settleSrc);
+      q('#setBal').innerHTML = `Owed on ${esc(acctFull(settleSrc))}: ${money(bal)}` + (bal > 0 ? ` · <button type="button" id="payFull" class="font-semibold text-blue-600 dark:text-blue-400">Pay full balance</button>` : '');
+      const pf = q('#payFull'); if (pf) pf.onclick = () => { q('#fAmt').value = bal.toFixed(2); };
+      q('#txSubmit').textContent = edit ? 'Save Changes' : type === 'cardpay' ? 'Record Settlement' : type === 'transfer' ? 'Record Transfer' : 'Add Transaction';
+      icons();
     };
-    const del = root.querySelector('#txDel');
+    root.querySelectorAll('#txType button').forEach(b => b.onclick = () => { type = b.dataset.t; sync(); });
+    root.querySelectorAll('#txBucket button').forEach(b => b.onclick = () => { const cur = st[type]; cur.bucket = b.dataset.b; const s0 = acct(cur.source); if (!s0 || s0.kind !== cur.bucket) cur.source = firstAcct(cur.bucket); sync(); });
+    root.querySelectorAll('#nOwner button').forEach(b => b.onclick = () => { newOwner = b.dataset.o; sync(); });
+    bindSrc(q('#srcBox'), v => { st[type].source = v; sync(); });
+    bindSrc(q('#setBox'), v => { settleSrc = v; sync(); });
+    bindSrc(q('#fromBox'), v => { settleFrom = v; sync(); });
+    bindSrc(q('#trFrom'), v => { tFrom = v; if (tTo === v) tTo = (activeAccts('now').find(a => a.id !== v) || {}).id || ''; sync(); });
+    bindSrc(q('#trTo'), v => { tTo = v; sync(); });
+    const addNew = () => {
+      const inp = q('#srcNew'), n = inp.value.trim().slice(0, 30), cur = st[type]; if (!n || !cur) return;
+      const dup = data.accounts.find(a => !a.archived && a.kind === cur.bucket && a.owner === newOwner && a.name.toLowerCase() === n.toLowerCase());
+      if (dup) cur.source = dup.id;
+      else { cur.source = newAcct(n, cur.bucket, newOwner).id; toast(`"${n}" (${ownerLabel(newOwner)}) saved for both of you`, 'success'); }
+      inp.value = ''; sync();
+    };
+    q('#srcAdd').onclick = addNew;
+    q('#srcNew').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addNew(); } };
+    sync();
+    if (!edit) setTimeout(() => { const a = q('#fAmt'); a && a.focus(); }, 300);
+    q('#txForm').onsubmit = e => {
+      e.preventDefault();
+      const amount = parseAmt(q('#fAmt').value);
+      if (!(amount > 0)) return toast('Enter a valid amount', 'error');
+      const obj = { ...(t || {}), id: t ? t.id : uid(), type, amount, note: q('#fNote').value.trim(), date: q('#fDate').value || todayStr(),
+        loggedBy: t ? t.loggedBy : me, createdAt: t ? t.createdAt || Date.now() : Date.now(), updatedAt: Date.now(), updatedBy: me };
+      ['method', 'card', 'bucket', 'source', 'from', 'to'].forEach(k => delete obj[k]);
+      if (type === 'cardpay') {
+        if (!settleSrc) return toast('Choose what you are settling', 'error');
+        if (!settleFrom) return toast('Choose which account paid', 'error');
+        Object.assign(obj, { category: 'Pay Later Settlement', source: settleSrc, from: settleFrom });
+      } else if (type === 'transfer') {
+        if (!tFrom || !tTo || tFrom === tTo) return toast('Pick two different accounts', 'error');
+        Object.assign(obj, { category: 'Transfer', from: tFrom, to: tTo });
+      } else {
+        const cur = st[type], sa = acct(cur.source);
+        if (!cur.source) return toast('Pick a source / wallet', 'error');
+        let cat = q('#fCat').value.trim();
+        if (!cat) return toast('Pick or type a category', 'error');
+        cat = canonType(type, cat); ensureType(type, cat);
+        Object.assign(obj, { category: cat, bucket: sa ? sa.kind : cur.bucket, source: cur.source });
+        if (type === 'expense') localStorage.setItem(LASTMETHODKEY, JSON.stringify({ bucket: obj.bucket, source: cur.source }));
+        else if (obj.bucket === 'now') localStorage.setItem(LASTINCKEY, cur.source);
+      }
+      saveTx(obj); closeSheet();
+      const cur = st[type];
+      toast(edit ? 'Transaction updated' : type === 'cardpay' ? `🔄 ${acctFull(settleSrc)} settlement recorded` : type === 'transfer' ? `⇄ ${acctFull(tFrom)} → ${acctFull(tTo)} recorded`
+        : type === 'income' ? `Income added to ${acctFull(cur.source)}` : obj.bucket === 'later' ? `Expense added · owed on ${acctFull(cur.source)}` : `Expense added · ${acctFull(cur.source)}`, 'success');
+    };
+    const del = q('#txDel');
     if (del) del.onclick = () => { if (confirm('Delete this transaction?')) { store.del('tx', t.id); closeSheet(); toast('Transaction deleted'); } };
+  });
+}
+
+/* ---- 1-tap Top Up / Pay Bill ---- */
+function openQuick(mode, id) {
+  const B = acctBalances(), r = B.byId[id]; if (!r || r.a.virtual) return;
+  const a = r.a, top = mode === 'topup';
+  let from = defaultBank(); if (from === id) from = (activeAccts('now').find(x => x.id !== id) || {}).id || '';
+  const presets = top ? [50, 100, 200] : [...(r.bal > 0 ? ['full'] : []), 100, 200, 500];
+  const body = `<form id="qForm" class="space-y-4" autocomplete="off">
+    <div class="rounded-2xl ${top ? 'bg-emerald-50 dark:bg-emerald-500/10' : 'bg-amber-50 dark:bg-amber-500/10'} p-3 flex items-center gap-3">
+      <span class="text-2xl">${aIcon(a)}</span><div class="flex-1 min-w-0"><div class="text-[11px] uppercase font-semibold text-slate-500">${top ? 'To' : 'Paying off'}</div><div class="font-semibold truncate">${esc(acctFull(id))}</div></div>
+      <div class="text-right"><div class="text-[11px] text-slate-500">${top ? 'Balance' : 'Owed'}</div><div class="font-bold">${money(r.bal)}</div></div></div>
+    <div><label class="lbl">Amount</label><div class="flex flex-wrap gap-1.5 mb-2" id="qPre">${presets.map(p => `<button type="button" data-p="${p}" class="chip">${p === 'full' ? 'Full · ' + money(r.bal) : esc(S().currency) + ' ' + p}</button>`).join('')}</div>
+      <div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">${esc(S().currency)}</span><input id="qAmt" class="input !pl-14 !text-2xl !font-bold" inputmode="decimal" placeholder="Custom amount"></div></div>
+    <div><label class="lbl">From</label><div id="qFrom" class="flex flex-wrap gap-1.5"></div></div>
+    <div><label class="lbl">Date</label><input id="qDate" type="date" class="input" value="${todayStr()}"></div>
+    <button type="submit" class="btn-primary w-full !py-3.5 ${top ? '' : '!bg-blue-600 hover:!bg-blue-700'}"><i data-lucide="${top ? 'plus' : 'refresh-cw'}" class="w-5 h-5"></i>${top ? 'Top Up' : 'Pay Bill'}</button>
+    <p class="hint">${top ? 'Logged as an internal transfer — not income or an expense.' : 'Logged as a 🔄 settlement — lowers what you owe and the paying account, not counted as an expense again.'}</p></form>`;
+  openSheet(top ? 'Top Up ' + esc(a.name) : 'Pay ' + esc(a.name) + ' Bill', body, root => {
+    const q = x => root.querySelector(x), amt = q('#qAmt');
+    const sf = () => { q('#qFrom').innerHTML = srcChips('now', from, true, top ? id : null); icons(); };
+    bindSrc(q('#qFrom'), v => { from = v; sf(); }); sf();
+    q('#qPre').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; amt.value = (b.dataset.p === 'full' ? r.bal : +b.dataset.p).toFixed(2); root.querySelectorAll('#qPre .chip').forEach(x => x.classList.toggle('chip-on', x === b)); };
+    amt.oninput = () => root.querySelectorAll('#qPre .chip').forEach(x => x.classList.remove('chip-on'));
+    q('#qForm').onsubmit = e => {
+      e.preventDefault();
+      const v = parseAmt(amt.value); if (!(v > 0)) return toast('Pick or enter an amount', 'error');
+      if (!from) return toast('Choose the account paying', 'error');
+      const base = { id: uid(), amount: v, note: top ? 'Top up' : '', date: q('#qDate').value || todayStr(), loggedBy: me, createdAt: Date.now() };
+      saveTx(top ? { ...base, type: 'transfer', category: 'Transfer', from, to: id } : { ...base, type: 'cardpay', category: 'Pay Later Settlement', source: id, from });
+      closeSheet(); toast(top ? `⇄ Topped up ${a.name} from ${acctFull(from)}` : `🔄 Paid ${a.name} from ${acctFull(from)}`, 'success');
+    };
+  });
+}
+
+/* ---- Account ledger & editing ---- */
+function ledgerTitle(t, a) {
+  const is = ref => (acct(ref) || {}).id === a.id;
+  if (t.type === 'transfer') return is(t.from) ? `Transfer to ${acctFull(t.to)}` : `Top-up from ${acctFull(t.from)}`;
+  if (t.type === 'cardpay') return is(t.source) ? `Bill paid from ${acctFull(t.from)}` : `Paid ${acctFull(t.source)} bill`;
+  if (t.type === 'income') return `${t.category}${t.bucket === 'later' ? ' (refund)' : ''}`;
+  return t.category;
+}
+function openLedger(id) {
+  const B = acctBalances(), r = B.byId[id]; if (!r) return;
+  const a = r.a, later = a.kind === 'later';
+  const opening = a.virtual ? 'Older entries that were logged without choosing an account. Edit them to assign one.'
+    : (a.openDate || +a.openAmt) ? `Opening ${later ? 'debt' : 'balance'} ${money(+a.openAmt || 0)} ${a.openDate ? 'as of ' + fmtDateY(a.openDate) : '(before all entries)'}${a.openBy ? ' · set by ' + esc(nm(a.openBy)) : ''}` : `No opening ${later ? 'debt' : 'balance'} set (starts from 0)`;
+  const rows = r.ledger.map(({ t, eff, inc }) => {
+    const cls = later ? (eff > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-600 dark:text-emerald-400') : (eff > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-200');
+    return `<button data-act="editTx" data-id="${t.id}" class="w-full flex items-center gap-3 py-2.5 text-left ${inc ? '' : 'opacity-45'}">
+      <span class="w-8 h-8 shrink-0 rounded-full ${t.loggedBy === 'husband' ? 'bg-sky-500' : 'bg-pink-500'} text-white grid place-items-center text-xs font-bold">${esc((nm(t.loggedBy)[0] || '?').toUpperCase())}</span>
+      <div class="flex-1 min-w-0"><div class="text-sm font-medium truncate">${t.type === 'transfer' ? '⇄ ' : t.type === 'cardpay' ? '🔄 ' : ''}${esc(ledgerTitle(t, a))}</div>
+        <div class="text-[11px] text-slate-500 truncate">${esc(nm(t.loggedBy))} · ${fmtDateY(t.date)}${t.note ? ' · ' + esc(t.note) : ''}${inc ? '' : ' · before opening balance'}</div></div>
+      <div class="font-semibold whitespace-nowrap ${cls}">${eff > 0 ? '+' : '−'}${moneyAbs(eff)}</div></button>`;
+  }).join('');
+  const body = `<div class="rounded-3xl p-4 ${later ? 'bg-amber-50 dark:bg-amber-500/10' : 'bg-emerald-50 dark:bg-emerald-500/10'}">
+      <div class="text-xs text-slate-500"><span class="dot ${ownerDot(a.owner)}"></span>${a.virtual ? 'Unassigned' : esc(ownerLabel(a.owner)) + ' · ' + esc((ACCT_TYPES[a.type] || ['', ''])[1])}</div>
+      <div class="text-[11px] uppercase tracking-wide font-semibold text-slate-500 mt-2">${later ? 'Unpaid balance' : 'Current balance'}</div>
+      <div class="text-3xl font-extrabold">${money(r.bal)}</div>
+      <div class="text-xs text-slate-500 mt-1">${opening}</div>
+      <div class="text-xs text-slate-500">${r.lastBy ? 'Last updated by ' + esc(nm(r.lastBy)) + (r.lastTs ? ' · ' + fmtDateY(ymd(new Date(r.lastTs))) : '') : ''}</div></div>
+    ${a.virtual ? '' : `<div class="flex flex-wrap gap-2 mt-3">${a.type === 'ewallet' ? `<button data-act="topup" data-id="${a.id}" class="btn-primary flex-1"><i data-lucide="plus" class="w-4 h-4"></i>Top Up</button>` : ''}
+      ${later ? `<button data-act="paybill" data-id="${a.id}" class="btn-primary flex-1 !bg-blue-600 hover:!bg-blue-700"><i data-lucide="refresh-cw" class="w-4 h-4"></i>Pay Bill</button>` : ''}
+      <button data-act="reconcile" data-id="${a.id}" class="btn-ghost flex-1"><i data-lucide="scale" class="w-4 h-4"></i>Reconcile</button><button data-act="editAcct" data-id="${a.id}" class="btn-ghost" aria-label="Edit account"><i data-lucide="pencil" class="w-4 h-4"></i></button></div>`}
+    <h3 class="sec mt-5">Ledger (${r.ledger.length})</h3>
+    <div class="divide-y divide-slate-100 dark:divide-slate-800">${rows || '<p class="text-sm text-slate-500 py-3">No entries yet.</p>'}</div>`;
+  openSheet(`${aIcon(a)} ${esc(a.name)}`, body);
+}
+function openAcctSheet(a, preset = {}) {
+  const edit = !!a, B = acctBalances(), used = edit && B.byId[a.id] ? B.byId[a.id].ledger.length : 0;
+  let type = a ? a.type : (preset.kind === 'later' ? 'card' : 'bank'), owner = a ? a.owner : (preset.owner || me || 'shared');
+  const rec = !!(preset.reconcile && a);
+  const body = `<form id="acForm" class="space-y-4" autocomplete="off">
+    ${rec ? `<p class="text-sm rounded-2xl bg-teal-50 dark:bg-teal-500/10 text-teal-900 dark:text-teal-200 p-3">Enter the ${a.kind === 'later' ? 'amount owed shown on your card / BNPL app' : 'balance your bank or e-wallet app shows'} <b>right now</b>. Everything already logged stays in your history and reports — only entries after this moment will change this balance.</p>` : ''}
+    <div><label class="lbl">Account name</label><input id="acN" class="input" maxlength="30" placeholder="e.g. Maybank Savings, TnG eWallet" value="${esc(a ? a.name : '')}"></div>
+    <div><label class="lbl">Owner</label>${ownerSegHtml('acO', owner).replace('⌂ Shared', '⌂ Shared Family')}</div>
+    <div><label class="lbl">Type</label><div id="acT" class="flex flex-wrap gap-1.5">${Object.entries(ACCT_TYPES).map(([k, [ic, l]]) => `<button type="button" data-ty="${k}" class="chip">${ic} ${l}</button>`).join('')}</div>
+      <p class="hint" id="acTH"></p></div>
+    <div class="rounded-2xl bg-slate-50 dark:bg-slate-800 p-3 space-y-3">
+      <div><label class="lbl" id="acAL">Opening balance</label><div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">${esc(S().currency)}</span>
+        <input id="acA" class="input !pl-14 !text-xl !font-bold !bg-white dark:!bg-slate-900" inputmode="decimal" placeholder="0.00" value="${!rec && a && +a.openAmt ? (+a.openAmt).toFixed(2) : ''}"></div></div>
+      <div><label class="lbl">Balance as of</label><div class="flex gap-2"><input id="acD" type="date" class="input !bg-white dark:!bg-slate-900" value="${rec ? todayStr() : a ? a.openDate || '' : todayStr()}"><button type="button" id="acNow" class="btn-ghost !px-3 shrink-0">Now</button></div>
+        <p class="hint">Enter the real balance shown in the app/bank on that date. Entries dated <b>after</b> it are added on top; earlier entries are ignored for this account (still kept in reports). Choose <b>Now</b> to just set today's balance — nothing already logged gets deducted again. Leave the date empty to treat it as the balance before all entries.</p></div></div>
+    <div class="flex gap-2">${edit ? `<button type="button" id="acDel" class="btn-danger">${used ? (a.archived ? 'Unarchive' : 'Archive') : '<i data-lucide="trash-2" class="w-5 h-5"></i>'}</button>` : ''}
+      <button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Account' : 'Add Account'}</button></div></form>`;
+  openSheet(rec ? 'Reconcile ' + esc(a.name) : edit ? 'Edit Account' : 'New Account', body, root => {
+    const q = x => root.querySelector(x);
+    const sync = () => {
+      root.querySelectorAll('#acO button').forEach(b => b.classList.toggle('on', b.dataset.o === owner));
+      root.querySelectorAll('#acT .chip').forEach(b => b.classList.toggle('chip-on', b.dataset.ty === type));
+      const later = kindOfType(type) === 'later';
+      q('#acTH').textContent = later ? 'Pay Later liability — balance = amount owed.' : 'Available money — balance = money held.' + (type === 'ewallet' ? ' Gets a 1-tap Top Up button.' : '');
+      q('#acAL').textContent = later ? 'Opening debt (amount owed)' : 'Opening balance';
+    };
+    root.querySelectorAll('#acO button').forEach(b => b.onclick = () => { owner = b.dataset.o; sync(); });
+    q('#acT').onclick = e => { const b = e.target.closest('[data-ty]'); if (!b) return;
+      if (used && kindOfType(b.dataset.ty) !== a.kind) return toast("This account already has entries, so it can't switch between wallet and Pay Later", 'error', 4000);
+      type = b.dataset.ty; sync(); };
+    q('#acNow').onclick = () => { q('#acD').value = todayStr(); };
+    sync();
+    if (rec) setTimeout(() => q('#acA').focus(), 300);
+    q('#acForm').onsubmit = e => {
+      e.preventDefault();
+      const name = q('#acN').value.trim().slice(0, 30); if (!name) return toast('Name the account', 'error');
+      const raw = q('#acA').value.trim(), amt = raw ? r2(parseFloat(raw.replace(/[^0-9.\-]/g, '')) || 0) : 0, date = q('#acD').value || '';
+      const changed = !edit || amt !== r2(+a.openAmt || 0) || date !== (a.openDate || '');
+      const obj = normAcct({ ...(a || {}), id: a ? a.id : 'a_' + uid(), name, owner, type, openAmt: amt, openDate: date,
+        ...(changed ? { openSetAt: Date.now(), openBy: me } : {}), createdBy: a ? a.createdBy : me, createdAt: a ? a.createdAt : Date.now(), order: a ? a.order : Date.now(), updatedAt: Date.now() });
+      if (a && a.name !== name) obj.aliases = [...new Set([...(a.aliases || []), a.name])];   // older entries keep matching
+      store.put('accounts', obj); closeSheet(); toast(edit ? 'Account saved' : `${name} added`, 'success');
+    };
+    const d = q('#acDel');
+    if (d) d.onclick = () => {
+      if (used) { store.put('accounts', { ...a, archived: !a.archived }); closeSheet(); toast(a.archived ? 'Account restored' : 'Account archived — history kept'); }
+      else if (confirm(`Delete ${a.name}?`)) { store.del('accounts', a.id); closeSheet(); toast('Account deleted'); }
+    };
   });
 }
 
@@ -800,56 +1246,102 @@ function openBudgetSheet(cat) {
 /* ---- Bill sheets ---- */
 function openBillSheet(b) {
   const edit = !!b;
+  let kind = b && b.kind === 'cardpay' ? 'cardpay' : 'expense';
+  let bucket = b && b.kind !== 'cardpay' && b.bucket === 'later' ? 'later' : 'now';
+  let source = b && b.kind !== 'cardpay' && b.source ? ((acct(b.source) || {}).id || b.source) : (bucket === 'now' ? defaultBank() : firstAcct('later'));
+  let settleSrc = b && b.kind === 'cardpay' && b.source ? ((acct(b.source) || {}).id || b.source) : firstAcct('later');
   const body = `<form id="blForm" class="space-y-4" autocomplete="off">
     <div><label class="lbl">Title</label><input id="blT" class="input" maxlength="60" placeholder="e.g. Mortgage, Unifi Fibre" value="${esc(b ? b.title : '')}"></div>
     <div class="grid grid-cols-2 gap-3">
       <div><label class="lbl">Expected amount</label><input id="blA" class="input" inputmode="decimal" placeholder="0.00" value="${b ? (+b.amount).toFixed(2) : ''}"></div>
       <div><label class="lbl">Due day (1–31)</label><input id="blD" class="input" type="number" inputmode="numeric" min="1" max="31" placeholder="1" value="${b ? b.dueDay : ''}"></div></div>
-    <div><label class="lbl">Category</label>${combo('blC', b ? b.category : 'Bills')}</div>
-    <label class="flex items-start gap-3 rounded-2xl bg-slate-50 dark:bg-slate-800 p-3"><input id="blV" type="checkbox" class="mt-0.5 w-5 h-5 accent-teal-600" ${b && b.variable ? 'checked' : ''}>
+    <div><label class="lbl">Bill type</label><div class="seg" id="blKind"><button type="button" data-k="expense">Regular bill</button><button type="button" data-k="cardpay">🔄 Pay Later bill</button></div><p class="hint" id="blKindHint"></p></div>
+    <div id="blRowPay"><label class="lbl">Payment method</label>${BUCKET_SEG('blBucket')}<div id="blSrc" class="flex flex-wrap gap-1.5 mt-2"></div></div>
+    <div id="blRowSettle"><label class="lbl">Which Pay Later account does it settle?</label><div id="blSet" class="flex flex-wrap gap-1.5"></div></div>
+    <div id="blRowCat"><label class="lbl">Category</label>${combo('blC', b && b.category ? b.category : 'Bills')}</div>
+    <label id="blRowVar" class="flex items-start gap-3 rounded-2xl bg-slate-50 dark:bg-slate-800 p-3"><input id="blV" type="checkbox" class="mt-0.5 w-5 h-5 accent-teal-600" ${b && b.variable ? 'checked' : ''}>
       <span><span class="font-medium text-sm">Amount varies each month</span><span class="block hint">e.g. electricity — you'll confirm the actual amount when marking paid.</span></span></label>
     <div class="flex gap-2">${edit ? `<button type="button" id="blDel" class="btn-danger" aria-label="Delete bill"><i data-lucide="trash-2" class="w-5 h-5"></i></button>` : ''}
       <button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Bill' : 'Add Bill'}</button></div></form>`;
   openSheet(edit ? 'Edit Recurring Bill' : 'New Recurring Bill', body, root => {
-    refreshCombo('blC', S().expenseTypes);
-    root.querySelector('#blForm').onsubmit = e => {
-      e.preventDefault();
-      const title = root.querySelector('#blT').value.trim(), amount = parseAmt(root.querySelector('#blA').value), dueDay = parseInt(root.querySelector('#blD').value, 10);
-      let cat = root.querySelector('#blC').value.trim() || 'Bills';
-      if (!title) return toast('Give the bill a title', 'error');
-      if (!(amount >= 0) || isNaN(amount)) return toast('Enter the expected amount', 'error');
-      if (!(dueDay >= 1 && dueDay <= 31)) return toast('Due day must be 1–31', 'error');
-      cat = canonType('expense', cat); ensureType('expense', cat);
-      const startMonth = b && b.startMonth ? b.startMonth : (ui.month < curMonth() ? ui.month : curMonth());
-      store.put('bills', { ...(b || {}), id: b ? b.id : uid(), title, amount, dueDay, category: cat, variable: root.querySelector('#blV').checked, startMonth, paid: b ? b.paid || {} : {}, createdBy: b ? b.createdBy || me : me, createdAt: b ? b.createdAt || Date.now() : Date.now() });
-      closeSheet(); toast(edit ? 'Bill updated' : 'Bill added', 'success');
+    const q = x => root.querySelector(x);
+    const sync = () => {
+      const cp = kind === 'cardpay';
+      root.querySelectorAll('#blKind button').forEach(x => x.classList.toggle('on', x.dataset.k === kind));
+      root.querySelectorAll('#blBucket button').forEach(x => x.classList.toggle('on', x.dataset.b === bucket));
+      ['#blRowPay', '#blRowCat', '#blRowVar'].forEach(id => q(id).classList.toggle('hidden', cp));
+      q('#blRowSettle').classList.toggle('hidden', !cp);
+      q('#blSrc').innerHTML = srcChips(bucket, source, true);
+      q('#blSet').innerHTML = srcChips('later', settleSrc, true);
+      q('#blKindHint').textContent = cp ? 'For your credit card / SPayLater statement. Marking paid records a 🔄 settlement (not a new expense), pre-filled with the amount owed.' : 'Marking paid logs an expense that counts toward budgets.';
+      icons();
     };
-    const d = root.querySelector('#blDel');
+    root.querySelectorAll('#blKind button').forEach(x => x.onclick = () => { kind = x.dataset.k; sync(); });
+    root.querySelectorAll('#blBucket button').forEach(x => x.onclick = () => { bucket = x.dataset.b; const s0 = acct(source); if (!s0 || s0.kind !== bucket) source = bucket === 'now' ? defaultBank() : firstAcct('later'); sync(); });
+    bindSrc(q('#blSrc'), v => { source = v; sync(); });
+    bindSrc(q('#blSet'), v => { settleSrc = v; sync(); });
+    refreshCombo('blC', S().expenseTypes); sync();
+    q('#blForm').onsubmit = e => {
+      e.preventDefault();
+      const title = q('#blT').value.trim(), amount = parseAmt(q('#blA').value), dueDay = parseInt(q('#blD').value, 10);
+      if (!title) return toast('Give the bill a title', 'error');
+      if (!(dueDay >= 1 && dueDay <= 31)) return toast('Due day must be 1–31', 'error');
+      if (kind === 'expense' && !(amount > 0) && !q('#blV').checked) return toast('Enter the expected amount', 'error');
+      let cat = '';
+      if (kind === 'expense') { cat = canonType('expense', q('#blC').value.trim() || 'Bills'); ensureType('expense', cat); }
+      const startMonth = b && b.startMonth ? b.startMonth : (ui.month < curMonth() ? ui.month : curMonth());
+      const obj = { ...(b || {}), id: b ? b.id : uid(), title, amount: amount || 0, dueDay, kind, category: cat,
+        bucket: kind === 'expense' ? bucket : 'now', source: kind === 'expense' ? source : settleSrc,
+        variable: kind === 'cardpay' ? true : q('#blV').checked, startMonth, paid: b ? b.paid || {} : {}, createdBy: b ? b.createdBy || me : me, createdAt: b ? b.createdAt || Date.now() : Date.now() };
+      delete obj.method; delete obj.card;
+      store.put('bills', obj); closeSheet(); toast(edit ? 'Bill updated' : 'Bill added', 'success');
+    };
+    const d = q('#blDel');
     if (d) d.onclick = () => { if (confirm(`Delete "${b.title}"? Transactions already logged for it are kept.`)) { store.del('bills', b.id); closeSheet(); toast('Bill deleted'); } };
   });
 }
-function markPaid(b, amount, date, note) {
+function markPaid(b, amount, date, pay) {
   const m = ui.month, st = billStatus(b, m);
-  const cat = canonType('expense', b.category || 'Bills'); ensureType('expense', cat);
-  const tx = { id: uid(), type: 'expense', amount: r2(amount), category: cat, note: note || b.title, date: date || (m === curMonth() ? todayStr() : st.due), loggedBy: me, billId: b.id, billMonth: m, createdAt: Date.now() };
+  const base = { id: uid(), amount: r2(amount), note: b.title, date: date || (m === curMonth() ? todayStr() : st.due), loggedBy: me, billId: b.id, billMonth: m, createdAt: Date.now() };
+  let tx;
+  if (b.kind === 'cardpay') tx = { ...base, type: 'cardpay', category: 'Pay Later Settlement', source: (acct(b.source) || {}).id || b.source || '', from: (pay && pay.from) || defaultBank() };
+  else {
+    const cat = canonType('expense', b.category || 'Bills'); ensureType('expense', cat);
+    if (!pay) { const ba = acct(b.source); pay = { bucket: ba ? ba.kind : (b.bucket || 'now'), source: ba ? ba.id : (b.source || '') }; }
+    tx = { ...base, type: 'expense', category: cat, bucket: pay.bucket, source: pay.source };
+  }
   saveTx(tx);
   store.put('bills', { ...b, paid: { ...(b.paid || {}), [m]: tx.id } });
   toast(`${b.title} marked paid`, 'success');
 }
 function openPaySheet(b) {
-  const m = ui.month, st = billStatus(b, m);
+  const m = ui.month, st = billStatus(b, m), isCP = b.kind === 'cardpay';
+  const ba = acct(b.source); let bucket = ba ? ba.kind : (b.bucket === 'later' ? 'later' : 'now'), source = ba ? ba.id : (bucket === 'now' ? defaultBank() : firstAcct('later'));
+  const AB = acctBalances(), bal = isCP && ba && AB.byId[ba.id] ? AB.byId[ba.id].bal : 0;
+  const pre = isCP && bal > 0 ? bal : (+b.amount || 0);
   const body = `<form id="pForm" class="space-y-4" autocomplete="off">
-    <p class="text-sm text-slate-500">Mark <b class="text-slate-900 dark:text-white">${esc(b.title)}</b> paid for ${monthLabel(m)}. This logs an expense under ${esc(nm(me))}.</p>
-    <div><label class="lbl">Actual amount</label><div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">${esc(S().currency)}</span>
-      <input id="pA" class="input !pl-14 !text-2xl !font-bold" inputmode="decimal" value="${(+b.amount).toFixed(2)}"></div></div>
+    <p class="text-sm text-slate-500">Mark <b class="text-slate-900 dark:text-white">${esc(b.title)}</b> paid for ${monthLabel(m)}. ${isCP ? `This records a 🔄 ${esc(acctFull(b.source))} settlement — it lowers what you owe and your available money without adding a new expense.` : `This logs an expense under ${esc(nm(me))}.`}</p>
+    ${isCP ? `<div class="rounded-2xl bg-blue-50 dark:bg-blue-500/10 p-3 text-sm flex justify-between gap-2"><span>Owed on ${acctIcon(b.source)} ${esc(acctFull(b.source))}</span><b>${money(bal)}</b></div><div><label class="lbl">Paid from</label><div id="pFrom" class="flex flex-wrap gap-1.5"></div></div>`
+           : `<div><label class="lbl">Paid with</label>${BUCKET_SEG('pB')}<div id="pSrc" class="flex flex-wrap gap-1.5 mt-2"></div></div>`}
+    <div><label class="lbl">Actual amount${isCP ? ' (full or partial)' : ''}</label><div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">${esc(S().currency)}</span>
+      <input id="pA" class="input !pl-14 !text-2xl !font-bold" inputmode="decimal" placeholder="0.00" value="${pre > 0 ? pre.toFixed(2) : ''}"></div></div>
     <div><label class="lbl">Payment date</label><input id="pD" type="date" class="input" value="${m === curMonth() ? todayStr() : st.due}"></div>
     <button type="submit" class="btn-primary w-full !py-3.5"><i data-lucide="check" class="w-5 h-5"></i>Confirm Paid</button></form>`;
   openSheet('Mark Bill Paid', body, root => {
-    const a = root.querySelector('#pA'); setTimeout(() => { a.focus(); a.select(); }, 300);
-    root.querySelector('#pForm').onsubmit = e => {
+    const q = x => root.querySelector(x);
+    let from = defaultBank();
+    if (isCP) { const sf = () => { q('#pFrom').innerHTML = srcChips('now', from, true); icons(); }; bindSrc(q('#pFrom'), v => { from = v; sf(); }); sf(); }
+    if (!isCP) {
+      const sync = () => { root.querySelectorAll('#pB button').forEach(x => x.classList.toggle('on', x.dataset.b === bucket)); q('#pSrc').innerHTML = srcChips(bucket, source, true); icons(); };
+      root.querySelectorAll('#pB button').forEach(x => x.onclick = () => { bucket = x.dataset.b; const s0 = acct(source); if (!s0 || s0.kind !== bucket) source = bucket === 'now' ? defaultBank() : firstAcct('later'); sync(); });
+      bindSrc(q('#pSrc'), v => { source = v; sync(); });
+      sync();
+    }
+    const a = q('#pA'); setTimeout(() => { a.focus(); a.select(); }, 300);
+    q('#pForm').onsubmit = e => {
       e.preventDefault(); const amt = parseAmt(a.value);
       if (!(amt > 0)) return toast('Enter the amount paid', 'error');
-      markPaid(b, amt, root.querySelector('#pD').value); closeSheet();
+      markPaid(b, amt, q('#pD').value, isCP ? { from } : { bucket, source }); closeSheet();
     };
   });
 }
@@ -908,7 +1400,7 @@ function openSavingsSheet(g) {
       if (root.querySelector('#svL').checked) {
         const kind = mode === 'add' ? 'expense' : 'income', cat = canonType(kind, mode === 'add' ? 'Savings Transfer' : 'Savings Withdrawal');
         ensureType(kind, cat);
-        const tx = { id: uid(), type: kind, amount: amt, category: cat, note: (mode === 'add' ? 'To ' : 'From ') + g.name + (note ? ' – ' + note : ''), date, loggedBy: me, goalId: g.id, contribId: c.id, createdAt: Date.now() };
+        const tx = { id: uid(), type: kind, amount: amt, category: cat, note: (mode === 'add' ? 'To ' : 'From ') + g.name + (note ? ' – ' + note : ''), date, loggedBy: me, goalId: g.id, contribId: c.id, createdAt: Date.now(), bucket: 'now', source: defaultFrom() };
         c.txId = tx.id; saveTx(tx);
       }
       store.put('contribs', c); closeSheet();
@@ -951,14 +1443,16 @@ function openSettings() {
       <button id="stSave" class="btn-primary w-full mt-3">Save Settings</button></section>
     <section><h3 class="sec">Expense types</h3><div id="st_expenseTypes" class="flex flex-wrap gap-1.5"></div>
       <h3 class="sec mt-4">Income types</h3><div id="st_incomeTypes" class="flex flex-wrap gap-1.5"></div>
-      <p class="hint">New types are added automatically when you type them in a transaction.</p></section>
+      <h3 class="sec mt-4">Accounts &amp; owners</h3><div id="st_accts" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+      <button data-act="addAcct" class="btn-ghost w-full mt-2"><i data-lucide="plus" class="w-4 h-4"></i>Add account</button>
+      <p class="hint">New types and accounts are saved for both of you when you create them while logging.</p></section>
     <section><h3 class="sec">Security</h3>
       <label class="flex items-center justify-between gap-3 py-2"><span><span class="block font-medium text-sm">Ask for PIN every time the app opens</span><span class="hint block">Otherwise stays unlocked until you tap the lock icon.</span></span>
         <input id="stLockOpen" type="checkbox" class="w-5 h-5 accent-teal-600 shrink-0" ${lockOpen ? 'checked' : ''}></label>
       <div class="grid grid-cols-2 gap-2 mt-1"><button id="stPin" class="btn-ghost">Change my PIN</button><button id="stReset" class="btn-ghost">Reset ${esc(s.names[other])}'s PIN</button></div></section>
     <section><h3 class="sec">Cloud Sync</h3><div class="flex items-center justify-between gap-2">${modeBadge()}<button id="stSync" class="btn-ghost"><i data-lucide="cloud" class="w-4 h-4"></i>Firebase Setup</button></div>
       ${store.mode === 'cloud' && localHasData() ? `<button id="stPush" class="btn-ghost w-full mt-2"><i data-lucide="upload" class="w-4 h-4"></i>Copy this phone's Local Mode data to the cloud</button>` : ''}</section>
-    <section><h3 class="sec">Backup</h3><div class="grid grid-cols-2 gap-2"><button id="stExp" class="btn-ghost"><i data-lucide="download" class="w-4 h-4"></i>Export JSON</button>
+    <section><h3 class="sec">Reports &amp; Backup</h3><button id="stRep" class="btn-ghost w-full mb-2"><i data-lucide="send" class="w-4 h-4"></i>Export / Email Summary</button><div class="grid grid-cols-2 gap-2"><button id="stExp" class="btn-ghost"><i data-lucide="download" class="w-4 h-4"></i>Export JSON</button>
       <label class="btn-ghost cursor-pointer"><i data-lucide="upload" class="w-4 h-4"></i>Import JSON<input id="stImp" type="file" accept="application/json,.json" class="hidden"></label></div></section>
     <p class="text-center text-xs text-slate-400">Family Finance Tracker · ${store.mode === 'cloud' ? 'synced via Firebase Firestore' : 'data stored on this device only'}</p></div>`;
   openSheet('Settings', body, root => {
@@ -966,6 +1460,10 @@ function openSettings() {
       root.querySelector('#st_' + k).innerHTML = S()[k].map(x => `<span class="chip !pr-1">${esc(x)}<button type="button" data-rm="${esc(x)}" data-k="${k}" class="w-5 h-5 grid place-items-center rounded-full hover:bg-slate-300/50" aria-label="Remove"><i data-lucide="x" class="w-3 h-3"></i></button></span>`).join('');
     }); icons(); };
     drawTypes();
+    root.querySelector('#st_accts').innerHTML = data.accounts.slice().sort((x, y) => (x.archived ? 1 : 0) - (y.archived ? 1 : 0) || y.kind.localeCompare(x.kind) || (x.order || 0) - (y.order || 0)).map(a => `
+      <button data-act="editAcct" data-id="${a.id}" class="w-full flex items-center gap-3 py-2.5 text-left ${a.archived ? 'opacity-50' : ''}"><span class="text-lg">${aIcon(a)}</span>
+        <span class="flex-1 min-w-0"><span class="block text-sm font-medium truncate">${esc(a.name)}${a.archived ? ' · archived' : ''}</span><span class="block text-[11px] text-slate-500"><span class="dot ${ownerDot(a.owner)}"></span>${esc(ownerLabel(a.owner))} · ${a.kind === 'later' ? 'Pay Later' : 'Available money'}</span></span>
+        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i></button>`).join('');
     root.addEventListener('click', e => {
       const b = e.target.closest('[data-rm]'); if (!b) return;
       const k = b.dataset.k, n = b.dataset.rm;
@@ -995,6 +1493,7 @@ function openSettings() {
       COLLS.forEach(c => o[c] = Object.values(d[c] || {})); importData(o, true); closeSheet(); toast('Local data copied to cloud', 'success');
     };
     root.querySelector('#stExp').onclick = exportJSON;
+    root.querySelector('#stRep').onclick = () => openReportSheet();
     root.querySelector('#stImp').onchange = e => {
       const f = e.target.files[0]; if (!f) return;
       const rd = new FileReader();
@@ -1042,7 +1541,7 @@ function parseConfig(txt) {
   return o;
 }
 function shareUrl(fb) { return location.origin + location.pathname + '?cfg=' + encodeURIComponent(b64(JSON.stringify({ c: fb.config, f: fb.familyId }))); }
-async function copyText(t) { try { await navigator.clipboard.writeText(t); toast('Link copied', 'success'); } catch (e) { prompt('Copy this link:', t); } }
+async function copyText(t, msg = 'Link copied') { try { await navigator.clipboard.writeText(t); toast(msg, 'success'); } catch (e) { prompt('Copy this:', t); } }
 function openSyncSheet() {
   const fb = getFb(), fid = fb ? fb.familyId : randomFamilyId();
   const body = `<div class="space-y-4">
@@ -1085,9 +1584,128 @@ function openSyncSheet() {
   });
 }
 
+/* ---- Summary reports: email / share / copy / CSV / print ---- */
+function withAmounts(real, fn) { const prev = masked; if (real) masked = false; try { return fn(); } finally { masked = prev; } }
+function reportData(tf) {
+  const [from, to] = period(tf), list = txIn(from, to), s = sums(list);
+  const m = tf === 'month' ? ui.month : to.slice(0, 7);
+  const cats = {}; list.forEach(t => { if (t.type === 'expense') cats[t.category] = (cats[t.category] || 0) + (+t.amount || 0); });
+  const sp = spentByCat(m);
+  return {
+    tf, from, to, m, label: periodLabel(tf), list, s,
+    catRows: Object.entries(cats).sort((a, b) => b[1] - a[1]),
+    budgets: Object.entries(S().budgets).filter(([, l]) => l > 0).map(([c, l]) => ({ c, l, s: sp[c] || 0 })).sort((a, b) => b.s / b.l - a.s / a.l),
+    bills: billsFor(m), lb: cardBalances(), wb: walletBalances(), alerts: computeAlerts(m),
+    goals: data.goals.map(g => ({ g, st: goalStats(g) }))
+  };
+}
+const pctOf = (a, b) => b > 0 ? Math.round(a / b * 100) : 0;
+const txKind = t => t.type === 'cardpay' ? 'Pay Later Settlement' : t.type === 'transfer' ? 'Transfer' : t.type === 'income' ? 'Income' : 'Expense';
+function reportText(tf, real) {
+  return withAmounts(real, () => {
+    const R = reportData(tf), s = R.s, L = [];
+    L.push(`FAMILY FINANCE SUMMARY`, R.label, '');
+    L.push(`Income: ${money(s.inc)}`, `Expenses: ${money(s.exp)}`, `Remaining balance: ${money(s.net)}`, `Available money: ${money(s.cash)}`, '');
+    L.push(`Paid with: My Money ${money(s.cashExp)} · Pay Later ${money(s.cardExp)}${s.cardPay ? ` · Settled ${money(s.cardPay)}` : ''}`, '');
+    L.push('By person:'); ['husband', 'wife'].forEach(p => L.push(`• ${nm(p)}: income ${money(s.by[p].inc)}, spent ${money(s.by[p].exp)}`)); L.push('');
+    if (R.catRows.length) { L.push('Spending by category:'); R.catRows.forEach(([c, v]) => L.push(`• ${c}: ${money(v)} (${pctOf(v, s.exp)}%)`)); L.push(''); }
+    if (R.budgets.length) { L.push(`Budgets · ${monthLabel(R.m)}:`); R.budgets.forEach(b => L.push(`• ${b.c}: ${money(b.s)} / ${money(b.l)} (${pctOf(b.s, b.l)}%)${b.s >= b.l ? ' – OVER' : ''}`)); L.push(''); }
+    if (R.alerts.length) { L.push('Alerts:'); R.alerts.forEach(a => L.push(`• ${a.text}`)); L.push(''); }
+    if (R.bills.length) {
+      const unpaid = R.bills.filter(x => !x.st.paid);
+      L.push(`Bills · ${monthLabel(R.m)}: ${R.bills.length - unpaid.length}/${R.bills.length} paid`);
+      unpaid.forEach(({ b, st }) => L.push(`• ${b.title} – due ${fmtDate(st.due)}${st.state === 'overdue' ? ' (OVERDUE)' : ''}${+b.amount ? ': ' + money(+b.amount) : ''}`)); L.push('');
+    }
+    const owed = Object.entries(R.lb.by).filter(([, v]) => v.bal !== 0);
+    L.push(`My Money (now): ${money(R.wb.total)}`); Object.entries(R.wb.by).forEach(([k, v]) => L.push(`• ${k}: ${money(v)}`)); L.push('');
+    L.push(`Pay Later owed (now): ${money(R.lb.total)}`); owed.forEach(([k, v]) => L.push(`• ${k}: ${money(v.bal)}`)); L.push('');
+    if (R.goals.length) { L.push('Savings goals:'); R.goals.forEach(({ g, st }) => L.push(`• ${g.name}: ${money(st.saved)} / ${money(+g.target)} (${pctOf(st.saved, +g.target)}%)`)); L.push(''); }
+    L.push(`${R.list.length} transaction${R.list.length === 1 ? '' : 's'} in this period.`, `Generated ${fmtDateY(todayStr())} by ${nm(me)} · Family Finance Tracker`);
+    return L.join('\n');
+  });
+}
+function reportHTML(tf) {
+  return withAmounts(true, () => {
+    const R = reportData(tf), s = R.s, e = esc;
+    const tbl = (head, rows) => rows.length ? `<table><thead><tr>${head.map((h, i) => `<th class="${i === head.length - 1 ? 'r' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${i === r.length - 1 ? 'r' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<div class="sub">None</div>';
+    let h = `<h1>Family Finance Summary</h1><div class="sub">${e(R.label)} · generated ${fmtDateY(todayStr())} by ${e(nm(me))}</div>
+      <h2>Overview</h2><div class="kpi"><div>Income<b>${money(s.inc)}</b></div><div>Expenses<b>${money(s.exp)}</b></div><div>Remaining balance<b>${money(s.net)}</b></div><div>Available money<b>${money(s.cash)}</b></div></div>
+      <div style="height:6pt"></div>${tbl(['', 'Amount'], [['My Money spending', money(s.cashExp)], ['Pay Later spending', money(s.cardExp)], ['Pay Later settled', money(s.cardPay)],
+        ...['husband', 'wife'].map(p => [e(nm(p)) + ' — income / spent', money(s.by[p].inc) + ' / ' + money(s.by[p].exp)])])}
+      <h2>Spending by category</h2>${tbl(['Category', 'Share', 'Amount'], R.catRows.map(([c, v]) => [e(c), pctOf(v, s.exp) + '%', money(v)]))}`;
+    if (R.budgets.length) h += `<h2>Budgets · ${monthLabel(R.m)}</h2>${tbl(['Category', 'Limit', 'Used', 'Spent'], R.budgets.map(b => [e(b.c), money(b.l), pctOf(b.s, b.l) + '%' + (b.s >= b.l ? ' ⚠' : ''), money(b.s)]))}`;
+    if (R.bills.length) h += `<h2>Recurring bills · ${monthLabel(R.m)}</h2>${tbl(['Bill', 'Due', 'Status', 'Amount'], R.bills.map(({ b, st }) => [e(b.title), fmtDate(st.due), st.paid ? 'Paid by ' + e(nm(st.tx.loggedBy)) : st.state === 'overdue' ? 'Overdue' : 'Unpaid', st.paid ? money(st.tx.amount) : money(+b.amount)]))}`;
+    h += `<h2>My Money wallets (now)</h2>${tbl(['Wallet', 'Balance'], Object.entries(R.wb.by).map(([k, v]) => [e(k), money(v)]).concat([['<b>Total</b>', '<b>' + money(R.wb.total) + '</b>']]))}`;
+    h += `<h2>Pay Later owed (now)</h2>${tbl(['Source', 'Owed'], Object.entries(R.lb.by).map(([k, v]) => [e(k), money(v.bal)]).concat([['<b>Total</b>', '<b>' + money(R.lb.total) + '</b>']]))}`;
+    if (R.goals.length) h += `<h2>Savings goals</h2>${tbl(['Goal', 'Target', 'Progress', 'Saved'], R.goals.map(({ g, st }) => [e(g.name), money(+g.target), pctOf(st.saved, +g.target) + '%', money(st.saved)]))}`;
+    h += `<h2>Transactions (${R.list.length})</h2>${tbl(['Date', 'Type', 'Category / Source', 'Note', 'By', 'Amount'], R.list.map(t => [fmtDateY(t.date), txKind(t), e(t.type === 'cardpay' || t.type === 'transfer' ? txSrcText(t) : t.category + (t.source ? ' · ' + t.source : '')), e(t.note || ''), e(nm(t.loggedBy)), (t.type === 'income' ? '+' : t.type === 'transfer' ? '⇄ ' : '−') + money(t.amount)]))}`;
+    return h;
+  });
+}
+function reportCSV(tf) {
+  const [from, to] = period(tf), list = txIn(from, to);
+  const safe = v => { v = String(v ?? ''); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const rows = [['Date', 'Type', 'Category', 'Payment', 'Source', 'Amount', 'Note', 'Logged By']];
+  list.slice().reverse().forEach(t => rows.push([t.date, txKind(t), t.type === 'cardpay' ? '' : t.category, payLabel(t), txSrcText(t), ((t.type === 'income' || t.type === 'transfer' ? 1 : -1) * (+t.amount || 0)).toFixed(2), t.note || '', nm(t.loggedBy)]));
+  return '﻿' + rows.map((r, i) => r.map((v, j) => j === 5 && i > 0 ? v : safe(v)).join(',')).join('\r\n');
+}
+function shareOrDownload(blob, name) {
+  const dl = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast('Downloaded ' + name, 'success'); };
+  try {
+    const f = new File([blob], name, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [f] }) && /android|iphone|ipad/i.test(navigator.userAgent)) { navigator.share({ files: [f], title: name }).catch(err => { if (err && err.name !== 'AbortError') dl(); }); return; }
+  } catch (err) {}
+  dl();
+}
+function reportSlug(tf) { const [f, t] = period(tf); return tf === 'month' ? ui.month : f === t ? f : f + '_to_' + t; }
+function openReportSheet() {
+  let tf = ui.tf;
+  const tabs = { today: 'Today', week: 'This Week', month: monthShort(ui.month) };
+  const body = `<div class="space-y-4">
+    <div class="seg" id="rTf">${Object.keys(tabs).map(k => `<button type="button" data-k="${k}">${tabs[k]}</button>`).join('')}</div>
+    <div><label class="lbl">Preview</label><pre id="rPrev" class="rounded-2xl bg-slate-50 dark:bg-slate-800 p-3 text-xs whitespace-pre-wrap font-sans max-h-60 overflow-y-auto leading-relaxed"></pre>
+      <p class="hint">${masked ? 'Amounts are hidden in this preview. Emails and exports always contain the real amounts.' : 'Emails and exports contain the real amounts.'}</p></div>
+    <div><label class="lbl">Email to</label><input id="rEmail" type="email" inputmode="email" autocapitalize="off" autocomplete="email" class="input" placeholder="you@example.com, spouse@example.com" value="${esc(localStorage.getItem(EMAILKEY) || '')}"></div>
+    <button id="rMail" class="btn-primary w-full !py-3.5"><i data-lucide="mail" class="w-5 h-5"></i>Send by Email</button>
+    <div class="grid grid-cols-2 gap-2">
+      <button id="rShare" class="btn-ghost"><i data-lucide="share-2" class="w-4 h-4"></i>Share text</button>
+      <button id="rCopy" class="btn-ghost"><i data-lucide="copy" class="w-4 h-4"></i>Copy text</button>
+      <button id="rCsv" class="btn-ghost"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i>CSV file</button>
+      <button id="rPdf" class="btn-ghost"><i data-lucide="printer" class="w-4 h-4"></i>Print / PDF</button></div>
+    <p class="hint">Email opens your mail app with the summary filled in. To attach the full transaction list, tap <b>CSV file</b> or <b>Print / PDF</b> and pick your email app from the share or save menu.</p></div>`;
+  openSheet('Export / Email Summary', body, root => {
+    const q = x => root.querySelector(x);
+    const sync = () => { root.querySelectorAll('#rTf button').forEach(b => b.classList.toggle('on', b.dataset.k === tf)); q('#rPrev').textContent = reportText(tf, false); };
+    root.querySelectorAll('#rTf button').forEach(b => b.onclick = () => { tf = b.dataset.k; sync(); });
+    sync();
+    const subject = () => `Family Finance Summary – ${periodLabel(tf)}`;
+    q('#rMail').onclick = () => {
+      const to = q('#rEmail').value.trim();
+      if (to && !/^[^\s@]+@[^\s@]+\.[^\s@]+(\s*,\s*[^\s@]+@[^\s@]+\.[^\s@]+)*$/.test(to)) return toast('Check the email address', 'error');
+      localStorage.setItem(EMAILKEY, to);
+      let text = reportText(tf, true);
+      if (text.length > 1900) text = text.slice(0, 1850) + '\n…\n(Trimmed — use CSV or PDF for the full report.)';
+      location.href = `mailto:${to.split(/\s*,\s*/).map(encodeURIComponent).join(',')}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(text)}`;
+    };
+    q('#rShare').onclick = () => {
+      const text = reportText(tf, true);
+      if (navigator.share) navigator.share({ title: subject(), text }).catch(() => {});
+      else copyText(text, 'Summary copied');
+    };
+    q('#rCopy').onclick = () => copyText(reportText(tf, true), 'Summary copied');
+    q('#rCsv').onclick = () => shareOrDownload(new Blob([reportCSV(tf)], { type: 'text/csv' }), `family-finance-${reportSlug(tf)}.csv`);
+    q('#rPdf').onclick = () => {
+      const pa = $('#printArea'), oldTitle = document.title;
+      pa.innerHTML = reportHTML(tf);
+      document.title = `family-finance-${reportSlug(tf)}`;          // default PDF file name
+      setTimeout(() => { window.print(); setTimeout(() => { document.title = oldTitle; pa.innerHTML = ''; }, 800); }, 60);
+    };
+  });
+}
+
 /* ---- Backup ---- */
 function exportJSON() {
-  const o = { app: 'family-finance-tracker', version: 1, exportedAt: new Date().toISOString(), settings: data.settings, tx: data.tx, bills: data.bills, goals: data.goals, contribs: data.contribs };
+  const o = { app: 'family-finance-tracker', version: 1, exportedAt: new Date().toISOString(), settings: data.settings, tx: data.tx, bills: data.bills, goals: data.goals, contribs: data.contribs, accounts: data.accounts };
   const name = `family-finance-backup-${todayStr()}.json`, blob = new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' });
   const dl = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast('Backup downloaded', 'success'); };
   try {
@@ -1099,8 +1717,8 @@ function exportJSON() {
 function importData(o, includePins) {
   COLLS.forEach(c => { const arr = (o[c] || []).filter(x => x && x.id); if (arr.length) store.putMany(c, arr); });
   const s = o.settings || {};
-  ['names', 'currency', 'budgets', 'lowBal'].forEach(k => { if (s[k] !== undefined) store.setSetting(k, s[k]); });
-  ['expenseTypes', 'incomeTypes'].forEach(k => { if (Array.isArray(s[k])) s[k].forEach(n => { if (!S()[k].includes(n)) store.addType(k, n, S()[k]); }); });
+  ['names', 'currency', 'budgets', 'lowBal', 'openBal'].forEach(k => { if (s[k] !== undefined) store.setSetting(k, s[k]); });
+  ['expenseTypes', 'incomeTypes', 'nowSources', 'laterSources'].forEach(k => { if (Array.isArray(s[k])) s[k].forEach(n => { if (!S()[k].includes(n)) store.addType(k, n, S()[k]); }); });
   if (includePins && s.pins) Object.entries(s.pins).forEach(([p, h]) => { if (!S().pins[p]) store.setSettingSub('pins', p, h); });
 }
 
@@ -1206,6 +1824,17 @@ const ACT = {
   toggleAlerts() { ui.alertsOpen = !ui.alertsOpen; render(); },
   chartSel(d) { ui.chartSel = +d.i; render(); },
   fab() { openTxSheet(null); },
+  report() { openReportSheet(); },
+  transfer() { openTxSheet(null, { type: 'transfer' }); },
+  acctOwner(d) { ui.acctOwner = d.o; render(); },
+  ledger(d) { openLedger(d.id); },
+  topup(d) { openQuick('topup', d.id); },
+  paybill(d) { openQuick('paybill', d.id); },
+  addAcct() { openAcctSheet(null); },
+  reconcile(d) { const a = data.accounts.find(x => x.id === d.id); if (a) openAcctSheet(a, { reconcile: true }); },
+  scrollAccts() { const el = document.getElementById('acctCard'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  editAcct(d) { const a = data.accounts.find(x => x.id === d.id); if (a) openAcctSheet(a); },
+  payCard(d) { const B = acctBalances(), a = acct(d.src); openTxSheet(null, { type: 'cardpay', source: a ? a.id : (activeAccts('later').find(x => B.byId[x.id] && B.byId[x.id].bal > 0) || {}).id }); },
   editTx(d) { const t = data.tx.find(x => x.id === d.id); if (t) openTxSheet(t); },
   txFilter(d) { ui.txFilter = d.f; ui.txLimit = 150; render(); },
   txMore() { ui.txLimit += 150; fillTxList(); icons(); },
@@ -1214,7 +1843,7 @@ const ACT = {
   editBudget(d) { openBudgetSheet(d.cat); },
   addBill() { openBillSheet(null); },
   editBill(d) { const b = data.bills.find(x => x.id === d.id); if (b) openBillSheet(b); },
-  pay(d) { const b = data.bills.find(x => x.id === d.id); if (!b) return; if (b.variable) openPaySheet(b); else markPaid(b, +b.amount || 0); },
+  pay(d) { const b = data.bills.find(x => x.id === d.id); if (!b) return; if (b.variable || b.kind === 'cardpay') openPaySheet(b); else markPaid(b, +b.amount || 0); },
   unpay(d) {
     const b = data.bills.find(x => x.id === d.id); if (!b) return; const m = ui.month, txId = b.paid && b.paid[m];
     if (!confirm(`Undo payment for ${b.title}? Its expense transaction will be deleted.`)) return;
