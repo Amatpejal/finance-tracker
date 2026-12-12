@@ -80,6 +80,8 @@ if (window.tailwind) tailwind.config = { darkMode: 'class', theme: { extend: { f
   .sheet-up { animation: up .28s cubic-bezier(.2,.8,.2,1); }
   @keyframes up { from { transform: translateY(48px); opacity: 0; } }
   .sheet-fade { animation: fade .2s ease; }
+  .drawer-panel { animation: slideR .25s cubic-bezier(.2,.8,.2,1); }
+  @keyframes slideR { from { transform: translateX(-100%); } }
   @keyframes fade { from { opacity: 0; } }
   .shake { animation: shake .38s; }
   @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
@@ -116,10 +118,11 @@ if (window.tailwind) tailwind.config = { darkMode: 'class', theme: { extend: { f
   <header id="header" class="sticky top-0 z-30 bg-slate-50/85 dark:bg-slate-950/85 backdrop-blur border-b border-slate-200/60 dark:border-slate-800/60 pt-[env(safe-area-inset-top)]"></header>
   <div id="installTip"></div>
   <main id="view" class="max-w-lg mx-auto px-4 pt-4 pb-40 space-y-4"></main>
-  <button data-act="fab" aria-label="Add transaction" class="fixed right-5 z-30 w-14 h-14 rounded-full bg-teal-600 text-white shadow-xl shadow-teal-600/30 grid place-items-center active:scale-95 transition" style="bottom:calc(5.25rem + env(safe-area-inset-bottom))"><i data-lucide="plus" class="w-7 h-7"></i></button>
+  <button id="fab" data-act="fab" aria-label="Add transaction" class="fixed right-5 z-30 w-14 h-14 rounded-full bg-teal-600 text-white shadow-xl shadow-teal-600/30 grid place-items-center active:scale-95 transition" style="bottom:calc(5.25rem + env(safe-area-inset-bottom))"><i data-lucide="plus" class="w-7 h-7"></i></button>
   <nav id="nav" class="fixed bottom-0 inset-x-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-t border-slate-200/70 dark:border-slate-800 pb-[env(safe-area-inset-bottom)]"></nav>
 </div>
 
+<div id="drawer"></div>
 <div id="sheet"></div>
 <div id="printArea"></div>
 <div id="toasts" class="fixed top-0 inset-x-0 z-[70] flex flex-col items-center gap-2 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pointer-events-none"></div>
@@ -133,7 +136,7 @@ if (window.tailwind) tailwind.config = { darkMode: 'class', theme: { extend: { f
 
 const LKEY = 'fft_data_v1', FBKEY = 'fft_firebase_v1', THEMEKEY = 'fft_theme',
       LOCKOPENKEY = 'fft_lock_on_open', INSTALLKEY = 'fft_install_dismissed', SESSKEY = 'fft_session', LASTMETHODKEY = 'fft_last_method', EMAILKEY = 'fft_report_email', LASTINCKEY = 'fft_last_income';
-const COLLS = ['tx', 'bills', 'goals', 'contribs', 'accounts'];
+const COLLS = ['tx', 'bills', 'goals', 'contribs', 'accounts', 'vehicles', 'vlogs'];
 const DEF = {
   names: { husband: 'Husband', wife: 'Wife' },
   currency: 'RM',
@@ -180,11 +183,11 @@ function sessStore() { return localStorage.getItem(LOCKOPENKEY) === '1' ? sessio
 
 /* ---------------- App state ---------------- */
 let store = null, ready = false, booted = false, me = null, masked = true, syncStatus = 'local', slowConn = false, deferredPrompt = null;
-let data = { tx: [], bills: [], goals: [], contribs: [], accounts: [], settings: clone(DEF) };
+let data = { tx: [], bills: [], goals: [], contribs: [], accounts: [], vehicles: [], vlogs: [], settings: clone(DEF) };
 let seedTried = false;
 const ui = {
   view: 'dash', month: curMonth(), tf: 'month', chartSel: 5, alertsOpen: true,
-  txFilter: 'all', txSearch: '', txLimit: 150, bbTab: 'budgets', acctOwner: 'all',
+  txFilter: 'all', txSearch: '', txLimit: 150, bbTab: 'budgets', acctOwner: 'all', module: 'finance', txDate: '', txMonth: '', txCat: '', calMonth: '', vAll: {},
   lock: { step: 'pick', profile: null, buf: '', stage: 'enter', first: '', err: '', fails: 0, until: 0 }
 };
 const S = () => data.settings;
@@ -317,6 +320,8 @@ function onData(d) {
     goals: (d.goals || []).filter(g => g && g.id).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)),
     contribs: (d.contribs || []).filter(c => c && c.id),
     accounts: (d.accounts || []).filter(a => a && a.id).map(normAcct),
+    vehicles: (d.vehicles || []).filter(v => v && v.id),
+    vlogs: (d.vlogs || []).filter(l => l && l.id),
     settings: normSettings(d.settings)
   };
   indexAccounts();
@@ -558,19 +563,30 @@ function modeBadge(light) {
 }
 
 function renderHeader() {
-  const n = nm(me);
+  const n = nm(me), dot = garageAlerts().length > 0;
   $('#header').innerHTML = `
   <div class="max-w-lg mx-auto px-4 py-3 flex items-center gap-2">
+    <button data-act="drawer" class="hbtn relative" aria-label="Menu"><i data-lucide="menu"></i>${dot ? '<span class="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-slate-50 dark:ring-slate-950"></span>' : ''}</button>
     <div class="w-10 h-10 shrink-0 rounded-full ${me === 'husband' ? 'bg-sky-500' : 'bg-pink-500'} text-white grid place-items-center font-bold">${esc((n[0] || '?').toUpperCase())}</div>
     <div class="flex-1 min-w-0 ml-1"><div class="font-semibold truncate leading-tight">${esc(n)}</div>${modeBadge()}</div>
     <button data-act="mask" class="hbtn ${masked ? '' : '!bg-teal-600 !text-white'}" aria-label="${masked ? 'Show amounts' : 'Hide amounts'}"><i data-lucide="${masked ? 'eye-off' : 'eye'}"></i></button>
     <button data-act="theme" class="hbtn" aria-label="Toggle theme"><i data-lucide="${isDark() ? 'sun' : 'moon'}"></i></button>
-    <button data-act="settings" class="hbtn" aria-label="Settings"><i data-lucide="settings"></i></button>
     <button data-act="lock" class="hbtn" aria-label="Lock / switch user"><i data-lucide="lock"></i></button>
   </div>`;
 }
-
+function openDrawer() {
+  const al = garageAlerts(), item = (act, data_, ic, label, on, badge) => `<button data-act="${act}" ${data_} class="w-full flex items-center gap-3 px-3 py-3 rounded-2xl text-left font-medium ${on ? 'bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300' : 'hover:bg-slate-100 dark:hover:bg-slate-800'}"><i data-lucide="${ic}" class="w-5 h-5"></i><span class="flex-1">${label}</span>${badge ? `<span class="min-w-5 h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-bold grid place-items-center">${badge}</span>` : ''}</button>`;
+  $('#drawer').innerHTML = `<div class="fixed inset-0 z-[55] flex"><div data-act="closeDrawer" class="absolute inset-0 bg-slate-950/50 backdrop-blur-sm sheet-fade"></div>
+    <aside class="drawer-panel relative w-72 max-w-[82vw] h-full bg-white dark:bg-slate-900 shadow-2xl p-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] flex flex-col">
+      <div class="flex items-center gap-3 mb-5"><div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-700 grid place-items-center text-white"><i data-lucide="wallet" class="w-6 h-6"></i></div>
+        <div class="min-w-0"><div class="font-extrabold leading-tight">Family Hub</div><div class="text-xs text-slate-500 truncate">${esc(nm(me))} · ${syncStatus === 'synced' ? 'Cloud Synced' : syncStatus === 'local' ? 'Local Mode' : 'Syncing'}</div></div></div>
+      <nav class="space-y-1">${item('module', 'data-m="finance"', 'layout-dashboard', 'Family Finance', ui.module === 'finance')}${item('module', 'data-m="garage"', 'car-front', 'Vehicle Garage', ui.module === 'garage', al.length || '')}${item('drawerSettings', '', 'settings', 'Settings &amp; Sync', false)}</nav>
+      <div class="mt-auto"><button data-act="drawerLock" class="w-full flex items-center gap-3 px-3 py-3 rounded-2xl text-left text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="lock" class="w-5 h-5"></i>Lock / Switch user</button></div></aside></div>`;
+  icons();
+}
+function closeDrawer() { $('#drawer').innerHTML = ''; }
 function renderNav() {
+  const g = ui.module === 'garage'; $('#nav').classList.toggle('hidden', g); const fb = $('#fab'); if (fb) fb.classList.toggle('hidden', g); if (g) return;
   const items = [['dash', 'layout-dashboard', 'Dashboard'], ['tx', 'list', 'Transactions'], ['bb', 'wallet', 'Budgets & Bills'], ['goals', 'target', 'Goals']];
   $('#nav').innerHTML = `<div class="max-w-lg mx-auto grid grid-cols-4">${items.map(([k, ic, l]) => `
     <button data-act="nav" data-v="${k}" class="flex flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] leading-tight text-center font-medium ${ui.view === k ? 'text-teal-600 dark:text-teal-400' : 'text-slate-500'}">
@@ -579,6 +595,7 @@ function renderNav() {
 
 function renderView() {
   const v = $('#view');
+  if (ui.module === 'garage') { v.innerHTML = viewGarage(); return; }
   v.innerHTML = ui.view === 'dash' ? viewDash() : ui.view === 'tx' ? viewTx() : ui.view === 'bb' ? viewBB() : viewGoals();
   if (ui.view === 'tx') fillTxList();
 }
@@ -809,7 +826,7 @@ function txRow(t) {
   return `<button data-act="editTx" data-id="${t.id}" class="w-full flex items-center gap-3 py-2.5 px-1 text-left">
     <div class="w-10 h-10 rounded-2xl grid place-items-center shrink-0 ${tileCls}"><i data-lucide="${tr ? 'arrow-left-right' : cp ? 'refresh-cw' : inc ? 'arrow-down-left' : 'arrow-up-right'}" class="w-5 h-5"></i></div>
     <div class="flex-1 min-w-0">
-      <div class="flex items-center gap-1.5 min-w-0">${badges}${t.billId ? '<i data-lucide="receipt" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>' : ''}${t.goalId ? '<i data-lucide="piggy-bank" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>' : ''}</div>
+      <div class="flex items-center gap-1.5 min-w-0">${badges}${t.billId ? '<i data-lucide="receipt" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>' : ''}${t.goalId ? '<i data-lucide="piggy-bank" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>' : ''}${t.vehicleLogId ? '<i data-lucide="car-front" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>' : ''}</div>
       <div class="text-sm truncate mt-0.5">${note}</div>
       <div class="text-[11px] text-slate-500 truncate"><span class="dot ${t.loggedBy === 'husband' ? 'bg-sky-500' : 'bg-pink-500'}"></span>${esc(nm(t.loggedBy))} · ${fmtDate(t.date)}${extra}</div></div>
     <div class="font-semibold text-right whitespace-nowrap ${tr ? 'text-slate-500' : cp ? 'text-blue-600 dark:text-blue-400' : inc ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-200'}">${tr ? '⇄ ' : cp ? '🔄 ' : inc ? '+' : '−'}${moneyAbs(t.amount)}</div></button>`;
@@ -825,35 +842,66 @@ function recentCard() {
 /* =====================================================================
    Transactions
    ===================================================================== */
+const shiftDay = (d, n) => { const [y, m, dd] = d.split('-').map(Number); return ymd(new Date(y, m - 1, dd + n)); };
+const fmtDayLong = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); };
 function viewTx() {
-  const pills = [['all', 'All'], ['expense', 'Expenses'], ['income', 'Income'], ['later', '🕒 Pay Later'], ['husband', nm('husband')], ['wife', nm('wife')]];
+  const pills = [['all', 'All'], ['expense', 'Expenses'], ['income', 'Income'], ['now', '💵 My Money'], ['later', '🕒 Pay Later'], ['husband', nm('husband')], ['wife', nm('wife')]];
+  const cats = [...new Set(data.tx.map(t => t.category).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const dayNav = ui.txDate ? `<div class="flex items-center gap-2">
+      <button data-act="dayShift" data-d="-1" class="pill !px-3 flex items-center gap-1"><i data-lucide="chevron-left" class="w-4 h-4"></i>Prev Day</button>
+      <div class="flex-1 text-center text-sm font-semibold truncate">${esc(fmtDayLong(ui.txDate))}</div>
+      <button data-act="dayShift" data-d="1" class="pill !px-3 flex items-center gap-1">Next Day<i data-lucide="chevron-right" class="w-4 h-4"></i></button></div>
+    <div><button data-act="dayMonth" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-semibold bg-teal-600 text-white active:scale-95 transition">Show Full Month (×)</button></div>`
+    : ui.txMonth ? `<div><button data-act="monthClear" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900">📅 ${esc(monthLabel(ui.txMonth))} · All months (×)</button></div>` : '';
   return `<div class="relative"><i data-lucide="search" class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
     <input id="txSearch" class="input !pl-11 !bg-white dark:!bg-slate-900" placeholder="Search note, type, source or amount" value="${esc(ui.txSearch)}" autocomplete="off" type="search"></div>
+  <div class="flex gap-2"><button data-act="pickDate" class="pill ${ui.txDate ? 'on' : ''} shrink-0 flex items-center gap-1.5"><span>📅</span>${ui.txDate ? esc(fmtDate(ui.txDate)) : 'Pick Date'}</button>
+    <select id="txCat" class="input !py-2 !text-sm !bg-white dark:!bg-slate-900 flex-1 min-w-0" aria-label="Filter by category"><option value="">All categories</option>${cats.map(c => `<option value="${esc(c)}" ${ui.txCat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+  ${dayNav}
   <div class="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4">${pills.map(([k, l]) => `<button data-act="txFilter" data-f="${k}" class="pill ${ui.txFilter === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
   <div id="txList"></div>`;
 }
 
-function fillTxList() {
-  const box = $('#txList'); if (!box) return;
+function txFiltered() {
   const q = ui.txSearch.trim().toLowerCase(), qn = q.replace(/[^0-9.]/g, ''), f = ui.txFilter;
-  const list = data.tx.filter(t => {
+  return data.tx.filter(t => {
+    if (ui.txDate) { if (t.date !== ui.txDate) return false; } else if (ui.txMonth && !t.date.startsWith(ui.txMonth)) return false;
+    if (ui.txCat && t.category !== ui.txCat) return false;
+    const gen = t.type === 'expense' || t.type === 'income';
     if (f === 'expense' && t.type !== 'expense') return false;
     if (f === 'income' && t.type !== 'income') return false;
-    if (f === 'later' && !(t.type === 'cardpay' || ((t.type === 'expense' || t.type === 'income') && t.bucket === 'later'))) return false;
+    if (f === 'now' && !(gen && t.bucket !== 'later')) return false;
+    if (f === 'later' && !(t.type === 'cardpay' || (gen && t.bucket === 'later'))) return false;
     if ((f === 'husband' || f === 'wife') && t.loggedBy !== f) return false;
     if (!q) return true;
     const amt = +t.amount || 0;
     return (t.note || '').toLowerCase().includes(q) || (t.category || '').toLowerCase().includes(q) || nm(t.loggedBy).toLowerCase().includes(q) || methodLabel(t).includes(q)
       || (qn && (amt.toFixed(2).includes(qn) || String(amt).includes(qn)));
   });
-  const s = sums(list);
-  let html = `<div class="flex items-center justify-between text-xs text-slate-500 px-1 mb-2"><span>${list.length} entr${list.length === 1 ? 'y' : 'ies'}</span><span><span class="text-emerald-600 dark:text-emerald-400">+${moneyAbs(s.inc)}</span> · <span class="text-rose-600 dark:text-rose-400">−${moneyAbs(s.exp)}</span>${s.cardPay ? ` · <span class="text-blue-600 dark:text-blue-400">🔄 ${moneyAbs(s.cardPay)}</span>` : ''}</span></div>`;
-  if (!list.length) html += `<div class="card text-center py-10"><i data-lucide="search-x" class="w-8 h-8 mx-auto text-slate-300"></i><p class="text-sm text-slate-500 mt-2">${data.tx.length ? 'No matching transactions.' : 'No transactions yet — tap + to add one.'}</p></div>`;
+}
+
+function fillTxList() {
+  const box = $('#txList'); if (!box) return;
+  const list = txFiltered(), s = sums(list);
+  const filtered = ui.txFilter !== 'all' || ui.txCat || ui.txSearch.trim();
+  let html = '';
+  if (ui.txDate) {
+    const n = list.length;
+    html += `<div class="card"><div class="text-xs font-semibold text-slate-500">${n} transaction${n === 1 ? '' : 's'} on ${esc(fmtDateY(ui.txDate))}${filtered ? ' <span class="text-teal-600 dark:text-teal-400">· filtered</span>' : ''}</div>
+      <div class="grid grid-cols-3 gap-2 mt-2">
+        <div class="rounded-2xl bg-rose-50 dark:bg-rose-500/10 p-2.5 min-w-0"><div class="text-[10px] font-semibold text-rose-700 dark:text-rose-300">Day's spent</div><div class="font-bold text-sm truncate">${money(s.exp)}</div></div>
+        <div class="rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 p-2.5 min-w-0"><div class="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">Day's income</div><div class="font-bold text-sm truncate">${money(s.inc)}</div></div>
+        <div class="rounded-2xl bg-slate-100 dark:bg-slate-800 p-2.5 min-w-0"><div class="text-[10px] font-semibold text-slate-600 dark:text-slate-300">Transactions</div><div class="font-bold text-sm">${n}</div></div></div>
+      <p class="hint">Spent excludes transfers and card / BNPL bill settlements.</p></div>`;
+  } else {
+    html += `<div class="flex items-center justify-between text-xs text-slate-500 px-1 mb-2"><span>${list.length} entr${list.length === 1 ? 'y' : 'ies'}</span><span><span class="text-emerald-600 dark:text-emerald-400">+${moneyAbs(s.inc)}</span> · <span class="text-rose-600 dark:text-rose-400">−${moneyAbs(s.exp)}</span>${s.cardPay ? ` · <span class="text-blue-600 dark:text-blue-400">🔄 ${moneyAbs(s.cardPay)}</span>` : ''}</span></div>`;
+  }
+  if (!list.length) html += `<div class="card text-center py-10"><i data-lucide="search-x" class="w-8 h-8 mx-auto text-slate-300"></i><p class="text-sm text-slate-500 mt-2">${ui.txDate ? 'Nothing logged on this day' + (filtered ? ' with these filters.' : '.') : data.tx.length ? 'No matching transactions.' : 'No transactions yet — tap + to add one.'}</p></div>`;
   else {
     const shown = list.slice(0, ui.txLimit); let curM = '', groups = '';
     shown.forEach(t => {
       const m = t.date.slice(0, 7);
-      if (m !== curM) { if (curM) groups += '</div></div>'; curM = m; groups += `<div class="card !py-2 mb-3"><div class="text-xs font-bold uppercase tracking-wide text-slate-500 pt-2 px-1">${monthLabel(m)}</div><div class="divide-y divide-slate-100 dark:divide-slate-800">`; }
+      if (m !== curM) { if (curM) groups += '</div></div>'; curM = m; groups += `<div class="card !py-2 mb-3"><div class="text-xs font-bold uppercase tracking-wide text-slate-500 pt-2 px-1">${ui.txDate ? esc(fmtDayLong(ui.txDate)) : monthLabel(m)}</div><div class="divide-y divide-slate-100 dark:divide-slate-800">`; }
       groups += txRow(t);
     });
     groups += '</div></div>';
@@ -861,6 +909,27 @@ function fillTxList() {
     if (list.length > shown.length) html += `<button data-act="txMore" class="btn-ghost w-full">Show more (${list.length - shown.length} left)</button>`;
   }
   box.innerHTML = html;
+}
+
+function pickDate(d) { if (!d) return; ui.txDate = d; ui.txMonth = ''; ui.calMonth = d.slice(0, 7); ui.module = 'finance'; ui.view = 'tx'; ui.txLimit = 150; closeSheet(); render(); window.scrollTo(0, 0); }
+function openCalSheet() {
+  const m = ui.calMonth || (ui.txDate ? ui.txDate.slice(0, 7) : curMonth()); ui.calMonth = m;
+  const [y, mo] = m.split('-').map(Number), lead = (new Date(y, mo - 1, 1).getDay() + 6) % 7, dim = daysInMonth(m), today = todayStr();
+  const dots = {}; for (const t of data.tx) { if (!t.date.startsWith(m)) continue; const o = dots[t.date] = dots[t.date] || {}; if (t.type === 'income') o.i = 1; else if (t.type === 'expense') o.e = 1; else o.o = 1; }
+  let cells = ''; for (let i = 0; i < lead; i++) cells += '<span></span>';
+  for (let d = 1; d <= dim; d++) {
+    const ds = `${m}-${pad(d)}`, o = dots[ds] || {}, sel = ds === ui.txDate;
+    cells += `<button type="button" data-act="calPick" data-d="${ds}" class="aspect-square rounded-2xl flex flex-col items-center justify-center gap-0.5 text-sm font-medium transition active:scale-95 ${sel ? 'bg-teal-600 text-white' : ds === today ? 'ring-2 ring-teal-500 text-teal-700 dark:text-teal-300' : 'hover:bg-slate-100 dark:hover:bg-slate-800'}">${d}
+      <span class="flex gap-0.5 h-1.5">${o.i ? '<i class="w-1.5 h-1.5 rounded-full bg-emerald-500 ring-1 ring-white/60"></i>' : ''}${o.e ? '<i class="w-1.5 h-1.5 rounded-full bg-rose-500 ring-1 ring-white/60"></i>' : ''}${o.o ? '<i class="w-1.5 h-1.5 rounded-full bg-slate-400"></i>' : ''}</span></button>`;
+  }
+  const body = `<div class="flex items-center justify-between mb-3"><button data-act="calNav" data-d="-1" class="ibtn" aria-label="Previous month"><i data-lucide="chevron-left"></i></button>
+      <div class="font-semibold">${esc(monthLabel(m))}</div><button data-act="calNav" data-d="1" class="ibtn" aria-label="Next month"><i data-lucide="chevron-right"></i></button></div>
+    <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400 mb-1">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => `<span>${x}</span>`).join('')}</div>
+    <div class="grid grid-cols-7 gap-1">${cells}</div>
+    <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500 mt-3"><span><i class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></i>Income</span><span><i class="inline-block w-2 h-2 rounded-full bg-rose-500 mr-1"></i>Expense</span><span><i class="inline-block w-2 h-2 rounded-full bg-slate-400 mr-1"></i>Transfer / settlement</span></div>
+    <div class="mt-4"><label class="lbl">Jump to date</label><div class="flex gap-2"><input id="calJump" type="date" class="input" value="${ui.txDate || today}"><button type="button" data-act="calPick" data-d="${today}" class="btn-ghost shrink-0">Today</button></div></div>
+    ${ui.txDate ? '<button data-act="calClear" class="btn-ghost w-full mt-3">Clear date filter</button>' : ''}`;
+  openSheet('📅 Pick Date', body);
 }
 
 /* =====================================================================
@@ -1703,9 +1772,211 @@ function openReportSheet() {
   });
 }
 
+/* =====================================================================
+   Vehicle Garage
+   ===================================================================== */
+const VCHIPS = ['Engine Oil', 'Tyres', 'Battery', 'Brake Pads', 'CVT / Belt', 'Road Tax', 'Insurance', 'General Service'];
+const daysTo = d => dayDiff(todayStr(), d);
+const fmtKm = n => (+n || 0).toLocaleString('en-MY') + ' km';
+function addYears(d, n) { const [y, m, dd] = d.split('-').map(Number); return ymd(new Date(y + n, m - 1, dd)); }
+const vById = id => data.vehicles.find(v => v.id === id);
+const vIcon = v => v.type === 'car' ? '🚗' : '🛵';
+const renewTarget = it => /road\s*tax/i.test(it || '') ? 'roadTaxExpiry' : /insur|takaful/i.test(it || '') ? 'insuranceExpiry' : null;
+function vlogsOf(id) { return data.vlogs.filter(l => l.vehicleId === id).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0)); }
+function ytdSpend(id) { const y = todayStr().slice(0, 4); return data.vlogs.filter(l => l.vehicleId === id && (l.date || '').startsWith(y)).reduce((t, l) => t + (+l.cost || 0), 0); }
+function expiryState(d) { if (!d) return null; const n = daysTo(d); return { n, lvl: n < 15 ? 'red' : n <= 60 ? 'amber' : 'green', text: n < 0 ? `Expired ${-n}d ago` : n === 0 ? 'Expires today' : `${n}d left` }; }
+const LVL = { green: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300', amber: 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300', red: 'bg-rose-50 text-rose-800 dark:bg-rose-500/10 dark:text-rose-300', none: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' };
+const BAR = { green: 'bg-emerald-500', amber: 'bg-amber-500', red: 'bg-rose-500' };
+function dueItems(v) {
+  const seen = {}, out = [], odo = +v.odo || 0;
+  for (const l of vlogsOf(v.id)) {
+    if (l.kind === 'renewal' || !(l.nextOdo || l.nextDate)) continue;
+    const k = (l.item || '').toLowerCase(); if (seen[k]) continue; seen[k] = 1;
+    const remKm = l.nextOdo ? l.nextOdo - odo : null, days = l.nextDate ? daysTo(l.nextDate) : null; let pct = 0;
+    if (l.nextOdo) { const st = +l.odo || 0, span = l.nextOdo - st; pct = span > 0 ? (odo - st) / span * 100 : (odo >= l.nextOdo ? 100 : 0); }
+    if (l.nextDate) { const span = dayDiff(l.date, l.nextDate); pct = Math.max(pct, span > 0 ? dayDiff(l.date, todayStr()) / span * 100 : (days <= 0 ? 100 : 0)); }
+    pct = Math.max(0, Math.min(100, pct));
+    const over = (remKm !== null && remKm < 0) || (days !== null && days < 0), soon = !over && ((remKm !== null && remKm <= 300) || (days !== null && days <= 30));
+    out.push({ l, remKm, days, pct, lvl: over ? 'red' : soon ? 'amber' : 'green' });
+  }
+  const rank = { red: 0, amber: 1, green: 2 };
+  return out.sort((a, b) => rank[a.lvl] - rank[b.lvl] || b.pct - a.pct);
+}
+function dueText(i) { const p = []; if (i.remKm !== null) p.push(i.remKm < 0 ? `${fmtKm(-i.remKm)} overdue` : `${fmtKm(i.remKm)} left`); if (i.days !== null) p.push(i.days < 0 ? `${-i.days}d overdue` : i.days === 0 ? 'due today' : `${i.days}d left`); return p.join(' · '); }
+function garageAlerts() {
+  const out = [];
+  for (const v of data.vehicles) {
+    [['Road Tax', v.roadTaxExpiry], ['Insurance', v.insuranceExpiry]].forEach(([n, d]) => { const e = expiryState(d); if (e && e.n <= 30) out.push({ lvl: e.lvl, text: `${v.name}: ${n} ${e.n < 0 ? 'expired ' + (-e.n) + ' days ago' : e.n === 0 ? 'expires today' : 'expires in ' + e.n + ' days'}` }); });
+    dueItems(v).filter(i => i.lvl !== 'green').forEach(i => out.push({ lvl: i.lvl, text: `${v.name}: ${i.l.item} — ${dueText(i)}` }));
+  }
+  return out.sort((a, b) => (a.lvl === 'red' ? 0 : 1) - (b.lvl === 'red' ? 0 : 1));
+}
+function viewGarage() {
+  const al = garageAlerts(), red = al.some(a => a.lvl === 'red');
+  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🚘 Vehicle Garage</h2><button data-act="addVehicle" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>Vehicle</button></div>`;
+  if (al.length) h += `<div class="rounded-3xl border p-4 ${red ? 'border-rose-200 bg-rose-50 dark:bg-rose-500/10 dark:border-rose-500/30' : 'border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30'}">
+    <div class="flex items-center gap-2 font-semibold text-sm"><i data-lucide="triangle-alert" class="w-5 h-5 ${red ? 'text-rose-600' : 'text-amber-600'}"></i>${al.length} due soon</div>
+    <ul class="mt-2 space-y-1.5">${al.map(a => `<li class="flex gap-2 text-sm"><span class="mt-1.5 w-2 h-2 rounded-full shrink-0 ${a.lvl === 'red' ? 'bg-rose-500' : 'bg-amber-500'}"></span><span>${esc(a.text)}</span></li>`).join('')}</ul></div>`;
+  if (!data.vehicles.length) h += `<div class="card text-center py-8"><div class="text-4xl">🛵 🚗</div><p class="text-sm text-slate-500 mt-3">Track road tax, insurance, servicing and parts for your family vehicles. Every paid item is also logged as an expense in Family Finance.</p>
+    <button data-act="quickGarage" class="btn-primary w-full mt-4">Quick setup: Aveta Vanguard 250 + Honda CR-V</button><button data-act="addVehicle" class="btn-ghost w-full mt-2">Add a vehicle manually</button></div>`;
+  else {
+    const rank = v => v.owner === me ? 0 : v.owner === 'shared' ? 1 : 2;
+    h += data.vehicles.slice().sort((a, b) => rank(a) - rank(b) || (a.createdAt || 0) - (b.createdAt || 0)).map(vehicleCard).join('');
+  }
+  return h;
+}
+function vehicleCard(v) {
+  const dues = dueItems(v), logs = vlogsOf(v.id), all = !!ui.vAll[v.id], shown = all ? logs : logs.slice(0, 5);
+  const box = (label, key, d) => { const e = expiryState(d); return `<div class="rounded-2xl p-2.5 min-w-0 flex flex-col ${LVL[e ? e.lvl : 'none']}">
+      <div class="text-[11px] font-semibold">${label}</div><div class="font-bold text-sm mt-0.5">${e ? esc(e.text) : 'Not set'}</div><div class="text-[11px] opacity-80">${d ? esc(fmtDateY(d)) : 'Edit vehicle to set'}</div>
+      <button data-act="renew" data-id="${v.id}" data-item="${label}" class="mt-2 rounded-xl bg-white/70 dark:bg-slate-900/50 text-[11px] font-semibold py-1.5 px-1 leading-tight active:scale-95 transition">Renew (+1 Year) &amp; Log Expense</button></div>`; };
+  const kindIc = { service: '🔧', renewal: '🔁', part: '📦' };
+  return `<div class="card">
+    <div class="flex items-start gap-3"><div class="w-12 h-12 shrink-0 rounded-2xl bg-slate-100 dark:bg-slate-800 grid place-items-center text-2xl">${vIcon(v)}</div>
+      <div class="flex-1 min-w-0"><div class="font-bold truncate">${esc(v.name)}</div><div class="text-xs text-slate-500 truncate"><span class="dot ${ownerDot(v.owner)}"></span>${esc(ownerLabel(v.owner))}${v.plate ? ' · <span class="font-mono font-semibold text-slate-700 dark:text-slate-300">' + esc(v.plate) + '</span>' : ''}</div></div>
+      <button data-act="editVehicle" data-id="${v.id}" class="ibtn" aria-label="Edit vehicle"><i data-lucide="pencil" class="w-4 h-4"></i></button></div>
+    <div class="flex items-center justify-between gap-3 mt-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-3"><div class="min-w-0"><div class="text-[11px] uppercase tracking-wide font-semibold text-slate-500">Odometer</div><div class="text-xl font-extrabold truncate">${v.odo ? fmtKm(v.odo) : '—'}</div>
+      <div class="text-[10px] text-slate-400">${v.odoAt ? 'Updated ' + fmtDate(ymd(new Date(v.odoAt))) + (v.odoBy ? ' by ' + esc(nm(v.odoBy)) : '') : 'Not set yet'}</div></div>
+      <button data-act="odo" data-id="${v.id}" class="btn-ghost !py-2 !px-3 text-xs shrink-0"><i data-lucide="gauge" class="w-4 h-4"></i>Update Odometer</button></div>
+    <div class="grid grid-cols-2 gap-2 mt-3">${box('Road Tax', 'roadTaxExpiry', v.roadTaxExpiry)}${box('Insurance', 'insuranceExpiry', v.insuranceExpiry)}</div>
+    <div class="flex items-center justify-between mt-3 text-sm"><span class="text-slate-500">Maintenance spend ${new Date().getFullYear()}</span><b>${money(ytdSpend(v.id))}</b></div>
+    ${dues.length ? `<h4 class="sec mt-4 !mb-1">Upcoming due</h4><div class="space-y-3">${dues.map(i => `<div><div class="flex justify-between gap-2 text-sm"><span class="font-medium truncate">${esc(i.l.item)}</span><span class="text-xs font-semibold whitespace-nowrap ${i.lvl === 'red' ? 'text-rose-600 dark:text-rose-400' : i.lvl === 'amber' ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500'}">${esc(dueText(i))}</span></div>
+      <div class="h-2 mt-1 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full rounded-full ${BAR[i.lvl]}" style="width:${Math.round(i.pct)}%"></div></div>
+      <div class="text-[11px] text-slate-500 mt-0.5">${i.l.nextOdo ? `Now ${fmtKm(v.odo)} → due ${fmtKm(i.l.nextOdo)}` : ''}${i.l.nextOdo && i.l.nextDate ? ' · ' : ''}${i.l.nextDate ? 'by ' + esc(fmtDateY(i.l.nextDate)) : ''}</div></div>`).join('')}</div>` : ''}
+    <button data-act="addVLog" data-id="${v.id}" class="btn-primary w-full mt-4"><i data-lucide="plus" class="w-4 h-4"></i>Log Service / Part / Renewal</button>
+    ${logs.length ? `<h4 class="sec mt-4 !mb-0">History</h4><div class="divide-y divide-slate-100 dark:divide-slate-800">${shown.map(l => `<button data-act="editVLog" data-id="${l.id}" class="w-full flex items-center gap-3 py-2.5 text-left">
+      <span class="w-9 h-9 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 grid place-items-center">${kindIc[l.kind] || '🔧'}</span>
+      <span class="flex-1 min-w-0"><span class="block text-sm font-medium truncate">${esc(l.item)}${l.status === 'spare' ? ' <span class="st bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">Spare</span>' : ''}</span>
+        <span class="block text-[11px] text-slate-500 truncate">${esc(fmtDateY(l.date))}${l.odo ? ' · ' + fmtKm(l.odo) : ''}${l.shop ? ' · ' + esc(l.shop) : ''} · ${esc(nm(l.loggedBy))}</span></span>
+      <span class="font-semibold text-sm whitespace-nowrap">${l.cost ? money(l.cost) : '—'}</span></button>`).join('')}</div>
+      ${logs.length > 5 ? `<button data-act="vAll" data-id="${v.id}" class="text-xs font-semibold text-teal-600 dark:text-teal-400 mt-1">${all ? 'Show less' : 'Show all ' + logs.length}</button>` : ''}` : ''}</div>`;
+}
+
+function openVehicleSheet(v) {
+  const edit = !!v; let type = v ? v.type : 'scooter', owner = v ? v.owner : (me || 'shared');
+  const body = `<form id="vForm" class="space-y-4" autocomplete="off">
+    ${edit ? '' : `<div class="flex gap-1.5 flex-wrap"><span class="text-xs text-slate-500 self-center">Quick fill:</span><button type="button" data-pre="av" class="chip">🛵 Aveta Vanguard 250</button><button type="button" data-pre="crv" class="chip">🚗 Honda CR-V</button></div>`}
+    <div><label class="lbl">Vehicle name</label><input id="vN" class="input" maxlength="40" placeholder="e.g. Aveta Vanguard 250" value="${esc(v ? v.name : '')}"></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl">Type</label><div class="seg" id="vT"><button type="button" data-v="scooter">🛵 Scooter</button><button type="button" data-v="car">🚗 Car</button></div></div>
+      <div><label class="lbl">Plate number</label><input id="vP" class="input uppercase" maxlength="12" autocapitalize="characters" placeholder="ABC 1234" value="${esc(v ? v.plate || '' : '')}"></div></div>
+    <div><label class="lbl">Owner</label>${ownerSegHtml('vO', owner)}</div>
+    <div><label class="lbl">Current odometer (km)</label><input id="vK" class="input" inputmode="numeric" placeholder="0" value="${v && v.odo ? v.odo : ''}"></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl">Road tax expiry</label><input id="vR" type="date" class="input" value="${v ? v.roadTaxExpiry || '' : ''}"></div><div><label class="lbl">Insurance / Takaful expiry</label><input id="vI" type="date" class="input" value="${v ? v.insuranceExpiry || '' : ''}"></div></div>
+    <div class="flex gap-2">${edit ? '<button type="button" id="vDel" class="btn-danger" aria-label="Delete vehicle"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Vehicle' : 'Add Vehicle'}</button></div></form>`;
+  openSheet(edit ? 'Edit Vehicle' : 'New Vehicle', body, root => {
+    const q = x => root.querySelector(x);
+    const sync = () => { root.querySelectorAll('#vT button').forEach(b => b.classList.toggle('on', b.dataset.v === type)); root.querySelectorAll('#vO button').forEach(b => b.classList.toggle('on', b.dataset.o === owner)); };
+    root.querySelectorAll('#vT button').forEach(b => b.onclick = () => { type = b.dataset.v; sync(); });
+    root.querySelectorAll('#vO button').forEach(b => b.onclick = () => { owner = b.dataset.o; sync(); });
+    root.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { const av = b.dataset.pre === 'av'; q('#vN').value = av ? 'Aveta Vanguard 250' : 'Honda CR-V'; type = av ? 'scooter' : 'car'; owner = av ? 'husband' : 'shared'; sync(); });
+    sync();
+    q('#vForm').onsubmit = e => {
+      e.preventDefault();
+      const name = q('#vN').value.trim(); if (!name) return toast('Name the vehicle', 'error');
+      const odo = parseInt(q('#vK').value.replace(/[^0-9]/g, ''), 10) || 0, odoChanged = !v || odo !== (+v.odo || 0);
+      store.put('vehicles', { ...(v || {}), id: v ? v.id : uid(), name, type, owner, plate: q('#vP').value.trim().toUpperCase(), odo, ...(odoChanged ? { odoAt: Date.now(), odoBy: me } : {}),
+        roadTaxExpiry: q('#vR').value || '', insuranceExpiry: q('#vI').value || '', createdAt: v ? v.createdAt || Date.now() : Date.now(), createdBy: v ? v.createdBy || me : me });
+      closeSheet(); toast(edit ? 'Vehicle saved' : `${name} added`, 'success');
+    };
+    const d = q('#vDel');
+    if (d) d.onclick = () => {
+      if (!confirm(`Delete ${v.name} and its service history? Expenses already logged in Family Finance are kept.`)) return;
+      vlogsOf(v.id).forEach(l => store.del('vlogs', l.id)); store.del('vehicles', v.id); closeSheet(); toast('Vehicle deleted');
+    };
+  });
+}
+function openOdoSheet(v) {
+  const body = `<form id="oForm" class="space-y-4"><div class="text-sm text-slate-500">${vIcon(v)} <b class="text-slate-900 dark:text-white">${esc(v.name)}</b> · now ${v.odo ? fmtKm(v.odo) : 'not set'}</div>
+    <div><label class="lbl">New odometer reading (km)</label><input id="oK" class="input !text-2xl !font-bold" inputmode="numeric" placeholder="${v.odo || 0}" value="${v.odo || ''}"></div>
+    <button class="btn-primary w-full !py-3.5">Update Odometer</button></form>`;
+  openSheet('Update Odometer', body, root => {
+    const i = root.querySelector('#oK'); setTimeout(() => { i.focus(); i.select(); }, 300);
+    root.querySelector('#oForm').onsubmit = e => {
+      e.preventDefault(); const n = parseInt(i.value.replace(/[^0-9]/g, ''), 10);
+      if (!(n >= 0) || isNaN(n)) return toast('Enter the odometer reading', 'error');
+      if (n < (+v.odo || 0) && !confirm(`That is lower than the current ${fmtKm(v.odo)}. Save anyway?`)) return;
+      store.put('vehicles', { ...vById(v.id), odo: n, odoAt: Date.now(), odoBy: me }); closeSheet(); toast('Odometer updated', 'success');
+    };
+  });
+}
+function openVLogSheet(v, l, preset = {}) {
+  const edit = !!l, lp = lastPay();
+  let kind = l ? l.kind : (preset.kind || 'service'), item = l ? l.item : (preset.item || '');
+  let bucket = l && l.cost ? l.bucket : lp.bucket, source = l && l.cost ? ((acct(l.source) || {}).id || l.source || '') : lp.source;
+  let status = l && l.status ? l.status : 'installed';
+  const defExp = it => { const k = renewTarget(it), cur = k ? v[k] : ''; return addYears(cur && cur >= todayStr() ? cur : todayStr(), 1); };
+  let newExp = l && l.newExpiry ? l.newExpiry : defExp(item);
+  const body = `<form id="lForm" class="space-y-4" autocomplete="off">
+    <div class="text-sm text-slate-500">${vIcon(v)} <b class="text-slate-900 dark:text-white">${esc(v.name)}</b>${v.odo ? ' · ' + fmtKm(v.odo) : ''}</div>
+    <div class="seg" id="lKind"><button type="button" data-k="service" style="font-size:13px">🔧 Service / Part</button><button type="button" data-k="renewal" style="font-size:13px">🔁 Renewal</button><button type="button" data-k="part" style="font-size:13px">📦 Spare Part</button></div>
+    <div><label class="lbl">Item / part name</label><div id="lChips" class="flex flex-wrap gap-1.5 mb-2"></div><input id="lItem" class="input" maxlength="50" placeholder="Or type your own" value="${esc(item)}"></div>
+    <div id="lExpRow"><label class="lbl">New expiry date</label><input id="lExp" type="date" class="input" value="${newExp}"></div>
+    <div id="lStRow"><label class="lbl">Part status</label><div class="seg" id="lSt"><button type="button" data-s="installed">Installed</button><button type="button" data-s="spare">Spare / Pending Install</button></div></div>
+    <div><label class="lbl">Cost</label><div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">${esc(S().currency)}</span><input id="lCost" class="input !pl-14 !text-2xl !font-bold" inputmode="decimal" placeholder="0.00" value="${l && l.cost ? (+l.cost).toFixed(2) : ''}"></div>
+      <p class="hint">Logged automatically as an expense in Family Finance under “Vehicle Maintenance”. Leave empty to skip.</p></div>
+    <div id="lPayRow"><label class="lbl">Paid with</label>${BUCKET_SEG('lBucket')}<div id="lSrc" class="flex flex-wrap gap-1.5 mt-2"></div></div>
+    <div><label class="lbl">Date</label><input id="lDate" type="date" class="input" value="${l ? l.date : todayStr()}"></div>
+    <div id="lSvc" class="space-y-4"><div class="grid grid-cols-2 gap-3"><div><label class="lbl">Odometer at service (km)</label><input id="lOdo" class="input" inputmode="numeric" placeholder="${v.odo || 0}" value="${l && l.odo ? l.odo : (!edit && v.odo ? v.odo : '')}"></div>
+      <div><label class="lbl">Next due (km)</label><input id="lNOdo" class="input" inputmode="numeric" placeholder="e.g. ${(+v.odo || 0) + 3000}" value="${l && l.nextOdo ? l.nextOdo : ''}"></div></div>
+      <div><label class="lbl">Next due date</label><input id="lNDate" type="date" class="input" value="${l ? l.nextDate || '' : ''}"></div></div>
+    <div><label class="lbl">Workshop / shop note</label><input id="lShop" class="input" maxlength="80" placeholder="Optional" value="${esc(l ? l.shop || '' : '')}"></div>
+    <div class="flex gap-2">${edit ? '<button type="button" id="lDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" id="lSubmit" class="btn-primary flex-1 !py-3.5"></button></div></form>`;
+  openSheet(edit ? 'Edit Log' : 'Log for ' + esc(v.name), body, root => {
+    const q = x => root.querySelector(x);
+    const sync = () => {
+      root.querySelectorAll('#lKind button').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
+      q('#lChips').innerHTML = VCHIPS.map(c => `<button type="button" data-c="${esc(c)}" class="chip ${c.toLowerCase() === item.trim().toLowerCase() ? 'chip-on' : ''}">${esc(c)}</button>`).join('');
+      q('#lExpRow').classList.toggle('hidden', kind !== 'renewal'); q('#lStRow').classList.toggle('hidden', kind !== 'part'); q('#lSvc').classList.toggle('hidden', kind === 'renewal');
+      root.querySelectorAll('#lSt button').forEach(b => b.classList.toggle('on', b.dataset.s === status));
+      root.querySelectorAll('#lBucket button').forEach(b => b.classList.toggle('on', b.dataset.b === bucket));
+      q('#lSrc').innerHTML = srcChips(bucket, source, true); q('#lExp').value = newExp; q('#lItem').value = item;
+      q('#lSubmit').textContent = edit ? 'Save Changes' : kind === 'renewal' ? 'Renew & Log Expense' : 'Save Log';
+      icons();
+    };
+    q('#lKind').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; kind = b.dataset.k; if (kind === 'renewal' && !renewTarget(item)) { item = 'Road Tax'; newExp = defExp(item); } if (kind !== 'renewal' && renewTarget(item)) item = ''; sync(); };
+    q('#lChips').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; item = b.dataset.c; if (renewTarget(item)) { kind = 'renewal'; newExp = defExp(item); } else if (kind === 'renewal') kind = 'service'; sync(); };
+    q('#lSt').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { status = b.dataset.s; sync(); } };
+    root.querySelectorAll('#lBucket button').forEach(b => b.onclick = () => { bucket = b.dataset.b; const s0 = acct(source); if (!s0 || s0.kind !== bucket) source = bucket === 'now' ? defaultBank() : firstAcct('later'); sync(); });
+    bindSrc(q('#lSrc'), x => { source = x; sync(); });
+    q('#lItem').oninput = e => { item = e.target.value; root.querySelectorAll('#lChips .chip').forEach(c => c.classList.toggle('chip-on', c.dataset.c.toLowerCase() === item.trim().toLowerCase())); };
+    q('#lExp').onchange = e => { newExp = e.target.value; };
+    sync();
+    if (preset.kind === 'renewal') setTimeout(() => q('#lCost').focus(), 300);
+    q('#lForm').onsubmit = e => {
+      e.preventDefault();
+      item = q('#lItem').value.trim(); if (!item) return toast('Enter the item or part name', 'error');
+      if (renewTarget(item) && kind !== 'renewal') { kind = 'renewal'; newExp = q('#lExp').value || defExp(item); }
+      if (kind === 'renewal') { if (!renewTarget(item)) return toast('Renewal must be Road Tax or Insurance', 'error'); newExp = q('#lExp').value; if (!newExp) return toast('Set the new expiry date', 'error'); }
+      const cost = parseAmt(q('#lCost').value), date = q('#lDate').value || todayStr(), sa = acct(source);
+      if (cost > 0 && !source) return toast('Pick the account you paid with', 'error');
+      const int = x => parseInt(String(x).replace(/[^0-9]/g, ''), 10) || 0, odo = kind === 'renewal' ? 0 : int(q('#lOdo').value);
+      const log = { ...(l || {}), id: l ? l.id : uid(), vehicleId: v.id, kind, item, cost, date, odo: odo || null, nextOdo: kind === 'renewal' ? null : int(q('#lNOdo').value) || null, nextDate: kind === 'renewal' ? '' : q('#lNDate').value || '',
+        shop: q('#lShop').value.trim(), status: kind === 'part' ? status : '', newExpiry: kind === 'renewal' ? newExp : '', bucket: cost > 0 ? (sa ? sa.kind : bucket) : '', source: cost > 0 ? source : '',
+        loggedBy: l ? l.loggedBy : me, createdAt: l ? l.createdAt || Date.now() : Date.now(), updatedAt: Date.now(), updatedBy: me };
+      // Auto-sync to Family Finance (one expense per log, kept in step on edit)
+      const ex = l && l.txId ? data.tx.find(t => t.id === l.txId) : null;
+      if (cost > 0) {
+        ensureType('expense', 'Vehicle Maintenance');
+        const tx = { ...(ex || {}), id: ex ? ex.id : uid(), type: 'expense', amount: cost, category: 'Vehicle Maintenance', note: `${v.name} - ${item}`, date, bucket: log.bucket, source,
+          loggedBy: ex ? ex.loggedBy : me, createdAt: ex ? ex.createdAt || Date.now() : Date.now(), updatedAt: Date.now(), updatedBy: me, vehicleLogId: log.id };
+        ['method', 'card', 'from', 'to'].forEach(k => delete tx[k]);
+        saveTx(tx); log.txId = tx.id;
+      } else { if (ex) store.del('tx', ex.id); delete log.txId; }
+      store.put('vlogs', log);
+      const cur = vById(v.id) || v, vp = {};
+      if (odo && odo > (+cur.odo || 0)) Object.assign(vp, { odo, odoAt: Date.now(), odoBy: me });
+      if (kind === 'renewal') { const k = renewTarget(item); if (!cur[k] || newExp >= cur[k]) vp[k] = newExp; }
+      if (Object.keys(vp).length) store.put('vehicles', { ...cur, ...vp });
+      closeSheet(); toast(cost > 0 ? `Logged · ${money(cost)} added to Family Finance` : 'Logged', 'success');
+    };
+    const d = q('#lDel');
+    if (d) d.onclick = () => { if (!confirm('Delete this log and its linked expense?')) return; if (l.txId) store.del('tx', l.txId); store.del('vlogs', l.id); closeSheet(); toast('Log deleted'); };
+  });
+}
+
 /* ---- Backup ---- */
 function exportJSON() {
-  const o = { app: 'family-finance-tracker', version: 1, exportedAt: new Date().toISOString(), settings: data.settings, tx: data.tx, bills: data.bills, goals: data.goals, contribs: data.contribs, accounts: data.accounts };
+  const o = { app: 'family-finance-tracker', version: 1, exportedAt: new Date().toISOString(), settings: data.settings, tx: data.tx, bills: data.bills, goals: data.goals, contribs: data.contribs, accounts: data.accounts, vehicles: data.vehicles, vlogs: data.vlogs };
   const name = `family-finance-backup-${todayStr()}.json`, blob = new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' });
   const dl = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast('Backup downloaded', 'success'); };
   try {
@@ -1786,11 +2057,11 @@ async function submitPin() {
 function login(p) {
   me = p; masked = true; resetLock();
   localStorage.removeItem(SESSKEY); sessionStorage.removeItem(SESSKEY); sessStore().setItem(SESSKEY, p);
-  ui.view = 'dash'; ui.month = curMonth(); ui.chartSel = 5;
+  ui.view = 'dash'; ui.module = 'finance'; ui.month = curMonth(); ui.chartSel = 5;
   showApp(); window.scrollTo(0, 0); toast(`Welcome, ${nm(p)}`, 'success');
 }
 function lockApp() {
-  me = null; masked = true; resetLock(); closeSheet();
+  me = null; masked = true; resetLock(); closeSheet(); $('#drawer').innerHTML = '';
   localStorage.removeItem(SESSKEY); sessionStorage.removeItem(SESSKEY);
   $('#app').classList.add('hidden'); renderLock();
 }
@@ -1816,7 +2087,7 @@ const ACT = {
   settings() { openSettings(); },
   sync() { openSyncSheet(); },
   lock() { lockApp(); },
-  nav(d) { ui.view = d.v; render(); window.scrollTo(0, 0); },
+  nav(d) { ui.module = 'finance'; ui.view = d.v; render(); window.scrollTo(0, 0); },
   goto(d) { ui.view = d.v; if (d.t) ui.bbTab = d.t; render(); window.scrollTo(0, 0); },
   month(d) { ui.month = addMonths(ui.month, +d.d); ui.chartSel = 5; render(); },
   monthNow() { ui.month = curMonth(); ui.chartSel = 5; render(); },
@@ -1824,6 +2095,26 @@ const ACT = {
   toggleAlerts() { ui.alertsOpen = !ui.alertsOpen; render(); },
   chartSel(d) { ui.chartSel = +d.i; render(); },
   fab() { openTxSheet(null); },
+  drawer() { openDrawer(); },
+  closeDrawer() { closeDrawer(); },
+  module(d) { ui.module = d.m; closeDrawer(); render(); window.scrollTo(0, 0); },
+  drawerSettings() { closeDrawer(); openSettings(); },
+  drawerLock() { closeDrawer(); lockApp(); },
+  pickDate() { openCalSheet(); },
+  calNav(d) { ui.calMonth = addMonths(ui.calMonth || curMonth(), +d.d); openCalSheet(); },
+  calPick(d) { pickDate(d.d); },
+  calClear() { ui.txDate = ''; closeSheet(); render(); },
+  dayShift(d) { ui.txDate = shiftDay(ui.txDate, +d.d); ui.calMonth = ui.txDate.slice(0, 7); render(); },
+  dayMonth() { ui.txMonth = ui.txDate.slice(0, 7); ui.txDate = ''; render(); window.scrollTo(0, 0); },
+  monthClear() { ui.txMonth = ''; render(); },
+  quickGarage() { const now = Date.now(); store.putMany('vehicles', [{ id: uid(), name: 'Aveta Vanguard 250', type: 'scooter', owner: 'husband', plate: '', odo: 0, roadTaxExpiry: '', insuranceExpiry: '', createdAt: now, createdBy: me }, { id: uid(), name: 'Honda CR-V', type: 'car', owner: 'shared', plate: '', odo: 0, roadTaxExpiry: '', insuranceExpiry: '', createdAt: now + 1, createdBy: me }]); toast('Added both — open each to set plate, odometer and expiry dates', 'success', 4000); },
+  addVehicle() { openVehicleSheet(null); },
+  editVehicle(d) { const v = vById(d.id); if (v) openVehicleSheet(v); },
+  odo(d) { const v = vById(d.id); if (v) openOdoSheet(v); },
+  addVLog(d) { const v = vById(d.id); if (v) openVLogSheet(v, null); },
+  renew(d) { const v = vById(d.id); if (v) openVLogSheet(v, null, { kind: 'renewal', item: d.item }); },
+  editVLog(d) { const l = data.vlogs.find(x => x.id === d.id), v = l && vById(l.vehicleId); if (v) openVLogSheet(v, l); },
+  vAll(d) { ui.vAll[d.id] = !ui.vAll[d.id]; render(); },
   report() { openReportSheet(); },
   transfer() { openTxSheet(null, { type: 'transfer' }); },
   acctOwner(d) { ui.acctOwner = d.o; render(); },
@@ -1876,6 +2167,8 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'txSearch') { ui.txSearch = t.value; ui.txLimit = 150; fillTxList(); icons(); }
+  else if (t.id === 'txCat') { ui.txCat = t.value; ui.txLimit = 150; fillTxList(); icons(); }
+  else if (t.id === 'calJump') { if (t.value) pickDate(t.value); }
   else if (t.dataset && t.dataset.combo) refreshCombo(t.dataset.combo);
 });
 document.addEventListener('keydown', e => {
