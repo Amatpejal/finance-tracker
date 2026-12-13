@@ -136,7 +136,7 @@ if (window.tailwind) tailwind.config = { darkMode: 'class', theme: { extend: { f
 
 const LKEY = 'fft_data_v1', FBKEY = 'fft_firebase_v1', THEMEKEY = 'fft_theme',
       LOCKOPENKEY = 'fft_lock_on_open', INSTALLKEY = 'fft_install_dismissed', SESSKEY = 'fft_session', LASTMETHODKEY = 'fft_last_method', EMAILKEY = 'fft_report_email', LASTINCKEY = 'fft_last_income';
-const COLLS = ['tx', 'bills', 'goals', 'contribs', 'accounts', 'vehicles', 'vlogs'];
+const COLLS = ['tx', 'bills', 'goals', 'contribs', 'accounts', 'vehicles', 'vlogs', 'kids', 'kidlogs', 'shop'];
 const DEF = {
   names: { husband: 'Husband', wife: 'Wife' },
   currency: 'RM',
@@ -663,7 +663,89 @@ const BM = {
 "Contribution": "Sumbangan",
 "Contributions": "Sumbangan",
 "Press and hold": "Tekan dan tahan",
-"Welcome back": "Selamat kembali"
+"Welcome back": "Selamat kembali",
+"Add a recurring bill": "Tambah bil berulang",
+"Set a budget": "Tetapkan belanjawan",
+"No entries": "Tiada catatan",
+"No entries yet.": "Belum ada catatan.",
+"Add fixed commitments like rent, car loan or Unifi to track them monthly.": "Tambah komitmen tetap seperti sewa, pinjaman kereta atau Unifi untuk dijejak setiap bulan.",
+"Set monthly limits per category to get 80% and over-budget alerts.": "Tetapkan had bulanan bagi setiap kategori untuk dapat amaran 80% dan melebihi belanjawan.",
+"No transactions yet. Tap the + button to log your first one.": "Belum ada transaksi. Ketik butang + untuk merekod yang pertama.",
+"No transactions yet — tap + to add one.": "Belum ada transaksi — ketik + untuk menambah.",
+"No budgets yet. Set a monthly limit for any expense type.": "Belum ada belanjawan. Tetapkan had bulanan untuk mana-mana jenis perbelanjaan.",
+"No recurring bills yet. Add mortgage, car loan, Unifi, insurance…": "Belum ada bil berulang. Tambah pinjaman rumah, pinjaman kereta, Unifi, insurans…",
+"Kids & Family": "Anak & Keluarga",
+"Shared Shopping List": "Senarai Beli-Belah",
+"Quick add: Hanan (Std 5) + Hanis (Std 2)": "Tambah pantas: Hanan (Std 5) + Hanis (Std 2)",
+"Add a child manually": "Tambah anak secara manual",
+"Child": "Anak",
+"Keep school, sizes, allergies and fees for each child in one place. Paying an item also logs it as an expense in Family Finance.": "Simpan maklumat sekolah, saiz, alahan dan yuran setiap anak di satu tempat. Membayar sesuatu item turut direkod sebagai perbelanjaan dalam Kewangan Keluarga.",
+"MyKid / Student ID": "MyKid / ID Murid",
+"Uniform": "Pakaian Seragam",
+"Sportswear": "Pakaian Sukan",
+"Shoes": "Kasut",
+"Allergies / Medical / Emergency": "Alahan / Perubatan / Kecemasan",
+"Upcoming / Due": "Akan Datang / Perlu Dibayar",
+"Add item": "Tambah item",
+"Nothing due.": "Tiada yang perlu dibayar.",
+"Mark Paid & Log Expense": "Tanda Dibayar & Rekod Perbelanjaan",
+"No due date": "Tiada tarikh akhir",
+"Due today": "Tiba tempoh hari ini",
+"Monthly": "Bulanan",
+"Yearly": "Tahunan",
+"One-off": "Sekali sahaja",
+"Repeat": "Ulang",
+"Edit Child": "Sunting Anak",
+"New Child": "Anak Baharu",
+"Child name": "Nama anak",
+"Age": "Umur",
+"School / Class": "Sekolah / Kelas",
+"Hidden when amounts are hidden": "Disembunyikan apabila jumlah disembunyikan",
+"Uniform size": "Saiz pakaian seragam",
+"Sportswear size": "Saiz pakaian sukan",
+"Shoe size": "Saiz kasut",
+"Allergies / Medical / Emergency notes": "Nota alahan / perubatan / kecemasan",
+"Allergies, medication, emergency contact…": "Alahan, ubat, hubungan kecemasan…",
+"Add Child": "Tambah Anak",
+"Name the child": "Namakan anak",
+"Child deleted": "Anak dipadam",
+"Item type": "Jenis item",
+"Details": "Butiran",
+"Optional, e.g. Term 2": "Pilihan, cth. Penggal 2",
+"Due date": "Tarikh akhir",
+"Add Item": "Tambah Item",
+"Edit Item": "Sunting Item",
+"New Item": "Item Baharu",
+"Delete this item?": "Padam item ini?",
+"Edit Payment": "Sunting Bayaran",
+"Mark unpaid": "Tanda belum dibayar",
+"Undo this payment? Its expense transaction will be deleted.": "Batalkan bayaran ini? Transaksi perbelanjaannya akan dipadam.",
+"Logged automatically as an expense in Family Finance under “Kids & School”.": "Direkod secara automatik sebagai perbelanjaan dalam Kewangan Keluarga di bawah “Anak & Sekolah”.",
+"Enter the total amount": "Masukkan jumlah keseluruhan",
+"School / PIBG Fee": "Yuran Sekolah / PIBG",
+"Books & Stationery": "Buku & Alat Tulis",
+"Uniform / Shoes": "Pakaian Seragam / Kasut",
+"Tuition / Kelas Mengaji": "Tuisyen / Kelas Mengaji",
+"Art / Enrichment": "Seni / Pengayaan",
+"Sports / Excursion": "Sukan / Lawatan",
+"Groceries & Household": "Barangan Runcit & Rumah",
+"DIY, Hardware & Online": "DIY, Perkakasan & Shopee",
+"Live": "Langsung",
+"This phone": "Telefon ini",
+"Item name (e.g. Milk)": "Nama item (cth. Susu)",
+"Quantity / note (e.g. 2 packs, Less Sweet, MR.DIY)": "Kuantiti / nota (cth. 2 pek, Kurang Manis, MR.DIY)",
+"Nothing to buy — add an item above.": "Tiada apa untuk dibeli — tambah item di atas.",
+"Enter the item name": "Masukkan nama item",
+"Item name": "Nama item",
+"Quantity / note": "Kuantiti / nota",
+"Tab": "Tab",
+"Check": "Tanda",
+"Uncheck": "Nyahtanda",
+"Checkout": "Bayar & Rekod",
+"Total receipt amount": "Jumlah resit keseluruhan",
+"Clear checked items from the list": "Kosongkan item yang ditanda daripada senarai",
+"Log Expense": "Rekod Perbelanjaan",
+"Added": "Ditambah"
 };
 const RX_SRC = [
 [
@@ -725,6 +807,10 @@ const RX_SRC = [
 [
 "Delete {1} and its service history? Expenses already logged in Family Finance are kept.",
 "Padam {1} dan sejarah servisnya? Perbelanjaan yang telah direkod dalam Kewangan Keluarga dikekalkan."
+],
+[
+"Delete {1} and all their items? Expenses already logged in Family Finance are kept.",
+"Padam {1} dan semua itemnya? Perbelanjaan yang telah direkod dalam Kewangan Keluarga dikekalkan."
 ],
 [
 "At console.firebase.google.com create a project, then add a Web app (</> icon).",
@@ -795,6 +881,14 @@ const RX_SRC = [
 "Direkod · {1} ditambah ke Kewangan Keluarga"
 ],
 [
+"Checkout ({1} items) → Log Expense",
+"Bayar ({1} item) → Rekod Perbelanjaan"
+],
+[
+"Checkout ({1} item) → Log Expense",
+"Bayar ({1} item) → Rekod Perbelanjaan"
+],
+[
 "{1} transactions in this period.",
 "{1} transaksi dalam tempoh ini."
 ],
@@ -817,6 +911,10 @@ const RX_SRC = [
 [
 "Remove the budget for {1}?",
 "Buang belanjawan untuk {1}?"
+],
+[
+"In Cart / Checked ({1})",
+"Dalam Troli / Ditanda ({1})"
 ],
 [
 "{1} bought on Pay Later",
@@ -853,6 +951,14 @@ const RX_SRC = [
 [
 "Bill paid from {1}",
 "Bil dibayar dari {t1}"
+],
+[
+"{1} items in cart",
+"{1} item dalam troli"
+],
+[
+"{1} item in cart",
+"{1} item dalam troli"
 ],
 [
 "{1} transactions",
@@ -937,6 +1043,14 @@ const RX_SRC = [
 [
 "Owed on {1}: {2}",
 "Terhutang pada {t1}: {2}"
+],
+[
+"Added by {1}",
+"Ditambah oleh {1}"
+],
+[
+"Spending {1}",
+"Perbelanjaan {1}"
 ],
 [
 "{1} due soon",
@@ -1045,6 +1159,10 @@ const RX_SRC = [
 [
 "Full {1}",
 "Penuh {1}"
+],
+[
+"Age {1}",
+"Umur {1}"
 ],
 [
 "Pay {1}",
@@ -1216,11 +1334,11 @@ function sessStore() { return localStorage.getItem(LOCKOPENKEY) === '1' ? sessio
 
 /* ---------------- App state ---------------- */
 let store = null, ready = false, booted = false, me = null, masked = true, syncStatus = 'local', slowConn = false, deferredPrompt = null;
-let data = { tx: [], bills: [], goals: [], contribs: [], accounts: [], vehicles: [], vlogs: [], settings: clone(DEF) };
+let data = { tx: [], bills: [], goals: [], contribs: [], accounts: [], vehicles: [], vlogs: [], kids: [], kidlogs: [], shop: [], settings: clone(DEF) };
 let seedTried = false;
 const ui = {
   view: 'dash', month: curMonth(), tf: 'month', chartSel: 5, alertsOpen: true,
-  txFilter: 'all', txSearch: '', txLimit: 150, bbTab: 'budgets', acctOwner: 'all', module: 'finance', txDate: '', txMonth: '', txCat: '', calMonth: '', vAll: {},
+  txFilter: 'all', txSearch: '', txLimit: 150, bbTab: 'budgets', acctOwner: 'all', module: 'finance', txDate: '', txMonth: '', txCat: '', calMonth: '', vAll: {}, kAll: {}, shopTab: 'all', shopAddTab: 'groc', shopDone: true,
   lock: { step: 'pick', profile: null, buf: '', stage: 'enter', first: '', err: '', fails: 0, until: 0 }
 };
 const S = () => data.settings;
@@ -1355,6 +1473,9 @@ function onData(d) {
     accounts: (d.accounts || []).filter(a => a && a.id).map(normAcct),
     vehicles: (d.vehicles || []).filter(v => v && v.id),
     vlogs: (d.vlogs || []).filter(l => l && l.id),
+    kids: (d.kids || []).filter(k => k && k.id),
+    kidlogs: (d.kidlogs || []).filter(l => l && l.id),
+    shop: (d.shop || []).filter(i => i && i.id),
     settings: normSettings(d.settings)
   };
   indexAccounts();
@@ -1614,13 +1735,13 @@ function openDrawer() {
     <aside class="drawer-panel relative w-72 max-w-[82vw] h-full bg-white dark:bg-slate-900 shadow-2xl p-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] flex flex-col">
       <div class="flex items-center gap-3 mb-5"><div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-700 grid place-items-center text-white"><i data-lucide="wallet" class="w-6 h-6"></i></div>
         <div class="min-w-0"><div class="font-extrabold leading-tight">Family Hub</div><div class="text-xs text-slate-500 truncate">${esc(nm(me))} · ${syncStatus === 'synced' ? 'Cloud Synced' : syncStatus === 'local' ? 'Local Mode' : 'Syncing'}</div></div></div>
-      <nav class="space-y-1">${item('module', 'data-m="finance"', 'layout-dashboard', 'Family Finance', ui.module === 'finance')}${item('module', 'data-m="garage"', 'car-front', 'Vehicle Garage', ui.module === 'garage', al.length || '')}${item('drawerSettings', '', 'settings', 'Settings &amp; Sync', false)}</nav>
+      <nav class="space-y-1">${item('module', 'data-m="finance"', 'layout-dashboard', 'Family Finance', ui.module === 'finance')}${item('module', 'data-m="garage"', 'car-front', 'Vehicle Garage', ui.module === 'garage', al.length || '')}${item('module', 'data-m="kids"', 'baby', 'Kids &amp; Family', ui.module === 'kids', kidAlertCount() || '')}${item('module', 'data-m="shop"', 'shopping-cart', 'Shared Shopping List', ui.module === 'shop', shopOpenCount() || '')}${item('drawerSettings', '', 'settings', 'Settings &amp; Sync', false)}</nav>
       <div class="mt-auto"><div class="flex items-center justify-between px-3 py-3"><span class="flex items-center gap-3 text-slate-500 font-medium"><i data-lucide="languages" class="w-5 h-5"></i>Language</span>${langPill(false)}</div><button data-act="drawerLock" class="w-full flex items-center gap-3 px-3 py-3 rounded-2xl text-left text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="lock" class="w-5 h-5"></i>Lock / Switch user</button></div></aside></div>`;
   icons();
 }
 function closeDrawer() { $('#drawer').innerHTML = ''; }
 function renderNav() {
-  const g = ui.module === 'garage'; $('#nav').classList.toggle('hidden', g); const fb = $('#fab'); if (fb) fb.classList.toggle('hidden', g); if (g) return;
+  const g = ui.module !== 'finance'; $('#nav').classList.toggle('hidden', g); const fb = $('#fab'); if (fb) fb.classList.toggle('hidden', g); if (g) return;
   const items = [['dash', 'layout-dashboard', 'Dashboard'], ['tx', 'list', 'Transactions'], ['bb', 'wallet', 'Budgets & Bills'], ['goals', 'target', 'Goals']];
   $('#nav').innerHTML = `<div class="max-w-lg mx-auto grid grid-cols-4">${items.map(([k, ic, l]) => `
     <button data-act="nav" data-v="${k}" class="flex flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] leading-tight text-center font-medium ${ui.view === k ? 'text-teal-600 dark:text-teal-400' : 'text-slate-500'}">
@@ -1630,6 +1751,13 @@ function renderNav() {
 function renderView() {
   const v = $('#view');
   if (ui.module === 'garage') { v.innerHTML = viewGarage(); return; }
+  if (ui.module === 'kids') { v.innerHTML = viewKids(); return; }
+  if (ui.module === 'shop') {
+    const a = document.activeElement, ids = ['shName', 'shQty'], keep = ids.map(i => { const e = document.getElementById(i); return e ? [i, e.value] : null; }).filter(Boolean), fid = a && ids.includes(a.id) ? a.id : null, pos = fid ? a.selectionStart : 0;
+    v.innerHTML = viewShop(); keep.forEach(([i, val]) => { document.getElementById(i).value = val; }); bindShop();
+    if (fid) { const e = document.getElementById(fid); e.focus(); try { e.setSelectionRange(pos, pos); } catch (_) {} }
+    return;
+  }
   v.innerHTML = ui.view === 'dash' ? viewDash() : ui.view === 'tx' ? viewTx() : ui.view === 'bb' ? viewBB() : viewGoals();
   if (ui.view === 'tx') fillTxList();
 }
@@ -2236,7 +2364,7 @@ function openQuick(mode, id) {
 }
 
 /* ---- Account ledger & editing ---- */
-function txNote(t) { if (t.vehicleLogId) { const l = data.vlogs.find(x => x.id === t.vehicleLogId), v = l && data.vehicles.find(x => x.id === l.vehicleId); if (l && v) return `${v.name} - ${partL(l.item)}`; } return t.note; }
+function txNote(t) { if (t.kidLogId) { const l = data.kidlogs.find(x => x.id === t.kidLogId), k = l && kidById(l.kidId); if (l && k) return `${k.name} - ${kidTypeL(l.type)}${l.title ? ' (' + l.title + ')' : ''}`; } if (t.vehicleLogId) { const l = data.vlogs.find(x => x.id === t.vehicleLogId), v = l && data.vehicles.find(x => x.id === l.vehicleId); if (l && v) return `${v.name} - ${partL(l.item)}`; } return t.note; }
 function ledgerTitle(t, a) {
   const is = ref => (acct(ref) || {}).id === a.id;
   if (t.type === 'transfer') return is(t.from) ? `Transfer to ${acctFull(t.to)}` : `Top-up from ${acctFull(t.from)}`;
@@ -2849,6 +2977,193 @@ function garageAlerts() {
   }
   return out.sort((a, b) => (a.lvl === 'red' ? 0 : 1) - (b.lvl === 'red' ? 0 : 1));
 }
+/* ---------------- Kids & Family ---------------- */
+const KID_TYPES = ['School / PIBG Fee', 'Books & Stationery', 'Uniform / Shoes', 'Tuition / Kelas Mengaji', 'Art / Enrichment', 'Sports / Excursion'];
+const KID_ICO = { 'School / PIBG Fee': '🏫', 'Books & Stationery': '📚', 'Uniform / Shoes': '👟', 'Tuition / Kelas Mengaji': '📖', 'Art / Enrichment': '🎨', 'Sports / Excursion': '⚽' };
+const KIDTYPE_BM = { 'School / PIBG Fee': 'Yuran Sekolah / PIBG', 'Books & Stationery': 'Buku & Alat Tulis', 'Uniform / Shoes': 'Pakaian Seragam / Kasut', 'Tuition / Kelas Mengaji': 'Tuisyen / Kelas Mengaji', 'Art / Enrichment': 'Seni / Pengayaan', 'Sports / Excursion': 'Sukan / Lawatan' };
+const kidTypeL = t => lang === 'bm' && KIDTYPE_BM[t] ? KIDTYPE_BM[t] : t;
+const kidById = id => data.kids.find(k => k.id === id);
+const klogsOf = id => data.kidlogs.filter(l => l.kidId === id);
+const kidAge = k => (k.age === '' || k.age == null || isNaN(+k.age)) ? null : +k.age + Math.max(0, new Date().getFullYear() - (+k.ageYear || new Date().getFullYear()));
+const kidYtd = id => r2(klogsOf(id).filter(l => l.status === 'paid' && String(l.paidDate || l.date || '').startsWith(String(new Date().getFullYear()))).reduce((s, l) => s + (+l.amount || 0), 0));
+function addMonthsDate(d, k) { const [y, m, dd] = d.split('-').map(Number), last = new Date(y, m - 1 + k + 1, 0).getDate(), x = new Date(y, m - 1 + k, Math.min(dd, last)); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; }
+function kidDueState(l) { if (!l.dueDate) return { lvl: 'none', text: 'No due date', n: 9999 }; const n = daysTo(l.dueDate); return { n, lvl: n < 0 ? 'red' : n <= 14 ? 'amber' : 'green', text: n < 0 ? `${-n}d overdue` : n === 0 ? 'Due today' : `${n}d left` }; }
+const kidAlertCount = () => data.kidlogs.filter(l => l.status !== 'paid' && l.dueDate && daysTo(l.dueDate) <= 14).length;
+const mkMask = v => masked ? '••••••' : esc(v);
+
+function viewKids() {
+  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">👨‍👩‍👧 Kids &amp; Family</h2><button data-act="addKid" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>Child</button></div>`;
+  if (!data.kids.length) return h + `<div class="card text-center py-8"><div class="text-4xl">🧒 🧒</div><p class="text-sm text-slate-500 mt-3">Keep school, sizes, allergies and fees for each child in one place. Paying an item also logs it as an expense in Family Finance.</p>
+    <button data-act="quickKids" class="btn-primary w-full mt-4">Quick add: Hanan (Std 5) + Hanis (Std 2)</button><button data-act="addKid" class="btn-ghost w-full mt-2">Add a child manually</button></div>`;
+  return h + data.kids.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).map(kidCard).join('');
+}
+function kidCard(k) {
+  const logs = klogsOf(k.id), due = logs.filter(l => l.status !== 'paid').sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999')),
+    paid = logs.filter(l => l.status === 'paid').sort((a, b) => (b.paidDate || '').localeCompare(a.paidDate || '')), all = !!ui.kAll[k.id], shown = all ? paid : paid.slice(0, 4), age = kidAge(k);
+  const box = (label, v) => `<div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-2.5 min-w-0"><div class="text-[11px] text-slate-500">${label}</div><div class="font-semibold text-sm truncate" data-nt>${v ? esc(v) : '—'}</div></div>`;
+  return `<div class="card space-y-3">
+    <div class="flex items-center gap-3"><div class="w-11 h-11 rounded-2xl bg-teal-100 dark:bg-teal-500/15 grid place-items-center text-xl">🧒</div>
+      <div class="flex-1 min-w-0"><div class="font-bold truncate" data-nt>${esc(k.name)}</div><div class="text-xs text-slate-500">${age != null ? `<span>Age ${age}</span>` : ''}${age != null && k.school ? ' · ' : ''}<span data-nt>${esc(k.school || '')}</span></div></div>
+      <button data-act="editKid" data-id="${k.id}" class="ibtn" aria-label="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button></div>
+    <div class="grid grid-cols-2 gap-2">
+      <button data-act="copyId" data-id="${k.id}" class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-2.5 text-left col-span-2 active:scale-[.99] transition"><div class="text-[11px] text-slate-500 flex items-center gap-1">MyKid / Student ID <i data-lucide="copy" class="w-3 h-3"></i></div><div class="font-semibold text-sm tracking-wide" data-nt>${k.studentId ? mkMask(k.studentId) : '—'}</div></button>
+      ${box('Uniform', k.uniform)}${box('Sportswear', k.sports)}${box('Shoes', k.shoe)}
+      <div class="rounded-2xl bg-rose-50 dark:bg-rose-500/10 p-2.5 col-span-2"><div class="text-[11px] text-rose-700 dark:text-rose-300 font-semibold">Allergies / Medical / Emergency</div><div class="text-sm mt-0.5 whitespace-pre-line" data-nt>${k.notes ? mkMask(k.notes) : '—'}</div></div></div>
+    <div class="flex items-center justify-between text-sm"><span class="text-slate-500">Spending ${new Date().getFullYear()}</span><b>${money(kidYtd(k.id))}</b></div>
+    <div><div class="flex items-center justify-between mb-1"><h3 class="sec !mb-0">Upcoming / Due</h3><button data-act="addKidLog" data-id="${k.id}" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>Add item</button></div>
+      ${due.length ? due.map(l => { const s = kidDueState(l); return `<div class="py-2 border-t border-slate-100 dark:border-slate-800 first:border-0"><div class="flex items-center gap-2">
+        <button data-act="editKidLog" data-id="${l.id}" class="flex-1 min-w-0 text-left"><div class="font-medium text-sm truncate">${KID_ICO[l.type] || '🧾'} ${esc(kidTypeL(l.type))}${l.title ? ` <span class="text-slate-500" data-nt>· ${esc(l.title)}</span>` : ''}</div>
+        <div class="text-xs text-slate-500">${l.dueDate ? esc(fmtDateY(l.dueDate)) : ''}${+l.amount ? ` · ${money(+l.amount)}` : ''}${l.repeat && l.repeat !== 'once' ? ` · ${l.repeat === 'monthly' ? 'Monthly' : 'Yearly'}` : ''}</div></button>
+        <span class="text-[11px] font-bold rounded-full px-2 py-1 ${LVL[s.lvl]}">${s.text}</span></div>
+        <button data-act="kidPay" data-id="${l.id}" class="mt-2 w-full rounded-xl bg-teal-600 text-white text-xs font-semibold py-2 active:scale-95 transition">Mark Paid &amp; Log Expense</button></div>`; }).join('') : '<p class="text-sm text-slate-400 py-2">Nothing due.</p>'}</div>
+    ${paid.length ? `<div><h3 class="sec">Paid</h3>${shown.map(l => `<button data-act="kidPay" data-id="${l.id}" class="w-full flex items-center gap-2 py-2 border-t border-slate-100 dark:border-slate-800 first:border-0 text-left"><span class="flex-1 min-w-0 truncate text-sm">${KID_ICO[l.type] || '🧾'} ${esc(kidTypeL(l.type))}${l.title ? ` <span class="text-slate-500" data-nt>· ${esc(l.title)}</span>` : ''}<span class="block text-xs text-slate-500">${esc(fmtDateY(l.paidDate || l.date))} · ${esc(nm(l.paidBy || l.loggedBy))}</span></span><b class="text-sm">${money(+l.amount)}</b></button>`).join('')}
+      ${paid.length > 4 ? `<button data-act="kidAll" data-id="${k.id}" class="text-xs text-teal-600 font-semibold mt-1">${all ? 'Show less' : `Show all (${paid.length})`}</button>` : ''}</div>` : ''}
+  </div>`;
+}
+function openKidSheet(k) {
+  const edit = !!k; k = k || {};
+  const f = (id, label, val, ph, extra = '') => `<div><label class="lbl">${label}</label><input id="${id}" class="input" maxlength="80" value="${esc(val == null ? '' : val)}" placeholder="${ph || ''}" ${extra}></div>`;
+  const body = `<form id="kForm" class="space-y-4">
+    ${f('kName', 'Child name', k.name, 'e.g. Hanan', 'autocapitalize="words" required')}
+    <div class="grid grid-cols-2 gap-3">${f('kAge', 'Age', kidAge(k) == null ? '' : kidAge(k), 'e.g. 11', 'inputmode="numeric"')}${f('kSchool', 'School / Class', k.school, 'Standard 5')}</div>
+    ${f('kSid', 'MyKid / Student ID', k.studentId, 'Hidden when amounts are hidden')}
+    <div class="grid grid-cols-3 gap-2">${f('kUni', 'Uniform size', k.uniform, 'e.g. 12')}${f('kSpt', 'Sportswear size', k.sports, 'e.g. M')}${f('kShoe', 'Shoe size', k.shoe, 'e.g. 36')}</div>
+    <div><label class="lbl">Allergies / Medical / Emergency notes</label><textarea id="kNotes" class="input" rows="3" maxlength="400" placeholder="Allergies, medication, emergency contact…">${esc(k.notes || '')}</textarea></div>
+    <div class="flex gap-2">${edit ? '<button type="button" id="kDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Changes' : 'Add Child'}</button></div></form>`;
+  openSheet(edit ? 'Edit Child' : 'New Child', body, root => {
+    const q = x => root.querySelector(x);
+    q('#kForm').onsubmit = e => {
+      e.preventDefault(); const name = q('#kName').value.trim(); if (!name) return toast('Name the child', 'error');
+      const ageRaw = q('#kAge').value.trim(), changedAge = !edit || String(kidAge(k) == null ? '' : kidAge(k)) !== ageRaw;
+      store.put('kids', { ...k, id: edit ? k.id : uid(), name, age: ageRaw === '' ? '' : parseInt(ageRaw, 10) || 0, ageYear: changedAge ? new Date().getFullYear() : k.ageYear, school: q('#kSchool').value.trim(), studentId: q('#kSid').value.trim(), uniform: q('#kUni').value.trim(), sports: q('#kSpt').value.trim(), shoe: q('#kShoe').value.trim(), notes: q('#kNotes').value.trim(), createdAt: edit ? k.createdAt || Date.now() : Date.now(), updatedAt: Date.now(), updatedBy: me });
+      closeSheet(); toast('Saved', 'success');
+    };
+    const d = q('#kDel'); if (d) d.onclick = () => { if (!confirm(`Delete ${k.name} and all their items? Expenses already logged in Family Finance are kept.`)) return; klogsOf(k.id).forEach(l => store.del('kidlogs', l.id)); store.del('kids', k.id); closeSheet(); toast('Child deleted'); };
+  });
+}
+function openKidLogSheet(kid, l) {
+  const edit = !!l; let type = l ? l.type : KID_TYPES[0], repeat = l ? l.repeat || 'once' : 'once';
+  const body = `<form id="klForm" class="space-y-4"><div class="text-sm text-slate-500">🧒 <b class="text-slate-900 dark:text-white" data-nt>${esc(kid.name)}</b></div>
+    <div><label class="lbl">Item type</label><div id="klTypes" class="flex flex-wrap gap-1.5"></div></div>
+    <div><label class="lbl">Details</label><input id="klTitle" class="input" maxlength="80" placeholder="Optional, e.g. Term 2" value="${esc(l ? l.title || '' : '')}"></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl">Due date</label><input id="klDue" type="date" class="input" value="${l ? l.dueDate || '' : ''}"></div>
+      <div><label class="lbl">Expected amount</label><input id="klAmt" class="input" inputmode="decimal" placeholder="Optional" value="${l && +l.amount ? l.amount : ''}"></div></div>
+    <div><label class="lbl">Repeat</label><div class="seg" id="klRep"><button type="button" data-r="once">One-off</button><button type="button" data-r="monthly">Monthly</button><button type="button" data-r="yearly">Yearly</button></div></div>
+    <div class="flex gap-2">${edit ? '<button type="button" id="klDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Changes' : 'Add Item'}</button></div></form>`;
+  openSheet(edit ? 'Edit Item' : 'New Item', body, root => {
+    const q = x => root.querySelector(x);
+    const sync = () => { q('#klTypes').innerHTML = KID_TYPES.map(t => `<button type="button" data-t="${esc(t)}" class="chip ${t === type ? 'chip-on' : ''}">${KID_ICO[t]} ${esc(kidTypeL(t))}</button>`).join(''); root.querySelectorAll('#klRep button').forEach(b => b.classList.toggle('on', b.dataset.r === repeat)); };
+    q('#klTypes').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { type = b.dataset.t; sync(); } };
+    q('#klRep').onclick = e => { const b = e.target.closest('[data-r]'); if (b) { repeat = b.dataset.r; sync(); } };
+    sync();
+    q('#klForm').onsubmit = e => {
+      e.preventDefault();
+      store.put('kidlogs', { ...(l || {}), id: l ? l.id : uid(), kidId: kid.id, type, title: q('#klTitle').value.trim(), status: 'due', dueDate: q('#klDue').value || '', amount: parseAmt(q('#klAmt').value) || 0, repeat, loggedBy: l ? l.loggedBy : me, createdAt: l ? l.createdAt || Date.now() : Date.now(), updatedAt: Date.now() });
+      closeSheet(); toast('Saved', 'success');
+    };
+    const d = q('#klDel'); if (d) d.onclick = () => { if (!confirm('Delete this item?')) return; store.del('kidlogs', l.id); closeSheet(); toast('Log deleted'); };
+  });
+}
+function payHtml(label) { return `<div><label class="lbl">${label || 'Paid with'}</label>${BUCKET_SEG('pBucket')}<div id="pSrc" class="flex flex-wrap gap-1.5 mt-2"></div></div>`; }
+function payBind(root, st) {
+  const draw = () => { root.querySelectorAll('#pBucket button').forEach(b => b.classList.toggle('on', b.dataset.b === st.bucket)); root.querySelector('#pSrc').innerHTML = srcChips(st.bucket, st.source, true); icons(); };
+  root.querySelectorAll('#pBucket button').forEach(b => b.onclick = () => { st.bucket = b.dataset.b; const s0 = acct(st.source); if (!s0 || s0.kind !== st.bucket) st.source = st.bucket === 'now' ? defaultBank() : firstAcct('later'); draw(); });
+  bindSrc(root.querySelector('#pSrc'), x => { st.source = x; draw(); }); draw();
+}
+function openKidPaySheet(l) {
+  const kid = kidById(l.kidId); if (!kid) return; const was = l.status === 'paid', lp = lastPay(), st = { bucket: was ? l.bucket : lp.bucket, source: was ? l.source : lp.source };
+  const body = `<form id="kpForm" class="space-y-4"><div class="text-sm text-slate-500">🧒 <b class="text-slate-900 dark:text-white" data-nt>${esc(kid.name)}</b> · ${KID_ICO[l.type] || ''} ${esc(kidTypeL(l.type))}${l.title ? ` <span data-nt>· ${esc(l.title)}</span>` : ''}</div>
+    <div><label class="lbl">Amount</label><input id="kpAmt" class="input text-2xl font-extrabold" inputmode="decimal" placeholder="0.00" value="${+l.amount ? l.amount : ''}" required></div>
+    ${payHtml('Paid with')}
+    <div><label class="lbl">Date</label><input id="kpDate" type="date" class="input" value="${was ? l.paidDate || l.date || todayStr() : todayStr()}"></div>
+    <p class="hint">Logged automatically as an expense in Family Finance under “Kids &amp; School”.</p>
+    <div class="flex gap-2">${was ? '<button type="button" id="kpUn" class="btn-ghost !px-3 text-sm">Mark unpaid</button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${was ? 'Save Changes' : 'Mark Paid & Log Expense'}</button></div></form>`;
+  openSheet(was ? 'Edit Payment' : 'Mark Paid', body, root => {
+    const q = x => root.querySelector(x); payBind(root, st); setTimeout(() => !was && q('#kpAmt').focus(), 300);
+    const un = q('#kpUn'); if (un) un.onclick = () => { if (!confirm('Undo this payment? Its expense transaction will be deleted.')) return; if (l.txId) store.del('tx', l.txId); const n = { ...l, status: 'due' }; ['paidDate', 'bucket', 'source', 'txId', 'paidBy'].forEach(k => delete n[k]); store.put('kidlogs', n); closeSheet(); toast('Payment undone'); };
+    q('#kpForm').onsubmit = e => {
+      e.preventDefault(); const amt = parseAmt(q('#kpAmt').value), date = q('#kpDate').value || todayStr();
+      if (!(amt > 0)) return toast('Enter the amount paid', 'error'); if (!st.source) return toast('Pick the account you paid with', 'error');
+      const sa = acct(st.source), ex = l.txId ? data.tx.find(t => t.id === l.txId) : null; ensureType('expense', 'Kids');
+      const tx = { ...(ex || {}), id: ex ? ex.id : uid(), type: 'expense', amount: amt, category: canonType('expense', 'Kids'), note: `${kid.name} - ${l.type}${l.title ? ' (' + l.title + ')' : ''}`, date, bucket: sa ? sa.kind : st.bucket, source: st.source, loggedBy: ex ? ex.loggedBy : me, createdAt: ex ? ex.createdAt || Date.now() : Date.now(), updatedAt: Date.now(), updatedBy: me, kidLogId: l.id };
+      ['method', 'card', 'from', 'to'].forEach(k => delete tx[k]); saveTx(tx);
+      store.put('kidlogs', { ...l, status: 'paid', amount: amt, paidDate: date, bucket: tx.bucket, source: st.source, txId: tx.id, paidBy: was ? l.paidBy || me : me });
+      if (!was && l.repeat && l.repeat !== 'once') store.put('kidlogs', { id: uid(), kidId: l.kidId, type: l.type, title: l.title || '', status: 'due', dueDate: addMonthsDate(l.dueDate || date, l.repeat === 'monthly' ? 1 : 12), amount: amt, repeat: l.repeat, loggedBy: me, createdAt: Date.now() });
+      closeSheet(); toast(`Logged · ${money(amt)} added to Family Finance`, 'success');
+    };
+  });
+}
+
+/* ---------------- Shared Shopping List ---------------- */
+const SHOP_TABS = [['groc', '🛒', 'Groceries & Household'], ['diy', '🔧', 'DIY, Hardware & Online']];
+const shopOpenCount = () => data.shop.filter(i => !i.checked).length;
+const shopTabL = t => (SHOP_TABS.find(x => x[0] === t) || SHOP_TABS[0]);
+function shopScope() { return data.shop.filter(i => ui.shopTab === 'all' || i.tab === ui.shopTab); }
+function viewShop() {
+  const sc = shopScope(), act = sc.filter(i => !i.checked).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)), done = sc.filter(i => i.checked).sort((a, b) => (b.checkedAt || 0) - (a.checkedAt || 0));
+  const row = i => `<div class="flex items-center gap-3 py-2.5 border-t border-slate-100 dark:border-slate-800 first:border-0">
+    <button data-act="shopToggle" data-id="${i.id}" class="w-7 h-7 shrink-0 rounded-full border-2 grid place-items-center ${i.checked ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 dark:border-slate-600'}" aria-label="${i.checked ? 'Uncheck' : 'Check'}">${i.checked ? '<i data-lucide="check" class="w-4 h-4"></i>' : ''}</button>
+    <button data-act="shopToggle" data-id="${i.id}" class="flex-1 min-w-0 text-left"><div class="font-medium truncate ${i.checked ? 'line-through text-slate-400' : ''}" data-nt>${esc(i.name)}</div>
+      <div class="text-xs text-slate-500 truncate">${i.qty ? `<span data-nt>${esc(i.qty)}</span> · ` : ''}${ui.shopTab === 'all' ? shopTabL(i.tab)[1] + ' · ' : ''}${esc(nm(i.addedBy))}</div></button>
+    <button data-act="shopEdit" data-id="${i.id}" class="ibtn" aria-label="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button></div>`;
+  const tabs = [['all', 'All'], ...SHOP_TABS.map(t => [t[0], t[2]])];
+  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🛒 Shared Shopping List</h2><span class="st inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${syncStatus === 'synced' ? 'Live' : 'This phone'}</span></div>
+    <div class="seg" id="shTabs">${tabs.map(([k, l]) => `<button type="button" data-act="shopTabSet" data-t="${k}" style="font-size:11px" class="${ui.shopTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <form id="shopForm" class="card space-y-2"><input id="shName" class="input" maxlength="60" placeholder="Item name (e.g. Milk)" autocomplete="off" autocapitalize="sentences">
+      <input id="shQty" class="input" maxlength="60" placeholder="Quantity / note (e.g. 2 packs, Less Sweet, MR.DIY)" autocomplete="off">
+      <div class="flex gap-2 items-center"><div class="seg flex-1" id="shAddTab">${SHOP_TABS.map(t => `<button type="button" data-t="${t[0]}" style="font-size:11px" class="${ui.shopAddTab === t[0] ? 'on' : ''}">${t[1]} ${t[2]}</button>`).join('')}</div><button type="submit" class="btn-primary !px-4 !py-2.5">Add</button></div>
+      <div class="text-[11px] text-slate-400">Added by ${esc(nm(me))}</div></form>`;
+  h += `<div class="card !py-2">${act.length ? act.map(row).join('') : '<p class="text-sm text-slate-400 py-4 text-center">Nothing to buy — add an item above.</p>'}</div>`;
+  if (done.length) h += `<div class="card !py-2"><button data-act="shopDone" class="w-full flex items-center justify-between py-2 text-sm font-semibold text-slate-600 dark:text-slate-300"><span>In Cart / Checked (${done.length})</span><i data-lucide="${ui.shopDone ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i></button>${ui.shopDone ? done.map(row).join('') : ''}</div>`;
+  if (done.length) h += `<div class="h-20"></div><div class="fixed bottom-0 inset-x-0 z-30 p-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] bg-gradient-to-t from-slate-50 dark:from-slate-950 to-transparent"><div class="max-w-lg mx-auto"><button data-act="shopCheckout" class="btn-primary w-full !py-3.5 shadow-xl">Checkout (${done.length} item${done.length === 1 ? '' : 's'}) → Log Expense</button></div></div>`;
+  return h;
+}
+function bindShop() {
+  const f = document.getElementById('shopForm'); if (!f) return;
+  f.onsubmit = e => {
+    e.preventDefault(); const name = f.querySelector('#shName').value.trim(); if (!name) return toast('Enter the item name', 'error');
+    store.put('shop', { id: uid(), name, qty: f.querySelector('#shQty').value.trim(), tab: ui.shopAddTab, checked: false, addedBy: me, createdAt: Date.now() });
+    f.querySelector('#shName').value = ''; f.querySelector('#shQty').value = ''; f.querySelector('#shName').focus();
+  };
+  f.querySelector('#shAddTab').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; ui.shopAddTab = b.dataset.t; f.querySelectorAll('#shAddTab button').forEach(x => x.classList.toggle('on', x.dataset.t === ui.shopAddTab)); };
+}
+function openShopSheet(i) {
+  const body = `<form id="siForm" class="space-y-4"><div><label class="lbl">Item name</label><input id="siName" class="input" maxlength="60" value="${esc(i.name)}"></div>
+    <div><label class="lbl">Quantity / note</label><input id="siQty" class="input" maxlength="60" value="${esc(i.qty || '')}"></div>
+    <div><label class="lbl">Tab</label><div class="seg" id="siTab">${SHOP_TABS.map(t => `<button type="button" data-t="${t[0]}" style="font-size:11px" class="${i.tab === t[0] ? 'on' : ''}">${t[1]} ${t[2]}</button>`).join('')}</div></div>
+    <div class="flex gap-2"><button type="button" id="siDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button><button type="submit" class="btn-primary flex-1 !py-3.5">Save Changes</button></div></form>`;
+  openSheet('Edit Item', body, root => {
+    const q = x => root.querySelector(x); let tab = i.tab;
+    q('#siTab').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; tab = b.dataset.t; root.querySelectorAll('#siTab button').forEach(x => x.classList.toggle('on', x.dataset.t === tab)); };
+    q('#siForm').onsubmit = e => { e.preventDefault(); const name = q('#siName').value.trim(); if (!name) return toast('Enter the item name', 'error'); store.put('shop', { ...i, name, qty: q('#siQty').value.trim(), tab, updatedAt: Date.now() }); closeSheet(); };
+    q('#siDel').onclick = () => { store.del('shop', i.id); closeSheet(); };
+  });
+}
+function openCheckout() {
+  const items = shopScope().filter(i => i.checked).sort((a, b) => (a.checkedAt || 0) - (b.checkedAt || 0)); if (!items.length) return;
+  const diy = items.filter(i => i.tab === 'diy').length, cat = diy > items.length / 2 ? 'Household' : 'Groceries', names = items.map(i => i.name), lp = lastPay(), st = { bucket: lp.bucket, source: lp.source };
+  const note = `${catL(cat)}: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` +${names.length - 3} ${lang === 'bm' || names.length === 4 ? 'item' : 'items'}` : ''}`;
+  const body = `<form id="ckForm" class="space-y-4"><div class="text-sm text-slate-500">🛒 ${items.length} item${items.length === 1 ? '' : 's'} in cart</div>
+    <div><label class="lbl">Total receipt amount</label><input id="ckAmt" class="input text-2xl font-extrabold" inputmode="decimal" placeholder="0.00" required></div>
+    <div><label class="lbl">Category</label>${combo('ckCat', catL(cat))}</div>
+    <div><label class="lbl">Note</label><input id="ckNote" class="input" maxlength="120" value="${esc(note)}"></div>
+    ${payHtml('Paid with')}
+    <div><label class="lbl">Date</label><input id="ckDate" type="date" class="input" value="${todayStr()}"></div>
+    <label class="flex items-center gap-2 text-sm"><input id="ckClear" type="checkbox" checked class="w-5 h-5 accent-teal-600"> Clear checked items from the list</label>
+    <button type="submit" class="btn-primary w-full !py-3.5">Log Expense</button></form>`;
+  openSheet('Checkout', body, root => {
+    const q = x => root.querySelector(x); payBind(root, st); refreshCombo('ckCat', S().expenseTypes); setTimeout(() => q('#ckAmt').focus(), 300);
+    q('#ckForm').onsubmit = e => {
+      e.preventDefault(); const amt = parseAmt(q('#ckAmt').value), raw = q('#ckCat').value.trim();
+      if (!(amt > 0)) return toast('Enter the total amount', 'error'); if (!raw) return toast('Pick or type a category', 'error'); if (!st.source) return toast('Pick the account you paid with', 'error');
+      const c = canonType('expense', raw), sa = acct(st.source); ensureType('expense', c);
+      saveTx({ id: uid(), type: 'expense', amount: amt, category: c, note: q('#ckNote').value.trim(), date: q('#ckDate').value || todayStr(), bucket: sa ? sa.kind : st.bucket, source: st.source, loggedBy: me, createdAt: Date.now(), updatedAt: Date.now(), updatedBy: me });
+      if (q('#ckClear').checked) items.forEach(i => store.del('shop', i.id));
+      closeSheet(); toast(`Logged · ${money(amt)} added to Family Finance`, 'success');
+    };
+  });
+}
+
 function viewGarage() {
   const al = garageAlerts(), red = al.some(a => a.lvl === 'red');
   let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🚘 Vehicle Garage</h2><button data-act="addVehicle" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>Vehicle</button></div>`;
@@ -3138,6 +3453,19 @@ const ACT = {
   module(d) { ui.module = d.m; closeDrawer(); render(); window.scrollTo(0, 0); },
   drawerSettings() { closeDrawer(); openSettings(); },
   setLang(d) { setLang(d.l); },
+  quickKids() { const t = Date.now(), y = new Date().getFullYear(); [['Hanan', 11, 'Standard 5'], ['Hanis', 8, 'Standard 2']].forEach(([name, age, school], i) => store.put('kids', { id: uid(), name, age, ageYear: y, school, studentId: '', uniform: '', sports: '', shoe: '', notes: '', createdAt: t + i, updatedBy: me })); toast('Saved', 'success'); },
+  addKid() { openKidSheet(null); },
+  editKid(d) { const k = kidById(d.id); if (k) openKidSheet(k); },
+  copyId(d) { const k = kidById(d.id); if (k && k.studentId) copyText(k.studentId, 'Copied'); else toast('No ID saved yet — tap the pencil to add it', 'error'); },
+  addKidLog(d) { const k = kidById(d.id); if (k) openKidLogSheet(k, null); },
+  editKidLog(d) { const l = data.kidlogs.find(x => x.id === d.id), k = l && kidById(l.kidId); if (l && k) openKidLogSheet(k, l); },
+  kidPay(d) { const l = data.kidlogs.find(x => x.id === d.id); if (l) openKidPaySheet(l); },
+  kidAll(d) { ui.kAll[d.id] = !ui.kAll[d.id]; render(); },
+  shopToggle(d) { const i = data.shop.find(x => x.id === d.id); if (i) store.put('shop', { ...i, checked: !i.checked, checkedBy: me, checkedAt: Date.now() }); },
+  shopEdit(d) { const i = data.shop.find(x => x.id === d.id); if (i) openShopSheet(i); },
+  shopDone() { ui.shopDone = !ui.shopDone; render(); },
+  shopTabSet(d) { ui.shopTab = d.t; if (d.t !== 'all') ui.shopAddTab = d.t; render(); },
+  shopCheckout() { openCheckout(); },
   drawerLock() { closeDrawer(); lockApp(); },
   pickDate() { openCalSheet(); },
   calNav(d) { ui.calMonth = addMonths(ui.calMonth || curMonth(), +d.d); openCalSheet(); },
