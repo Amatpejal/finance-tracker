@@ -136,7 +136,7 @@ if (window.tailwind) tailwind.config = { darkMode: 'class', theme: { extend: { f
 
 const LKEY = 'fft_data_v1', FBKEY = 'fft_firebase_v1', THEMEKEY = 'fft_theme',
       LOCKOPENKEY = 'fft_lock_on_open', INSTALLKEY = 'fft_install_dismissed', SESSKEY = 'fft_session', LASTMETHODKEY = 'fft_last_method', EMAILKEY = 'fft_report_email', LASTINCKEY = 'fft_last_income';
-const COLLS = ['tx', 'bills', 'goals', 'contribs', 'accounts', 'vehicles', 'vlogs', 'kids', 'kidlogs', 'shop'];
+const COLLS = ['tx', 'bills', 'goals', 'contribs', 'accounts', 'vehicles', 'vlogs', 'kids', 'kidlogs', 'shop', 'houses', 'hitems', 'races', 'shoes', 'pkl'];
 const DEF = {
   names: { husband: 'Husband', wife: 'Wife' },
   currency: 'RM',
@@ -294,7 +294,7 @@ const BM = {
 "Road Tax Expiry": "Tamat Cukai Jalan",
 "Insurance Expiry": "Tamat Insurans",
 "Renew (+1 Year) & Log Expense": "Perbaharui (+1 Tahun) & Rekod Perbelanjaan",
-"Renew & Log Expense": "Perbaharui & Rekod",
+"Renew & Log Expense": "Perbaharui & Rekod Perbelanjaan",
 "Not set": "Belum ditetapkan",
 "Not set yet": "Belum ditetapkan",
 "Edit vehicle to set": "Sunting kenderaan untuk tetapkan",
@@ -332,7 +332,7 @@ const BM = {
 "Date": "Tarikh",
 "Odometer at service (km)": "Odometer semasa servis (km)",
 "Next due (km)": "Servis seterusnya (km)",
-"Next due date": "Tarikh servis seterusnya",
+"Next due date": "Tarikh akan datang",
 "Workshop / shop note": "Nota bengkel / kedai",
 "Optional": "Pilihan",
 "Save Log": "Simpan Rekod",
@@ -664,6 +664,137 @@ const BM = {
 "Contributions": "Sumbangan",
 "Press and hold": "Tekan dan tahan",
 "Welcome back": "Selamat kembali",
+"Upcoming Bills": "Bil Akan Datang",
+"Home & Property Hub": "Hab Rumah & Hartanah",
+"Sports & Race Hub": "Hab Sukan & Larian",
+"House": "Rumah",
+"Keep utility accounts, Cukai Tanah / Cukai Pintu, insurance, servicing and defects for each house. Every payment is also logged as an expense in Family Finance.": "Simpan akaun utiliti, Cukai Tanah / Cukai Pintu, insurans, servis dan kecacatan bagi setiap rumah. Setiap bayaran turut direkod sebagai perbelanjaan dalam Kewangan Keluarga.",
+"Quick add: Serenia Anisa + 2nd House": "Tambah pantas: Serenia Anisa + Rumah Kedua",
+"Add a house manually": "Tambah rumah secara manual",
+"2nd House": "Rumah Kedua",
+"Primary Residence": "Kediaman Utama",
+"Secondary / Rental Property": "Hartanah Kedua / Sewaan",
+"Own Stay": "Diduduki Sendiri",
+"Rented Out": "Disewakan",
+"Vacant": "Kosong",
+"Next due": "Tarikh akan datang",
+"Utility & Account Vault": "Peti Akaun & Utiliti",
+"TNB Account No. (Electricity)": "No. Akaun TNB (Elektrik)",
+"Water Account No.": "No. Akaun Air",
+"Indah Water (IWK) Account No.": "No. Akaun Indah Water (IWK)",
+"Internet / Unifi Account ID": "ID Akaun Internet / Unifi",
+"Wi-Fi Password": "Kata Laluan Wi-Fi",
+"JMB / Management Office & Security Contact": "JMB / Pejabat Pengurusan & Hubungan Keselamatan",
+"Pay Bill → Log Expense": "Bayar Bil → Rekod Perbelanjaan",
+"Property Tax & Renewals": "Cukai Hartanah & Pembaharuan",
+"Nothing tracked yet.": "Belum ada yang dijejak.",
+"Maintenance, Warranties & Defects": "Penyelenggaraan, Waranti & Kecacatan",
+"Edit House": "Sunting Rumah",
+"New House": "Rumah Baharu",
+"House name": "Nama rumah",
+"e.g. Serenia Anisa": "cth. Serenia Anisa",
+"Property type": "Jenis hartanah",
+"Occupancy": "Penghunian",
+"Add House": "Tambah Rumah",
+"Name the house": "Namakan rumah",
+"House deleted": "Rumah dipadam",
+"Copy": "Salin",
+"Copied": "Disalin",
+"Logged as an expense in Family Finance.": "Direkod sebagai perbelanjaan dalam Kewangan Keluarga.",
+"Logged as an expense in Family Finance. Leave the cost empty to skip.": "Direkod sebagai perbelanjaan dalam Kewangan Keluarga. Biarkan kos kosong untuk langkau.",
+"New Renewal": "Pembaharuan Baharu",
+"Edit Renewal": "Sunting Pembaharuan",
+"Item": "Item",
+"Usual amount": "Jumlah biasa",
+"Repeats": "Berulang",
+"Quarterly": "Suku tahunan",
+"Half-yearly": "Setengah tahunan",
+"Set the next due date": "Tetapkan tarikh akan datang",
+"Routine Maintenance": "Penyelenggaraan Rutin",
+"Appliance Warranty": "Waranti Peralatan",
+"Defect / Renovation Ticket": "Tiket Kecacatan / Pengubahsuaian",
+"Item / Appliance / Area": "Item / Peralatan / Kawasan",
+"e.g. Living Hall Air-Cond Service": "cth. Servis Penghawa Dingin Ruang Tamu",
+"Purchase date": "Tarikh pembelian",
+"Warranty expiry": "Tamat waranti",
+"Open / Pending": "Terbuka / Belum Selesai",
+"Resolved": "Selesai Diselesaikan",
+"Contractor / Vendor": "Kontraktor / Vendor",
+"Contact no.": "No. perhubungan",
+"Enter the item or area": "Masukkan item atau kawasan",
+"Serviced & Log": "Diservis & Rekod",
+"Resolve & Log": "Selesaikan & Rekod",
+"Mark Resolved": "Tanda Selesai",
+"Save & Advance Due Date": "Simpan & Majukan Tarikh",
+"Cost (optional)": "Kos (pilihan)",
+"Warranty ended": "Waranti tamat",
+"Upcoming Races": "Larian Akan Datang",
+"Race": "Larian",
+"Running Shoes": "Kasut Lari",
+"Shoe": "Kasut",
+"Retired shoes": "Kasut bersara",
+"Retired": "Bersara",
+"Replace": "Ganti",
+"Rotate soon": "Putar tidak lama lagi",
+"No races yet — add a half-marathon, trail run or 10K you are targeting.": "Belum ada larian — tambah separuh maraton, larian denai atau 10K yang anda sasarkan.",
+"Track mileage and know when to rotate or replace your shoes.": "Jejak jarak larian dan ketahui bila perlu putar atau ganti kasut anda.",
+"Quick add: Salomon Speedcross 3 + Road shoes": "Tambah pantas: Salomon Speedcross 3 + Kasut jalan raya",
+"Trail": "Denai",
+"Road": "Jalan raya",
+"+ Log Run km": "+ Rekod Larian km",
+"+ Add gear": "+ Tambah peralatan",
+"Race Day Gear Checklist": "Senarai Semak Peralatan Hari Larian",
+"New Race": "Larian Baharu",
+"Edit Race": "Sunting Larian",
+"Add Race": "Tambah Larian",
+"Event name": "Nama acara",
+"e.g. Penang Half Marathon": "cth. Separuh Maraton Pulau Pinang",
+"Location": "Lokasi",
+"Distance": "Jarak",
+"Custom": "Lain-lain",
+"Target time / pace": "Masa / rentak sasaran",
+"Registration status": "Status pendaftaran",
+"Registered": "Berdaftar",
+"Target / Wishlist": "Sasaran / Hajat",
+"Completed": "Selesai",
+"Entry fee": "Yuran penyertaan",
+"Log entry fee as an expense (Sports & Hobbies)": "Rekod yuran penyertaan sebagai perbelanjaan (Sukan & Hobi)",
+"Name the event": "Namakan acara",
+"Set the date": "Tetapkan tarikh",
+"Race day!": "Hari larian!",
+"Gear item (e.g. Headlamp)": "Item peralatan (cth. Lampu kepala)",
+"Headlamp": "Lampu Kepala",
+"Hydration Vest": "Vest Hidrasi",
+"Gels": "Gel Tenaga",
+"GPS Watch": "Jam GPS",
+"Shoe model": "Model kasut",
+"New Shoe": "Kasut Baharu",
+"Edit Shoe": "Sunting Kasut",
+"Add Shoe": "Tambah Kasut",
+"Purchase cost": "Kos pembelian",
+"Current mileage (km)": "Jarak semasa (km)",
+"Max lifespan target": "Sasaran hayat maksimum",
+"Log purchase cost as an expense (Sports & Hobbies)": "Rekod kos pembelian sebagai perbelanjaan (Sukan & Hobi)",
+"Name the shoe": "Namakan kasut",
+"Set the lifespan target": "Tetapkan sasaran hayat",
+"Distance run (km)": "Jarak larian (km)",
+"Sessions & Gear": "Sesi & Peralatan",
+"Session": "Sesi",
+"Net personal cost": "Kos peribadi bersih",
+"Log court bookings, tournaments and gear. Collect from players and only your net cost hits Sports & Hobbies.": "Rekod tempahan gelanggang, kejohanan dan peralatan. Kutip daripada pemain dan hanya kos bersih anda dikira dalam Sukan & Hobi.",
+"New Session": "Sesi Baharu",
+"Edit Session": "Sunting Sesi",
+"Venue / Event / Item": "Tempat / Acara / Item",
+"e.g. Splendid Pickle KL court, balls, paddle grip": "cth. Gelanggang Splendid Pickle KL, bola, grip dayung",
+"Gross amount paid": "Jumlah kasar dibayar",
+"Player reimbursement collected": "Bayaran balik pemain yang dikutip",
+"Net Personal Cost": "Kos Peribadi Bersih",
+"Only your net cost is logged to Family Finance under Sports & Hobbies.": "Hanya kos bersih anda direkod dalam Kewangan Keluarga di bawah Sukan & Hobi.",
+"Save & Log Expense": "Simpan & Rekod Perbelanjaan",
+"Enter the venue or event": "Masukkan tempat atau acara",
+"Collected": "Dikutip",
+"Pay": "Bayar",
+"Running": "Larian",
 "Add a recurring bill": "Tambah bil berulang",
 "Set a budget": "Tetapkan belanjawan",
 "No entries": "Tiada catatan",
@@ -805,6 +936,10 @@ const RX_SRC = [
 "Import {1} transaksi, {2} bil, {3} matlamat dan {4} sumbangan? Catatan dengan ID yang sama akan ditimpa."
 ],
 [
+"Delete {1} and everything tracked for it? Expenses already logged in Family Finance are kept.",
+"Padam {1} dan semua yang dijejak untuknya? Perbelanjaan yang telah direkod dalam Kewangan Keluarga dikekalkan."
+],
+[
 "Delete {1} and its service history? Expenses already logged in Family Finance are kept.",
 "Padam {1} dan sejarah servisnya? Perbelanjaan yang telah direkod dalam Kewangan Keluarga dikekalkan."
 ],
@@ -835,6 +970,10 @@ const RX_SRC = [
 [
 "{1}: spending is higher than income logged (income − expenses = {2})",
 "{1}: perbelanjaan lebih tinggi daripada pendapatan yang direkod (pendapatan − perbelanjaan = {2})"
+],
+[
+"Delete {1}? Expenses already logged in Family Finance are kept.",
+"Padam {1}? Perbelanjaan yang telah direkod dalam Kewangan Keluarga dikekalkan."
 ],
 [
 "Paste the firebaseConfig object here and tap Save & Connect.",
@@ -889,6 +1028,10 @@ const RX_SRC = [
 "Bayar ({1} item) → Rekod Perbelanjaan"
 ],
 [
+"RE:(.+?): (.+?) — (.+)",
+"{1}: {2} — {t3}"
+],
+[
 "{1} transactions in this period.",
 "{1} transaksi dalam tempoh ini."
 ],
@@ -899,6 +1042,10 @@ const RX_SRC = [
 [
 "\"{1}\" ({2}) saved for both of you",
 "\"{1}\" ({2}) disimpan untuk kedua-dua anda"
+],
+[
+"Race Day Gear Checklist ({1})",
+"Senarai Semak Peralatan Hari Larian ({1})"
 ],
 [
 "{1} is over budget — {2}% used",
@@ -913,6 +1060,10 @@ const RX_SRC = [
 "Buang belanjawan untuk {1}?"
 ],
 [
+"{1}: {2}% of lifespan used",
+"{1}: {2}% hayat digunakan"
+],
+[
 "In Cart / Checked ({1})",
 "Dalam Troli / Ditanda ({1})"
 ],
@@ -921,8 +1072,16 @@ const RX_SRC = [
 "{1} dibeli secara Bayar Kemudian"
 ],
 [
+"Undo last run ({1} km)",
+"Buat asal larian terakhir ({1} km)"
+],
+[
 "Maintenance spend {1}",
 "Perbelanjaan penyelenggaraan {1}"
+],
+[
+"{1}: time to replace",
+"{1}: masa untuk ganti"
 ],
 [
 "{1} transactions on {2}",
@@ -949,6 +1108,14 @@ const RX_SRC = [
 "Konfigurasi tidak sah: {1}"
 ],
 [
+"{1}: race in {2} days",
+"{1}: larian dalam {2} hari"
+],
+[
+"{1}: race tomorrow",
+"{1}: larian esok"
+],
+[
 "Bill paid from {1}",
 "Bil dibayar dari {t1}"
 ],
@@ -963,6 +1130,10 @@ const RX_SRC = [
 [
 "{1} transactions",
 "{1} transaksi"
+],
+[
+"{1}: race today",
+"{1}: larian hari ini"
 ],
 [
 "{1} transaction",
@@ -997,6 +1168,10 @@ const RX_SRC = [
 "Ralat segerak: {1}"
 ],
 [
+"+{1} km logged",
+"+{1} km direkod"
+],
+[
 "{1} this month",
 "{1} bulan ini"
 ],
@@ -1011,6 +1186,10 @@ const RX_SRC = [
 [
 "Now {1} → due {2}",
 "Kini {1} → tiba tempoh {2}"
+],
+[
+"Collected {1}",
+"Dikutip {1}"
 ],
 [
 "{1} this week",
@@ -1045,6 +1224,14 @@ const RX_SRC = [
 "Terhutang pada {t1}: {2}"
 ],
 [
+"{1} days ago",
+"{1} hari lalu"
+],
+[
+"Warranty {1}",
+"Waranti {t1}"
+],
+[
 "Added by {1}",
 "Ditambah oleh {1}"
 ],
@@ -1075,6 +1262,10 @@ const RX_SRC = [
 [
 "Settling {1}",
 "Menyelesaikan {t1}"
+],
+[
+"In {1} days",
+"Dalam {1} hari"
 ],
 [
 "{1} entries",
@@ -1187,10 +1378,6 @@ const RX_SRC = [
 [
 "by {1}",
 "sebelum {1}"
-],
-[
-"RE:(.+?): (.+?) — (.+)",
-"{1}: {2} — {t3}"
 ]
 ];
 const CATBM = { 'Groceries': 'Barangan Runcit', 'Dining': 'Makan & Minum', 'Petrol': 'Petrol & Tol', 'Utilities': 'Utiliti', 'Kids': 'Anak & Sekolah', 'Household': 'Keperluan Rumah', 'Bills': 'Bil & Pinjaman', 'Sports & Hobbies': 'Sukan & Hobi', 'Vehicle Maintenance': 'Penyelenggaraan Kenderaan', 'Salary': 'Gaji', 'Bonus': 'Bonus', 'Side Hustle': 'Pendapatan Sampingan', 'Dividends': 'Dividen', 'Refund': 'Bayaran Balik', 'Transfer': 'Pindahan', 'Pay Later Settlement': 'Penyelesaian Bayar Kemudian', 'Savings Transfer': 'Pindahan Simpanan', 'Savings Withdrawal': 'Pengeluaran Simpanan' };
@@ -1222,7 +1409,7 @@ function trCore(s) {
       r = tpl.replace(/\{(t?)(\d)\}/g, (x, t, n) => { const v = m[+n] || ''; return t ? trCore(v) : v; }); done = true; break;
     }
     if (!done) {
-      const lead = (s.match(/^[^\p{L}\p{N}]*/u) || [''])[0], trail = (s.slice(lead.length).match(/[\s×›→…:)]*$/) || [''])[0], core = s.slice(lead.length, s.length - trail.length);
+      const lead = (s.match(/^[^\p{L}\p{N}]*/u) || [''])[0], trail = (s.slice(lead.length).match(/[\s×›→…:·]*$/) || [''])[0], core = s.slice(lead.length, s.length - trail.length);
       if ((lead || trail) && core && core !== s && /[A-Za-z]/.test(core)) {
         const c2 = trCore(core); if (c2 !== core) r = lead + c2 + trail;
       }
@@ -1334,11 +1521,11 @@ function sessStore() { return localStorage.getItem(LOCKOPENKEY) === '1' ? sessio
 
 /* ---------------- App state ---------------- */
 let store = null, ready = false, booted = false, me = null, masked = true, syncStatus = 'local', slowConn = false, deferredPrompt = null;
-let data = { tx: [], bills: [], goals: [], contribs: [], accounts: [], vehicles: [], vlogs: [], kids: [], kidlogs: [], shop: [], settings: clone(DEF) };
+let data = { tx: [], bills: [], goals: [], contribs: [], accounts: [], vehicles: [], vlogs: [], kids: [], kidlogs: [], shop: [], houses: [], hitems: [], races: [], shoes: [], pkl: [], settings: clone(DEF) };
 let seedTried = false;
 const ui = {
   view: 'dash', month: curMonth(), tf: 'month', chartSel: 5, alertsOpen: true,
-  txFilter: 'all', txSearch: '', txLimit: 150, bbTab: 'budgets', acctOwner: 'all', module: 'finance', txDate: '', txMonth: '', txCat: '', calMonth: '', vAll: {}, kAll: {}, shopTab: 'all', shopAddTab: 'groc', shopDone: true,
+  txFilter: 'all', txSearch: '', txLimit: 150, bbTab: 'budgets', acctOwner: 'all', module: 'finance', txDate: '', txMonth: '', txCat: '', calMonth: '', vAll: {}, kAll: {}, shopTab: 'all', shopAddTab: 'groc', shopDone: true, sportTab: 'run', gearOpen: {},
   lock: { step: 'pick', profile: null, buf: '', stage: 'enter', first: '', err: '', fails: 0, until: 0 }
 };
 const S = () => data.settings;
@@ -1476,6 +1663,11 @@ function onData(d) {
     kids: (d.kids || []).filter(k => k && k.id),
     kidlogs: (d.kidlogs || []).filter(l => l && l.id),
     shop: (d.shop || []).filter(i => i && i.id),
+    houses: (d.houses || []).filter(i => i && i.id),
+    hitems: (d.hitems || []).filter(i => i && i.id),
+    races: (d.races || []).filter(i => i && i.id),
+    shoes: (d.shoes || []).filter(i => i && i.id),
+    pkl: (d.pkl || []).filter(i => i && i.id),
     settings: normSettings(d.settings)
   };
   indexAccounts();
@@ -1717,7 +1909,7 @@ function modeBadge(light) {
 }
 
 function renderHeader() {
-  const n = nm(me), dot = garageAlerts().length > 0;
+  const n = nm(me), dot = garageAlerts().length + homeAlerts().length + sportAlerts().length > 0;
   $('#header').innerHTML = `
   <div class="max-w-lg mx-auto px-3 py-3 flex items-center gap-1.5">
     <button data-act="drawer" class="hbtn relative" aria-label="Menu"><i data-lucide="menu"></i>${dot ? '<span class="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-slate-50 dark:ring-slate-950"></span>' : ''}</button>
@@ -1735,7 +1927,7 @@ function openDrawer() {
     <aside class="drawer-panel relative w-72 max-w-[82vw] h-full bg-white dark:bg-slate-900 shadow-2xl p-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] flex flex-col">
       <div class="flex items-center gap-3 mb-5"><div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-700 grid place-items-center text-white"><i data-lucide="wallet" class="w-6 h-6"></i></div>
         <div class="min-w-0"><div class="font-extrabold leading-tight">Family Hub</div><div class="text-xs text-slate-500 truncate">${esc(nm(me))} · ${syncStatus === 'synced' ? 'Cloud Synced' : syncStatus === 'local' ? 'Local Mode' : 'Syncing'}</div></div></div>
-      <nav class="space-y-1">${item('module', 'data-m="finance"', 'layout-dashboard', 'Family Finance', ui.module === 'finance')}${item('module', 'data-m="garage"', 'car-front', 'Vehicle Garage', ui.module === 'garage', al.length || '')}${item('module', 'data-m="kids"', 'baby', 'Kids &amp; Family', ui.module === 'kids', kidAlertCount() || '')}${item('module', 'data-m="shop"', 'shopping-cart', 'Shared Shopping List', ui.module === 'shop', shopOpenCount() || '')}${item('drawerSettings', '', 'settings', 'Settings &amp; Sync', false)}</nav>
+      <nav class="space-y-1">${item('module', 'data-m="finance"', 'layout-dashboard', 'Family Finance', ui.module === 'finance')}${item('module', 'data-m="garage"', 'car-front', 'Vehicle Garage', ui.module === 'garage', al.length || '')}${item('module', 'data-m="kids"', 'baby', 'Kids &amp; Family', ui.module === 'kids', kidAlertCount() || '')}${item('module', 'data-m="home"', 'house', 'Home &amp; Property Hub', ui.module === 'home', homeAlerts().length || '')}${item('module', 'data-m="sports"', 'trophy', 'Sports &amp; Race Hub', ui.module === 'sports', sportAlerts().length || '')}${item('module', 'data-m="shop"', 'shopping-cart', 'Shared Shopping List', ui.module === 'shop', shopOpenCount() || '')}${item('drawerSettings', '', 'settings', 'Settings &amp; Sync', false)}</nav>
       <div class="mt-auto"><div class="flex items-center justify-between px-3 py-3"><span class="flex items-center gap-3 text-slate-500 font-medium"><i data-lucide="languages" class="w-5 h-5"></i>Language</span>${langPill(false)}</div><button data-act="drawerLock" class="w-full flex items-center gap-3 px-3 py-3 rounded-2xl text-left text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="lock" class="w-5 h-5"></i>Lock / Switch user</button></div></aside></div>`;
   icons();
 }
@@ -1752,6 +1944,8 @@ function renderView() {
   const v = $('#view');
   if (ui.module === 'garage') { v.innerHTML = viewGarage(); return; }
   if (ui.module === 'kids') { v.innerHTML = viewKids(); return; }
+  if (ui.module === 'home') { v.innerHTML = viewHome(); return; }
+  if (ui.module === 'sports') { v.innerHTML = viewSports(); return; }
   if (ui.module === 'shop') {
     const a = document.activeElement, ids = ['shName', 'shQty'], keep = ids.map(i => { const e = document.getElementById(i); return e ? [i, e.value] : null; }).filter(Boolean), fid = a && ids.includes(a.id) ? a.id : null, pos = fid ? a.selectionStart : 0;
     v.innerHTML = viewShop(); keep.forEach(([i, val]) => { document.getElementById(i).value = val; }); bindShop();
@@ -2364,7 +2558,7 @@ function openQuick(mode, id) {
 }
 
 /* ---- Account ledger & editing ---- */
-function txNote(t) { if (t.kidLogId) { const l = data.kidlogs.find(x => x.id === t.kidLogId), k = l && kidById(l.kidId); if (l && k) return `${k.name} - ${kidTypeL(l.type)}${l.title ? ' (' + l.title + ')' : ''}`; } if (t.vehicleLogId) { const l = data.vlogs.find(x => x.id === t.vehicleLogId), v = l && data.vehicles.find(x => x.id === l.vehicleId); if (l && v) return `${v.name} - ${partL(l.item)}`; } return t.note; }
+function txNote(t) { if (t.nt) { const n = linkNote(t); if (n) return n; } if (t.kidLogId) { const l = data.kidlogs.find(x => x.id === t.kidLogId), k = l && kidById(l.kidId); if (l && k) return `${k.name} - ${kidTypeL(l.type)}${l.title ? ' (' + l.title + ')' : ''}`; } if (t.vehicleLogId) { const l = data.vlogs.find(x => x.id === t.vehicleLogId), v = l && data.vehicles.find(x => x.id === l.vehicleId); if (l && v) return `${v.name} - ${partL(l.item)}`; } return t.note; }
 function ledgerTitle(t, a) {
   const is = ref => (acct(ref) || {}).id === a.id;
   if (t.type === 'transfer') return is(t.from) ? `Transfer to ${acctFull(t.to)}` : `Top-up from ${acctFull(t.from)}`;
@@ -3026,7 +3220,7 @@ function openKidSheet(k) {
   const body = `<form id="kForm" class="space-y-4">
     ${f('kName', 'Child name', k.name, 'e.g. Hanan', 'autocapitalize="words" required')}
     <div class="grid grid-cols-2 gap-3">${f('kAge', 'Age', kidAge(k) == null ? '' : kidAge(k), 'e.g. 11', 'inputmode="numeric"')}${f('kSchool', 'School / Class', k.school, 'Standard 5')}</div>
-    ${f('kSid', 'MyKid / Student ID', k.studentId, 'Hidden when amounts are hidden')}
+    ${f('kSid', 'MyKid / Student ID', k.studentId, 'Hidden when amounts are hidden', masked ? 'type="password" autocomplete="off"' : '')}
     <div class="grid grid-cols-3 gap-2">${f('kUni', 'Uniform size', k.uniform, 'e.g. 12')}${f('kSpt', 'Sportswear size', k.sports, 'e.g. M')}${f('kShoe', 'Shoe size', k.shoe, 'e.g. 36')}</div>
     <div><label class="lbl">Allergies / Medical / Emergency notes</label><textarea id="kNotes" class="input" rows="3" maxlength="400" placeholder="Allergies, medication, emergency contact…">${esc(k.notes || '')}</textarea></div>
     <div class="flex gap-2">${edit ? '<button type="button" id="kDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Changes' : 'Add Child'}</button></div></form>`;
@@ -3161,6 +3355,267 @@ function openCheckout() {
       if (q('#ckClear').checked) items.forEach(i => store.del('shop', i.id));
       closeSheet(); toast(`Logged · ${money(amt)} added to Family Finance`, 'success');
     };
+  });
+}
+
+/* ---------------- Generic expense sheet (used by Home + Sports modules) ---------------- */
+function openExpenseSheet(o) {
+  const lp = lastPay(), ex = o.exTx || null, st = { bucket: ex ? ex.bucket : lp.bucket, source: ex ? ex.source : lp.source };
+  const body = `<form id="exForm" class="space-y-4">${o.info ? `<div class="text-sm text-slate-500">${o.info}</div>` : ''}
+    <div><label class="lbl">${o.optional ? 'Cost (optional)' : 'Amount'}</label><input id="exAmt" class="input text-2xl font-extrabold" inputmode="decimal" placeholder="0.00" value="${o.amount ? o.amount : ''}"></div>
+    <div><label class="lbl">Category</label>${combo('exCat', catL(o.category))}</div>
+    ${payHtml('Paid with')}
+    <div><label class="lbl">Date</label><input id="exDate" type="date" class="input" value="${ex ? ex.date : todayStr()}"></div>
+    <p class="hint">Logged as an expense in Family Finance${o.optional ? '. Leave the cost empty to skip' : ''}.</p>
+    <button type="submit" class="btn-primary w-full !py-3.5">${o.cta || 'Log Expense'}</button></form>`;
+  openSheet(o.title, body, root => {
+    const q = x => root.querySelector(x); payBind(root, st); refreshCombo('exCat', S().expenseTypes); setTimeout(() => q('#exAmt').focus(), 300);
+    q('#exForm').onsubmit = e => {
+      e.preventDefault(); const amt = parseAmt(q('#exAmt').value), raw = q('#exCat').value.trim();
+      if (!(amt > 0)) { if (o.optional) { closeSheet(); return o.onDone(null); } return toast('Enter an amount', 'error'); }
+      if (!raw) return toast('Pick or type a category', 'error'); if (!st.source) return toast('Pick the account you paid with', 'error');
+      const c = canonType('expense', raw), sa = acct(st.source); ensureType('expense', c);
+      const tx = { ...(ex || {}), id: ex ? ex.id : uid(), type: 'expense', amount: amt, category: c, note: o.note, nt: o.nt, date: q('#exDate').value || todayStr(), bucket: sa ? sa.kind : st.bucket, source: st.source, loggedBy: ex ? ex.loggedBy : me, createdAt: ex ? ex.createdAt || Date.now() : Date.now(), updatedAt: Date.now(), updatedBy: me };
+      ['method', 'card', 'from', 'to'].forEach(k => delete tx[k]); saveTx(tx);
+      closeSheet(); o.onDone(tx);
+    };
+  });
+}
+const doneToast = tx => toast(tx ? `Logged · ${money(tx.amount)} added to Family Finance` : 'Saved', 'success');
+const SEGH = (id, arr, cur) => `<div class="seg" id="${id}">${arr.map(([k, l]) => `<button type="button" data-k="${k}" style="font-size:12px" class="${k === cur ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+function segBind(root, id, get, set) { root.querySelector('#' + id).onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; set(b.dataset.k); root.querySelectorAll('#' + id + ' button').forEach(x => x.classList.toggle('on', x.dataset.k === get())); }; }
+const dueTxt = d => { if (!d) return null; const n = daysTo(d); return { n, lvl: n < 0 || n < 15 ? 'red' : n <= 60 ? 'amber' : 'green', text: n < 0 ? `${-n}d overdue` : n === 0 ? 'Due today' : `${n}d left` }; };
+
+/* ---------------- Home & Property Hub ---------------- */
+const HV = [['tnb', '⚡', 'TNB Account No. (Electricity)', 'TNB'], ['water', '💧', 'Water Account No.', 'Water'], ['iwk', '🚽', 'Indah Water (IWK) Account No.', 'Indah Water (IWK)'], ['unifi', '📶', 'Internet / Unifi Account ID', 'Unifi / Internet'], ['wifi', '🔑', 'Wi-Fi Password', null], ['mgmt', '🏢', 'JMB / Management Office & Security Contact', null]];
+const provL = p => lang === 'bm' && p === 'Water' ? 'Air' : p;
+const REN_T = { 'Cukai Tanah': ['Cukai Tanah / Quit Rent', 'Cukai Tanah', 12], 'Cukai Pintu': ['Cukai Pintu / Assessment', 'Cukai Pintu / Cukai Taksiran', 6], 'House Insurance': ['Fire / Houseowner Insurance / Takaful', 'Insurans Kebakaran / Pemilik Rumah / Takaful', 12], 'Sinking Fund': ['Maintenance / Sinking Fund', 'Penyelenggaraan / Dana Pelabur (Sinking Fund)', 12] };
+const renL = k => REN_T[k] ? REN_T[k][lang === 'bm' ? 1 : 0] : k;
+const MCAT = [['routine', 'Routine Maintenance'], ['warranty', 'Appliance Warranty'], ['defect', 'Defect / Renovation Ticket']], MICO = { routine: '🛠️', warranty: '🛡️', defect: '🧱' };
+const OCC = [['own', 'Own Stay'], ['rented', 'Rented Out'], ['vacant', 'Vacant']], HTYPE = [['primary', 'Primary Residence'], ['secondary', 'Secondary / Rental Property']];
+const INTV = [['1', 'Monthly'], ['3', 'Quarterly'], ['6', 'Half-yearly'], ['12', 'Yearly']];
+const houseById = id => data.houses.find(h => h.id === id), hitemsOf = id => data.hitems.filter(i => i.houseId === id);
+const houseYtd = id => r2(data.tx.filter(t => t.type === 'expense' && t.nt && t.nt.h === id && String(t.date).startsWith(String(new Date().getFullYear()))).reduce((s, t) => s + t.amount, 0));
+function houseDues(h) {
+  const out = [];
+  hitemsOf(h.id).forEach(i => {
+    if (i.kind === 'ren' && i.due) out.push({ i, label: renL(i.type), d: dueTxt(i.due) });
+    else if (i.kind === 'maint' && i.cat === 'routine' && i.due) out.push({ i, label: i.name, d: dueTxt(i.due), nt: 1 });
+    else if (i.kind === 'maint' && i.cat === 'warranty' && i.expiry) { const e = expiryState(i.expiry); out.push({ i, label: i.name, d: e, nt: 1 }); }
+  });
+  return out.sort((a, b) => a.d.n - b.d.n);
+}
+function homeAlerts() { const out = []; data.houses.forEach(h => houseDues(h).filter(x => x.d.n <= 30).forEach(x => out.push({ lvl: x.d.n < 15 ? 'red' : 'amber', text: `${h.name}: ${x.i.kind === 'ren' ? renL(x.i.type) : x.i.name} — ${x.d.text}` }))); return out; }
+function linkNote(t) {
+  const n = t.nt; if (!n) return null; const h = n.h && houseById(n.h);
+  if (n.k === 'util') return h ? `${provL(n.p)} – ${h.name}` : null;
+  if (n.k === 'ren') { const i = data.hitems.find(x => x.id === n.i); return h && i ? `${h.name} - ${renL(i.type)}` : null; }
+  if (n.k === 'maint') { const i = data.hitems.find(x => x.id === n.i); return h && i ? `${h.name} - ${i.name}` : null; }
+  if (n.k === 'race') { const r = data.races.find(x => x.id === n.i); return r ? `${lang === 'bm' ? 'Penyertaan Larian' : 'Race Entry'}: ${r.name}` : null; }
+  if (n.k === 'shoe') { const r = data.shoes.find(x => x.id === n.i); return r ? `${lang === 'bm' ? 'Kasut Lari' : 'Running Shoes'}: ${r.model}` : null; }
+  if (n.k === 'pkl') { const r = data.pkl.find(x => x.id === n.i); return r ? `Pickleball: ${r.venue}` : null; }
+  return null;
+}
+function viewHome() {
+  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🏠 Home &amp; Property Hub</h2><button data-act="addHouse" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>House</button></div>`;
+  const al = homeAlerts(); if (al.length) h += `<div class="rounded-3xl border p-4 border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30"><div class="flex items-center gap-2 font-semibold text-sm"><i data-lucide="triangle-alert" class="w-5 h-5 text-amber-600"></i>${al.length} due soon</div><ul class="mt-2 space-y-1.5">${al.map(a => `<li class="text-sm">${esc(a.text)}</li>`).join('')}</ul></div>`;
+  if (!data.houses.length) return h + `<div class="card text-center py-8"><div class="text-4xl">🏠 🏡</div><p class="text-sm text-slate-500 mt-3">Keep utility accounts, Cukai Tanah / Cukai Pintu, insurance, servicing and defects for each house. Every payment is also logged as an expense in Family Finance.</p>
+    <button data-act="quickHouses" class="btn-primary w-full mt-4">Quick add: Serenia Anisa + 2nd House</button><button data-act="addHouse" class="btn-ghost w-full mt-2">Add a house manually</button></div>`;
+  return h + data.houses.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).map(houseCard).join('');
+}
+function houseCard(h) {
+  const items = hitemsOf(h.id), ren = items.filter(i => i.kind === 'ren').sort((a, b) => (a.due || '9').localeCompare(b.due || '9')), mt = items.filter(i => i.kind === 'maint'), dues = houseDues(h), nx = dues[0], occ = (OCC.find(o => o[0] === h.occ) || OCC[0])[1], ty = (HTYPE.find(o => o[0] === h.htype) || HTYPE[0])[1];
+  const vault = HV.map(([k, ic, lab, prov]) => { const v = h.acc && h.acc[k]; return `<div class="flex items-center gap-2 py-2 border-t border-slate-100 dark:border-slate-800 first:border-0">
+      <span class="w-6 text-center">${ic}</span><div class="flex-1 min-w-0"><div class="text-[11px] text-slate-500">${lab}</div><div class="font-semibold text-sm break-all" data-nt>${v ? mkMask(v) : '—'}</div></div>
+      ${v ? `<button data-act="homeCopy" data-id="${h.id}" data-k="${k}" class="ibtn" aria-label="Copy"><i data-lucide="copy" class="w-4 h-4"></i></button>` : ''}
+      ${prov ? `<button data-act="homePay" data-id="${h.id}" data-k="${k}" class="shrink-0 rounded-xl bg-teal-600 text-white text-[11px] font-semibold px-2 py-1.5 leading-tight active:scale-95 transition">Pay Bill → Log Expense</button>` : ''}</div>`; }).join('');
+  const chip = (d, t) => `<span class="text-[11px] font-bold rounded-full px-2 py-1 whitespace-nowrap ${LVL[d.lvl] || LVL.none}">${esc(t || d.text)}</span>`;
+  return `<div class="card space-y-3">
+    <div class="flex items-center gap-3"><div class="w-11 h-11 rounded-2xl bg-teal-100 dark:bg-teal-500/15 grid place-items-center text-xl">${h.htype === 'secondary' ? '🏡' : '🏠'}</div>
+      <div class="flex-1 min-w-0"><div class="font-bold truncate" data-nt>${esc(h.name)}</div><div class="text-xs text-slate-500">${ty} · <span class="font-semibold">${occ}</span></div></div>
+      <button data-act="editHouse" data-id="${h.id}" class="ibtn" aria-label="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button></div>
+    <div class="grid grid-cols-2 gap-2"><div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-2.5"><div class="text-[11px] text-slate-500">Spending ${new Date().getFullYear()}</div><div class="font-bold">${money(houseYtd(h.id))}</div></div>
+      <div class="rounded-2xl p-2.5 ${nx ? LVL[nx.d.lvl] : 'bg-slate-50 dark:bg-slate-800/60'}"><div class="text-[11px]">Next due</div>${nx ? `<div class="font-bold text-sm truncate" ${nx.i.kind === 'maint' ? 'data-nt' : ''}>${esc(nx.label)}</div><div class="text-[11px] font-semibold">${esc(nx.d.text)}</div>` : '<div class="font-bold text-sm">—</div>'}</div></div>
+    <div><h3 class="sec">Utility &amp; Account Vault</h3>${vault}</div>
+    <div><div class="flex items-center justify-between mb-1"><h3 class="sec !mb-0">Property Tax &amp; Renewals</h3><button data-act="addRen" data-id="${h.id}" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>Add</button></div>
+      ${ren.length ? ren.map(i => { const d = dueTxt(i.due); return `<div class="py-2 border-t border-slate-100 dark:border-slate-800 first:border-0"><div class="flex items-center gap-2"><button data-act="editRen" data-id="${i.id}" class="flex-1 min-w-0 text-left"><div class="font-medium text-sm">${esc(renL(i.type))}</div><div class="text-xs text-slate-500">${i.due ? esc(fmtDateY(i.due)) : ''}${+i.amount ? ' · ' + money(+i.amount) : ''} · ${esc((INTV.find(x => x[0] === String(i.interval)) || INTV[3])[1])}</div></button>${d ? chip(d) : ''}</div>
+        <button data-act="renRenew" data-id="${i.id}" class="mt-2 w-full rounded-xl bg-teal-600 text-white text-xs font-semibold py-2 active:scale-95 transition">Renew &amp; Log Expense</button></div>`; }).join('') : '<p class="text-sm text-slate-400 py-2">Nothing tracked yet.</p>'}</div>
+    <div><div class="flex items-center justify-between mb-1"><h3 class="sec !mb-0">Maintenance, Warranties &amp; Defects</h3><button data-act="addMaint" data-id="${h.id}" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>Add</button></div>
+      ${mt.length ? mt.map(i => { let b = '', btn = ''; if (i.cat === 'routine') { const d = dueTxt(i.due); b = d ? chip(d) : ''; btn = 'Serviced &amp; Log'; } else if (i.cat === 'warranty') { const e = expiryState(i.expiry); b = e ? chip(e, e.n < 0 ? 'Warranty ended' : 'Warranty ' + e.text) : ''; } else { b = `<span class="text-[11px] font-bold rounded-full px-2 py-1 ${i.status === 'resolved' ? LVL.green : LVL.red}">${i.status === 'resolved' ? 'Resolved' : 'Open / Pending'}</span>`; if (i.status !== 'resolved') btn = 'Resolve &amp; Log'; }
+        return `<div class="py-2 border-t border-slate-100 dark:border-slate-800 first:border-0"><div class="flex items-center gap-2"><button data-act="editMaint" data-id="${i.id}" class="flex-1 min-w-0 text-left"><div class="font-medium text-sm truncate">${MICO[i.cat]} <span data-nt>${esc(i.name)}</span></div><div class="text-xs text-slate-500 truncate">${esc((MCAT.find(x => x[0] === i.cat) || [])[1] || '')}${i.vendor ? ' · ' : ''}<span data-nt>${esc(i.vendor || '')}</span></div></button>${b}</div>
+        ${btn ? `<button data-act="maintDo" data-id="${i.id}" class="mt-2 w-full rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold py-2 active:scale-95 transition">${btn}</button>` : ''}</div>`; }).join('') : '<p class="text-sm text-slate-400 py-2">Nothing tracked yet.</p>'}</div>
+  </div>`;
+}
+function openHouseSheet(h) {
+  const edit = !!h; h = h || { htype: 'primary', occ: 'own', acc: {} }; let htype = h.htype, occ = h.occ; const acc = h.acc || {};
+  const inp = (id, lab, v, ph) => `<div><label class="lbl">${lab}</label><input id="${id}" class="input" maxlength="80" value="${esc(v || '')}" placeholder="${ph || ''}" ${masked ? 'type="password" autocomplete="off"' : ''}></div>`;
+  const body = `<form id="hForm" class="space-y-4"><div><label class="lbl">House name</label><input id="hName" class="input" maxlength="60" value="${esc(h.name || '')}" placeholder="e.g. Serenia Anisa" required></div>
+    <div><label class="lbl">Property type</label>${SEGH('hType', HTYPE, htype)}</div><div><label class="lbl">Occupancy</label>${SEGH('hOcc', OCC, occ)}</div>
+    <h3 class="sec">Utility &amp; Account Vault</h3>${HV.map(([k, ic, lab]) => inp('hv_' + k, `${ic} ${lab}`, acc[k])).join('')}
+    <div class="flex gap-2">${edit ? '<button type="button" id="hDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Changes' : 'Add House'}</button></div></form>`;
+  openSheet(edit ? 'Edit House' : 'New House', body, root => {
+    const q = x => root.querySelector(x); segBind(root, 'hType', () => htype, v => htype = v); segBind(root, 'hOcc', () => occ, v => occ = v);
+    q('#hForm').onsubmit = e => { e.preventDefault(); const name = q('#hName').value.trim(); if (!name) return toast('Name the house', 'error'); const a = {}; HV.forEach(([k]) => { const v = q('#hv_' + k).value.trim(); if (v) a[k] = v; });
+      store.put('houses', { ...(edit ? h : {}), id: edit ? h.id : uid(), name, htype, occ, acc: a, createdAt: edit ? h.createdAt || Date.now() : Date.now(), updatedAt: Date.now(), updatedBy: me }); closeSheet(); toast('Saved', 'success'); };
+    const d = q('#hDel'); if (d) d.onclick = () => { if (!confirm(`Delete ${h.name} and everything tracked for it? Expenses already logged in Family Finance are kept.`)) return; hitemsOf(h.id).forEach(i => store.del('hitems', i.id)); store.del('houses', h.id); closeSheet(); toast('House deleted'); };
+  });
+}
+function openRenSheet(h, i) {
+  const edit = !!i; i = i || { type: 'Cukai Tanah', interval: 12 }; let type = i.type, interval = String(i.interval || 12);
+  const body = `<form id="rnForm" class="space-y-4"><div class="text-sm text-slate-500">🏠 <b class="text-slate-900 dark:text-white" data-nt>${esc(h.name)}</b></div>
+    <div><label class="lbl">Item</label><div id="rnType" class="flex flex-wrap gap-1.5"></div></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl">Next due date</label><input id="rnDue" type="date" class="input" value="${i.due || ''}"></div><div><label class="lbl">Usual amount</label><input id="rnAmt" class="input" inputmode="decimal" placeholder="Optional" value="${+i.amount ? i.amount : ''}"></div></div>
+    <div><label class="lbl">Repeats</label>${SEGH('rnInt', INTV, interval)}</div>
+    <div class="flex gap-2">${edit ? '<button type="button" id="rnDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Changes' : 'Add'}</button></div></form>`;
+  openSheet(edit ? 'Edit Renewal' : 'New Renewal', body, root => {
+    const q = x => root.querySelector(x), sync = () => { q('#rnType').innerHTML = Object.keys(REN_T).map(k => `<button type="button" data-k="${esc(k)}" class="chip ${k === type ? 'chip-on' : ''}">${esc(renL(k))}</button>`).join(''); };
+    q('#rnType').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; type = b.dataset.k; if (!edit) { interval = String(REN_T[type][2]); root.querySelectorAll('#rnInt button').forEach(x => x.classList.toggle('on', x.dataset.k === interval)); } sync(); };
+    segBind(root, 'rnInt', () => interval, v => interval = v); sync();
+    q('#rnForm').onsubmit = e => { e.preventDefault(); if (!q('#rnDue').value) return toast('Set the next due date', 'error'); store.put('hitems', { ...(edit ? i : {}), id: edit ? i.id : uid(), houseId: h.id, kind: 'ren', type, due: q('#rnDue').value, amount: parseAmt(q('#rnAmt').value) || 0, interval: +interval, createdAt: edit ? i.createdAt || Date.now() : Date.now() }); closeSheet(); toast('Saved', 'success'); };
+    const d = q('#rnDel'); if (d) d.onclick = () => { if (!confirm('Delete this item?')) return; store.del('hitems', i.id); closeSheet(); toast('Log deleted'); };
+  });
+}
+function openMaintSheet(h, i) {
+  const edit = !!i; i = i || { cat: 'routine', interval: 6, status: 'open' }; let cat = i.cat, interval = String(i.interval || 6), status = i.status || 'open';
+  const body = `<form id="mtForm" class="space-y-4"><div class="text-sm text-slate-500">🏠 <b class="text-slate-900 dark:text-white" data-nt>${esc(h.name)}</b></div>
+    <div><label class="lbl">Type</label>${SEGH('mtCat', MCAT.map(([k, l]) => [k, l]), cat)}</div>
+    <div><label class="lbl">Item / Appliance / Area</label><input id="mtName" class="input" maxlength="80" placeholder="e.g. Living Hall Air-Cond Service" value="${esc(i.name || '')}"></div>
+    <div id="mtR" class="space-y-3"><div class="grid grid-cols-2 gap-3"><div><label class="lbl">Next due date</label><input id="mtDue" type="date" class="input" value="${i.due || ''}"></div><div><label class="lbl">Repeats</label><select id="mtInt" class="input">${INTV.map(([k, l]) => `<option value="${k}" ${k === interval ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div></div>
+    <div id="mtW" class="grid grid-cols-2 gap-3"><div><label class="lbl">Purchase date</label><input id="mtPur" type="date" class="input" value="${i.purchase || ''}"></div><div><label class="lbl">Warranty expiry</label><input id="mtExp" type="date" class="input" value="${i.expiry || ''}"></div></div>
+    <div id="mtD"><label class="lbl">Status</label>${SEGH('mtSt', [['open', 'Open / Pending'], ['resolved', 'Resolved']], status)}</div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl">Contractor / Vendor</label><input id="mtVen" class="input" maxlength="60" placeholder="Optional" value="${esc(i.vendor || '')}"></div><div><label class="lbl">Contact no.</label><input id="mtTel" class="input" inputmode="tel" maxlength="30" placeholder="Optional" value="${esc(i.tel || '')}"></div></div>
+    <div class="flex gap-2">${edit ? '<button type="button" id="mtDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Changes' : 'Add'}</button></div></form>`;
+  openSheet(edit ? 'Edit Item' : 'New Item', body, root => {
+    const q = x => root.querySelector(x), sync = () => { q('#mtR').classList.toggle('hidden', cat !== 'routine'); q('#mtW').classList.toggle('hidden', cat !== 'warranty'); q('#mtD').classList.toggle('hidden', cat !== 'defect'); };
+    segBind(root, 'mtCat', () => cat, v => { cat = v; sync(); }); segBind(root, 'mtSt', () => status, v => status = v); sync();
+    q('#mtForm').onsubmit = e => { e.preventDefault(); const name = q('#mtName').value.trim(); if (!name) return toast('Enter the item or area', 'error'); if (cat === 'routine' && !q('#mtDue').value) return toast('Set the next due date', 'error');
+      store.put('hitems', { ...(edit ? i : {}), id: edit ? i.id : uid(), houseId: h.id, kind: 'maint', cat, name, due: cat === 'routine' ? q('#mtDue').value : '', interval: +q('#mtInt').value, purchase: q('#mtPur').value, expiry: q('#mtExp').value, status, vendor: q('#mtVen').value.trim(), tel: q('#mtTel').value.trim(), createdAt: edit ? i.createdAt || Date.now() : Date.now() }); closeSheet(); toast('Saved', 'success'); };
+    const d = q('#mtDel'); if (d) d.onclick = () => { if (!confirm('Delete this item?')) return; store.del('hitems', i.id); closeSheet(); toast('Log deleted'); };
+  });
+}
+function homeCopy(d) { const h = houseById(d.id), v = h && h.acc && h.acc[d.k]; if (v) copyText(v, 'Copied'); }
+function homePay(d) {
+  const h = houseById(d.id), hv = HV.find(x => x[0] === d.k); if (!h || !hv) return; const prov = hv[3];
+  openExpenseSheet({ title: 'Pay Bill', info: `${hv[1]} <b class="text-slate-900 dark:text-white">${esc(provL(prov))}</b> – <span data-nt>${esc(h.name)}</span>`, category: 'Utilities', note: `${prov} – ${h.name}`, nt: { k: 'util', p: prov, h: h.id }, cta: 'Log Expense', onDone: doneToast });
+}
+function renRenew(d) {
+  const i = data.hitems.find(x => x.id === d.id), h = i && houseById(i.houseId); if (!h) return;
+  openExpenseSheet({ title: 'Renew & Log Expense', info: `🏠 <b class="text-slate-900 dark:text-white" data-nt>${esc(h.name)}</b> · ${esc(renL(i.type))}`, amount: +i.amount || '', category: 'Bills', note: `${h.name} - ${renL(i.type)}`, nt: { k: 'ren', h: h.id, i: i.id }, cta: 'Renew & Log Expense',
+    onDone: tx => { const iv = +i.interval || 12, nd = addMonthsDate(i.due && i.due >= todayStr() ? i.due : (i.due || todayStr()), iv); store.put('hitems', { ...i, due: nd > todayStr() ? nd : addMonthsDate(todayStr(), iv), lastPaid: todayStr(), amount: tx ? tx.amount : i.amount }); doneToast(tx); } });
+}
+function maintDo(d) {
+  const i = data.hitems.find(x => x.id === d.id), h = i && houseById(i.houseId); if (!h) return;
+  openExpenseSheet({ title: i.cat === 'defect' ? 'Resolve & Log' : 'Serviced & Log', info: `🏠 <b class="text-slate-900 dark:text-white" data-nt>${esc(h.name)}</b> · <span data-nt>${esc(i.name)}</span>`, optional: true, category: 'Household', note: `${h.name} - ${i.name}`, nt: { k: 'maint', h: h.id, i: i.id }, cta: i.cat === 'defect' ? 'Mark Resolved' : 'Save & Advance Due Date',
+    onDone: tx => { const n = { ...i, lastDone: todayStr() }; if (tx) n.cost = tx.amount; if (i.cat === 'defect') n.status = 'resolved'; else n.due = addMonthsDate(todayStr(), +i.interval || 6); store.put('hitems', n); doneToast(tx); } });
+}
+
+/* ---------------- Sports, Race & Club Hub ---------------- */
+const DISTS = ['10km', '21.1km', '30km', '50km', 'Custom'], RSTAT = [['registered', 'Registered'], ['target', 'Target / Wishlist'], ['completed', 'Completed']], GEAR0 = ['Headlamp', 'Hydration Vest', 'Gels', 'GPS Watch'];
+const raceById = id => data.races.find(r => r.id === id), shoeById = id => data.shoes.find(s => s.id === id);
+const raceDays = r => daysTo(r.date), shoePct = s => (+s.max ? (+s.km || 0) / +s.max * 100 : 0);
+const raceDist = r => r.dist === 'Custom' ? (r.customDist ? r.customDist + 'km' : 'Custom') : r.dist;
+function sportAlerts() {
+  const out = []; data.races.filter(r => r.status !== 'completed' && r.date).forEach(r => { const n = raceDays(r); if (n >= 0 && n <= 30) out.push({ lvl: n <= 7 ? 'red' : 'amber', text: `${r.name}: ${n === 0 ? 'race today' : n === 1 ? 'race tomorrow' : `race in ${n} days`}` }); });
+  data.shoes.filter(s => !s.retired && shoePct(s) >= 80).forEach(s => out.push({ lvl: shoePct(s) >= 100 ? 'red' : 'amber', text: `${s.model}: ${Math.round(shoePct(s))}% of lifespan used` })); return out;
+}
+function viewSports() {
+  const t = ui.sportTab, tabs = [['run', '🏃 Running'], ['pkl', '🏓 Pickleball']];
+  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🏅 Sports &amp; Race Hub</h2></div><div class="seg">${tabs.map(([k, l]) => `<button type="button" data-act="sportTab" data-t="${k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const al = sportAlerts(); if (al.length) h += `<div class="rounded-3xl border p-4 border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30"><div class="flex items-center gap-2 font-semibold text-sm"><i data-lucide="triangle-alert" class="w-5 h-5 text-amber-600"></i>${al.length} due soon</div><ul class="mt-2 space-y-1.5">${al.map(a => `<li class="text-sm">${esc(a.text)}</li>`).join('')}</ul></div>`;
+  return h + (t === 'run' ? viewRun() : viewPkl());
+}
+function viewRun() {
+  const races = data.races.slice().sort((a, b) => (a.status === 'completed') - (b.status === 'completed') || (a.status === 'completed' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date))), act = data.shoes.filter(s => !s.retired), ret = data.shoes.filter(s => s.retired);
+  let h = `<div><div class="flex items-center justify-between mb-2"><h3 class="sec !mb-0">Upcoming Races</h3><button data-act="addRace" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>Race</button></div>
+    ${races.length ? races.map(raceCard).join('') : '<div class="card text-center text-sm text-slate-500 py-6">No races yet — add a half-marathon, trail run or 10K you are targeting.</div>'}</div>
+    <div><div class="flex items-center justify-between mb-2"><h3 class="sec !mb-0">Running Shoes</h3><button data-act="addShoe" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>Shoe</button></div>`;
+  h += act.length ? act.map(shoeCard).join('') : `<div class="card text-center py-6"><p class="text-sm text-slate-500">Track mileage and know when to rotate or replace your shoes.</p><button data-act="quickShoes" class="btn-primary w-full mt-3">Quick add: Salomon Speedcross 3 + Road shoes</button></div>`;
+  if (ret.length) h += `<h3 class="sec mt-3">Retired shoes</h3>${ret.map(shoeCard).join('')}`; return h + '</div>';
+}
+function raceCard(r) {
+  const n = r.date ? raceDays(r) : null, done = r.status === 'completed', lvl = done ? 'none' : n == null ? 'none' : n < 0 ? 'red' : n <= 14 ? 'amber' : 'green', gear = r.gear || [], open = !!ui.gearOpen[r.id];
+  const badge = done ? 'Completed' : n == null ? '' : n < 0 ? `${-n} days ago` : n === 0 ? 'Race day!' : `In ${n} days`;
+  return `<div class="card space-y-2"><div class="flex items-center gap-2"><button data-act="editRace" data-id="${r.id}" class="flex-1 min-w-0 text-left"><div class="font-bold truncate" data-nt>${esc(r.name)}</div><div class="text-xs text-slate-500 truncate">${r.date ? esc(fmtDateY(r.date)) : ''}${r.location ? ' · ' : ''}<span data-nt>${esc(r.location || '')}</span></div></button><span class="text-[11px] font-bold rounded-full px-2 py-1 whitespace-nowrap ${LVL[lvl] || LVL.none}">${badge}</span></div>
+    <div class="flex flex-wrap gap-1.5 text-xs"><span class="chip">${esc(raceDist(r))}</span>${r.target ? `<span class="chip" data-nt>🎯 ${esc(r.target)}</span>` : ''}<span class="chip">${esc((RSTAT.find(x => x[0] === r.status) || RSTAT[0])[1])}</span>${+r.fee ? `<span class="chip">${money(+r.fee)}${r.txId ? ' ✓' : ''}</span>` : ''}</div>
+    <button data-act="gearToggle" data-id="${r.id}" class="w-full flex items-center justify-between text-sm font-semibold text-slate-600 dark:text-slate-300 py-1"><span>Race Day Gear Checklist (${gear.filter(g => g.d).length}/${gear.length})</span><i data-lucide="${open ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i></button>
+    ${open ? `<div>${gear.map((g, i) => `<button data-act="gearTick" data-id="${r.id}" data-i="${i}" class="w-full flex items-center gap-3 py-1.5 text-left"><span class="w-5 h-5 rounded-md border-2 grid place-items-center ${g.d ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 dark:border-slate-600'}">${g.d ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}</span><span class="text-sm ${g.d ? 'line-through text-slate-400' : ''}">${esc(g.n)}</span></button>`).join('')}<button data-act="gearAdd" data-id="${r.id}" class="text-xs text-teal-600 font-semibold mt-1">+ Add gear</button></div>` : ''}</div>`;
+}
+function shoeCard(s) {
+  const p = shoePct(s), lvl = p >= 100 ? 'bg-rose-500' : p >= 80 ? 'bg-amber-500' : 'bg-emerald-500', km = r2(+s.km || 0);
+  return `<div class="card space-y-2 ${s.retired ? 'opacity-70' : ''}"><div class="flex items-center gap-2"><button data-act="editShoe" data-id="${s.id}" class="flex-1 min-w-0 text-left"><div class="font-bold truncate">👟 <span data-nt>${esc(s.model)}</span></div><div class="text-xs text-slate-500">${esc(s.cat === 'trail' ? 'Trail' : 'Road')}${s.purchase ? ' · ' + esc(fmtDateY(s.purchase)) : ''}</div></button><div class="text-right"><div class="font-bold text-sm">${km} / ${+s.max} km</div><div class="text-[11px] font-semibold ${p >= 100 ? 'text-rose-600' : p >= 80 ? 'text-amber-600' : 'text-slate-500'}">${Math.round(p)}%${p >= 100 ? ' · Replace' : p >= 80 ? ' · Rotate soon' : ''}</div></div></div>
+    <div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full ${lvl} transition-all" style="width:${Math.min(100, p)}%"></div></div>
+    ${s.retired ? '' : `<div class="flex gap-1.5">${[5, 10, 21.1].map(k => `<button data-act="shoeKm" data-id="${s.id}" data-km="${k}" class="flex-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold py-2 active:scale-95 transition">+${k} km</button>`).join('')}<button data-act="shoeKm" data-id="${s.id}" data-km="" class="flex-1 rounded-xl bg-teal-600 text-white text-xs font-bold py-2 active:scale-95 transition">+ Log Run km</button></div>${(s.runs || []).length ? `<button data-act="shoeUndo" data-id="${s.id}" class="text-[11px] text-slate-500 underline">Undo last run (${(s.runs[s.runs.length - 1] || {}).km} km)</button>` : ''}`}</div>`;
+}
+function openRaceSheet(r) {
+  const edit = !!r; r = r || { dist: '21.1km', status: 'registered' }; let dist = r.dist, status = r.status;
+  const body = `<form id="rcForm" class="space-y-4"><div><label class="lbl">Event name</label><input id="rcName" class="input" maxlength="80" placeholder="e.g. Penang Half Marathon" value="${esc(r.name || '')}"></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl">Date</label><input id="rcDate" type="date" class="input" value="${r.date || ''}"></div><div><label class="lbl">Location</label><input id="rcLoc" class="input" maxlength="60" value="${esc(r.location || '')}"></div></div>
+    <div><label class="lbl">Distance</label><div id="rcDist" class="flex flex-wrap gap-1.5"></div><input id="rcCust" class="input mt-2 hidden" inputmode="decimal" placeholder="km" value="${esc(r.customDist || '')}"></div>
+    <div><label class="lbl">Target time / pace</label><input id="rcTgt" class="input" maxlength="30" placeholder="e.g. 2:05:00 or 5:55/km" value="${esc(r.target || '')}"></div>
+    <div><label class="lbl">Registration status</label>${SEGH('rcSt', RSTAT, status)}</div>
+    <div><label class="lbl">Entry fee</label><input id="rcFee" class="input" inputmode="decimal" placeholder="0.00" value="${+r.fee ? r.fee : ''}"></div>
+    <div id="rcLogBox" class="space-y-3"><label class="flex items-center gap-2 text-sm"><input id="rcLog" type="checkbox" ${edit ? '' : 'checked'} class="w-5 h-5 accent-teal-600"> Log entry fee as an expense (Sports &amp; Hobbies)</label><div id="rcPay">${payHtml('Paid with')}</div></div>
+    <div class="flex gap-2">${edit ? '<button type="button" id="rcDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Changes' : 'Add Race'}</button></div></form>`;
+  openSheet(edit ? 'Edit Race' : 'New Race', body, root => {
+    const q = x => root.querySelector(x), st = { bucket: lastPay().bucket, source: lastPay().source }; payBind(root, st);
+    const sync = () => { q('#rcDist').innerHTML = DISTS.map(d => `<button type="button" data-d="${d}" class="chip ${d === dist ? 'chip-on' : ''}">${d}</button>`).join(''); q('#rcCust').classList.toggle('hidden', dist !== 'Custom'); q('#rcLogBox').classList.toggle('hidden', !(parseAmt(q('#rcFee').value) > 0) || status === 'target' || !!r.txId); };
+    q('#rcDist').onclick = e => { const b = e.target.closest('[data-d]'); if (b) { dist = b.dataset.d; sync(); } }; segBind(root, 'rcSt', () => status, v => { status = v; sync(); }); q('#rcFee').oninput = sync; sync();
+    q('#rcForm').onsubmit = e => { e.preventDefault(); const name = q('#rcName').value.trim(); if (!name) return toast('Name the event', 'error'); if (!q('#rcDate').value) return toast('Set the date', 'error');
+      const fee = parseAmt(q('#rcFee').value) || 0, id = edit ? r.id : uid(), rec = { ...(edit ? r : {}), id, name, date: q('#rcDate').value, location: q('#rcLoc').value.trim(), dist, customDist: dist === 'Custom' ? q('#rcCust').value.trim() : '', target: q('#rcTgt').value.trim(), status, fee, gear: r.gear || GEAR0.map(n => ({ n, d: false })), createdAt: edit ? r.createdAt || Date.now() : Date.now() };
+      const ex = r.txId ? data.tx.find(t => t.id === r.txId) : null, mk = () => { const sa = acct(st.source); ensureType('expense', 'Sports & Hobbies'); const tx = { ...(ex || {}), id: ex ? ex.id : uid(), type: 'expense', amount: fee, category: canonType('expense', 'Sports & Hobbies'), note: `Race Entry: ${name}`, nt: { k: 'race', i: id }, date: ex ? ex.date : todayStr(), bucket: ex ? ex.bucket : (sa ? sa.kind : st.bucket), source: ex ? ex.source : st.source, loggedBy: ex ? ex.loggedBy : me, createdAt: ex ? ex.createdAt || Date.now() : Date.now(), updatedAt: Date.now(), updatedBy: me }; saveTx(tx); return tx; };
+      if (ex) { if (fee > 0) { rec.txId = mk().id; } else { store.del('tx', ex.id); delete rec.txId; } }
+      else if (fee > 0 && q('#rcLog').checked && status !== 'target') { if (!st.source) return toast('Pick the account you paid with', 'error'); rec.txId = mk().id; }
+      store.put('races', rec); closeSheet(); toast(rec.txId && !ex ? `Logged · ${money(fee)} added to Family Finance` : 'Saved', 'success'); };
+    const d = q('#rcDel'); if (d) d.onclick = () => { if (!confirm(`Delete ${r.name}? Expenses already logged in Family Finance are kept.`)) return; store.del('races', r.id); closeSheet(); toast('Log deleted'); };
+  });
+}
+function openShoeSheet(s) {
+  const edit = !!s; s = s || { cat: 'road', max: 800, km: 0 }; let cat = s.cat, mx = [600, 800].includes(+s.max) ? String(s.max) : 'custom';
+  const body = `<form id="shForm2" class="space-y-4"><div><label class="lbl">Shoe model</label><input id="shM" class="input" maxlength="60" placeholder="e.g. Salomon Speedcross 3" value="${esc(s.model || '')}"></div>
+    <div><label class="lbl">Category</label>${SEGH('shCat', [['road', 'Road'], ['trail', 'Trail']], cat)}</div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl">Purchase date</label><input id="shPur" type="date" class="input" value="${s.purchase || ''}"></div><div><label class="lbl">Purchase cost</label><input id="shCost" class="input" inputmode="decimal" placeholder="Optional" value="${+s.cost ? s.cost : ''}"></div></div>
+    <div><label class="lbl">Current mileage (km)</label><input id="shKm" class="input" inputmode="decimal" value="${s.km || 0}"></div>
+    <div><label class="lbl">Max lifespan target</label>${SEGH('shMax', [['600', '600 km'], ['800', '800 km'], ['custom', 'Custom']], mx)}<input id="shMaxC" class="input mt-2 hidden" inputmode="decimal" placeholder="km" value="${[600, 800].includes(+s.max) ? '' : s.max}"></div>
+    ${edit ? `<label class="flex items-center gap-2 text-sm"><input id="shRet" type="checkbox" ${s.retired ? 'checked' : ''} class="w-5 h-5 accent-teal-600"> Retired</label>` : ''}
+    <div id="shLogBox" class="space-y-3"><label class="flex items-center gap-2 text-sm"><input id="shLog" type="checkbox" class="w-5 h-5 accent-teal-600"> Log purchase cost as an expense (Sports &amp; Hobbies)</label><div id="shPay">${payHtml('Paid with')}</div></div>
+    <div class="flex gap-2">${edit ? '<button type="button" id="shDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Changes' : 'Add Shoe'}</button></div></form>`;
+  openSheet(edit ? 'Edit Shoe' : 'New Shoe', body, root => {
+    const q = x => root.querySelector(x), st = { bucket: lastPay().bucket, source: lastPay().source }; payBind(root, st);
+    const sync = () => { q('#shMaxC').classList.toggle('hidden', mx !== 'custom'); q('#shLogBox').classList.toggle('hidden', !(parseAmt(q('#shCost').value) > 0) || !!s.txId); q('#shPay').classList.toggle('hidden', !q('#shLog').checked); };
+    segBind(root, 'shCat', () => cat, v => cat = v); segBind(root, 'shMax', () => mx, v => { mx = v; sync(); }); q('#shCost').oninput = sync; q('#shLog').onchange = sync; sync();
+    q('#shForm2').onsubmit = e => { e.preventDefault(); const model = q('#shM').value.trim(); if (!model) return toast('Name the shoe', 'error'); const max = mx === 'custom' ? parseAmt(q('#shMaxC').value) : +mx; if (!(max > 0)) return toast('Set the lifespan target', 'error');
+      const cost = parseAmt(q('#shCost').value) || 0, id = edit ? s.id : uid(), rec = { ...(edit ? s : {}), id, model, cat, purchase: q('#shPur').value, cost, km: parseAmt(q('#shKm').value) || 0, max, retired: edit ? q('#shRet').checked : false, runs: s.runs || [], createdAt: edit ? s.createdAt || Date.now() : Date.now() };
+      let logged = null; if (cost > 0 && !s.txId && q('#shLog').checked) { if (!st.source) return toast('Pick the account you paid with', 'error'); const sa = acct(st.source); ensureType('expense', 'Sports & Hobbies'); logged = { id: uid(), type: 'expense', amount: cost, category: canonType('expense', 'Sports & Hobbies'), note: `Running Shoes: ${model}`, nt: { k: 'shoe', i: id }, date: q('#shPur').value || todayStr(), bucket: sa ? sa.kind : st.bucket, source: st.source, loggedBy: me, createdAt: Date.now(), updatedAt: Date.now(), updatedBy: me }; saveTx(logged); rec.txId = logged.id; }
+      store.put('shoes', rec); closeSheet(); doneToast(logged); };
+    const d = q('#shDel'); if (d) d.onclick = () => { if (!confirm(`Delete ${s.model}? Expenses already logged in Family Finance are kept.`)) return; store.del('shoes', s.id); closeSheet(); toast('Log deleted'); };
+  });
+}
+function addShoeKm(s, km) { if (!(km > 0)) return; const runs = (s.runs || []).concat([{ d: todayStr(), km, by: me }]).slice(-30); store.put('shoes', { ...s, km: r2((+s.km || 0) + km), runs }); const np = shoePct({ ...s, km: (+s.km || 0) + km }); toast(np >= 100 ? `${s.model}: time to replace` : `+${km} km logged`, np >= 100 ? 'warn' : 'success'); }
+function viewPkl() {
+  const L = data.pkl.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')), y = String(new Date().getFullYear()), mo = todayStr().slice(0, 7), net = r => r2((+r.gross || 0) - (+r.reimb || 0)), sum = (f, k) => r2(L.filter(f).reduce((s, r) => s + k(r), 0));
+  let h = `<div class="flex items-center justify-between"><h3 class="sec !mb-0">Sessions &amp; Gear</h3><button data-act="addPkl" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>Session</button></div>
+    <div class="grid grid-cols-2 gap-2"><div class="card !p-3"><div class="text-[11px] text-slate-500">Net personal cost · this month</div><div class="font-extrabold text-lg">${money(sum(r => String(r.date).startsWith(mo), net))}</div></div><div class="card !p-3"><div class="text-[11px] text-slate-500">Net personal cost · ${y}</div><div class="font-extrabold text-lg">${money(sum(r => String(r.date).startsWith(y), net))}</div></div></div>`;
+  if (!L.length) return h + `<div class="card text-center py-8"><div class="text-4xl">🏓</div><p class="text-sm text-slate-500 mt-3">Log court bookings, tournaments and gear. Collect from players and only your net cost hits Sports &amp; Hobbies.</p></div>`;
+  return h + `<div class="card !py-2">${L.map(r => `<button data-act="editPkl" data-id="${r.id}" class="w-full flex items-center gap-3 py-2.5 border-t border-slate-100 dark:border-slate-800 first:border-0 text-left"><div class="flex-1 min-w-0"><div class="font-medium truncate" data-nt>${esc(r.venue)}</div><div class="text-xs text-slate-500">${esc(fmtDateY(r.date))} · Paid ${money(+r.gross)}${+r.reimb ? ` · Collected ${money(+r.reimb)}` : ''}</div></div><div class="text-right"><div class="text-[11px] text-slate-500">Net</div><div class="font-bold">${money(net(r))}</div></div></button>`).join('')}</div>`;
+}
+function openPklSheet(r) {
+  const edit = !!r; r = r || {}; const lp = lastPay(), ex = r.txId ? data.tx.find(t => t.id === r.txId) : null, st = { bucket: ex ? ex.bucket : lp.bucket, source: ex ? ex.source : lp.source };
+  const venues = [...new Set(['Splendid Pickle KL', ...data.pkl.map(x => x.venue)])].slice(0, 6);
+  const body = `<form id="pkForm" class="space-y-4"><div><label class="lbl">Venue / Event / Item</label><input id="pkVen" class="input" maxlength="80" placeholder="e.g. Splendid Pickle KL court, balls, paddle grip" value="${esc(r.venue || '')}"><div class="flex flex-wrap gap-1.5 mt-2">${venues.map(v => `<button type="button" data-v="${esc(v)}" class="chip"><span data-nt>${esc(v)}</span></button>`).join('')}</div></div>
+    <div><label class="lbl">Date</label><input id="pkDate" type="date" class="input" value="${r.date || todayStr()}"></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl">Gross amount paid</label><input id="pkGross" class="input" inputmode="decimal" placeholder="0.00" value="${+r.gross ? r.gross : ''}"></div><div><label class="lbl">Player reimbursement collected</label><input id="pkReimb" class="input" inputmode="decimal" placeholder="0.00" value="${+r.reimb ? r.reimb : ''}"></div></div>
+    <div class="rounded-2xl bg-teal-50 dark:bg-teal-500/10 p-3 flex items-center justify-between"><span class="text-sm font-semibold">Net Personal Cost</span><b id="pkNet" class="text-lg"></b></div>
+    ${payHtml('Paid with')}<p class="hint">Only your net cost is logged to Family Finance under Sports &amp; Hobbies.</p>
+    <div class="flex gap-2">${edit ? '<button type="button" id="pkDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Changes' : 'Save & Log Expense'}</button></div></form>`;
+  openSheet(edit ? 'Edit Session' : 'New Session', body, root => {
+    const q = x => root.querySelector(x); payBind(root, st); const calc = () => { const n = r2(Math.max(0, (parseAmt(q('#pkGross').value) || 0) - (parseAmt(q('#pkReimb').value) || 0))); q('#pkNet').textContent = money(n); return n; };
+    q('#pkGross').oninput = calc; q('#pkReimb').oninput = calc; calc(); root.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { q('#pkVen').value = b.dataset.v; });
+    q('#pkForm').onsubmit = e => { e.preventDefault(); const venue = q('#pkVen').value.trim(); if (!venue) return toast('Enter the venue or event', 'error'); const gross = parseAmt(q('#pkGross').value) || 0, reimb = parseAmt(q('#pkReimb').value) || 0; if (!(gross > 0)) return toast('Enter an amount', 'error'); const net = calc();
+      const id = edit ? r.id : uid(), rec = { ...(edit ? r : {}), id, venue, date: q('#pkDate').value || todayStr(), gross, reimb, createdAt: edit ? r.createdAt || Date.now() : Date.now() }; let logged = null;
+      if (net > 0) { if (!st.source) return toast('Pick the account you paid with', 'error'); const sa = acct(st.source); ensureType('expense', 'Sports & Hobbies'); logged = { ...(ex || {}), id: ex ? ex.id : uid(), type: 'expense', amount: net, category: canonType('expense', 'Sports & Hobbies'), note: `Pickleball: ${venue}`, nt: { k: 'pkl', i: id }, date: rec.date, bucket: sa ? sa.kind : st.bucket, source: st.source, loggedBy: ex ? ex.loggedBy : me, createdAt: ex ? ex.createdAt || Date.now() : Date.now(), updatedAt: Date.now(), updatedBy: me }; saveTx(logged); rec.txId = logged.id; }
+      else if (ex) { store.del('tx', ex.id); delete rec.txId; }
+      store.put('pkl', rec); closeSheet(); doneToast(logged); };
+    const d = q('#pkDel'); if (d) d.onclick = () => { if (!confirm('Delete this log and its linked expense?')) return; if (r.txId) store.del('tx', r.txId); store.del('pkl', r.id); closeSheet(); toast('Log deleted'); };
   });
 }
 
@@ -3453,6 +3908,21 @@ const ACT = {
   module(d) { ui.module = d.m; closeDrawer(); render(); window.scrollTo(0, 0); },
   drawerSettings() { closeDrawer(); openSettings(); },
   setLang(d) { setLang(d.l); },
+  quickHouses() { const t = Date.now(); [['Serenia Anisa', 'primary', 'own'], ['2nd House', 'secondary', 'rented']].forEach(([name, htype, occ], i) => store.put('houses', { id: uid(), name, htype, occ, acc: {}, createdAt: t + i, updatedBy: me })); toast('Saved', 'success'); },
+  addHouse() { openHouseSheet(null); }, editHouse(d) { const h = houseById(d.id); if (h) openHouseSheet(h); },
+  homeCopy(d) { homeCopy(d); }, homePay(d) { homePay(d); }, renRenew(d) { renRenew(d); }, maintDo(d) { maintDo(d); },
+  addRen(d) { const h = houseById(d.id); if (h) openRenSheet(h, null); }, editRen(d) { const i = data.hitems.find(x => x.id === d.id), h = i && houseById(i.houseId); if (h) openRenSheet(h, i); },
+  addMaint(d) { const h = houseById(d.id); if (h) openMaintSheet(h, null); }, editMaint(d) { const i = data.hitems.find(x => x.id === d.id), h = i && houseById(i.houseId); if (h) openMaintSheet(h, i); },
+  sportTab(d) { ui.sportTab = d.t; render(); },
+  addRace() { openRaceSheet(null); }, editRace(d) { const r = raceById(d.id); if (r) openRaceSheet(r); },
+  gearToggle(d) { ui.gearOpen[d.id] = !ui.gearOpen[d.id]; render(); },
+  gearTick(d) { const r = raceById(d.id); if (!r) return; const g = (r.gear || []).map((x, i) => i === +d.i ? { ...x, d: !x.d } : x); store.put('races', { ...r, gear: g }); },
+  gearAdd(d) { const r = raceById(d.id), n = r && (prompt('Gear item (e.g. Headlamp)') || '').trim().slice(0, 40); if (n) store.put('races', { ...r, gear: (r.gear || []).concat([{ n, d: false }]) }); },
+  addShoe() { openShoeSheet(null); }, editShoe(d) { const s = shoeById(d.id); if (s) openShoeSheet(s); },
+  quickShoes() { const t = Date.now(); [['Salomon Speedcross 3', 'trail', 600], ['Road Running Shoes', 'road', 800]].forEach(([model, cat, max], i) => store.put('shoes', { id: uid(), model, cat, max, km: 0, runs: [], retired: false, createdAt: t + i })); toast('Saved', 'success'); },
+  shoeKm(d) { const s = shoeById(d.id); if (!s) return; if (d.km) return addShoeKm(s, +d.km); const v = parseAmt(prompt('Distance run (km)') || ''); if (v > 0) addShoeKm(s, v); },
+  shoeUndo(d) { const s = shoeById(d.id); if (!s || !(s.runs || []).length) return; const l = s.runs[s.runs.length - 1]; store.put('shoes', { ...s, km: Math.max(0, r2((+s.km || 0) - l.km)), runs: s.runs.slice(0, -1) }); },
+  addPkl() { openPklSheet(null); }, editPkl(d) { const r = data.pkl.find(x => x.id === d.id); if (r) openPklSheet(r); },
   quickKids() { const t = Date.now(), y = new Date().getFullYear(); [['Hanan', 11, 'Standard 5'], ['Hanis', 8, 'Standard 2']].forEach(([name, age, school], i) => store.put('kids', { id: uid(), name, age, ageYear: y, school, studentId: '', uniform: '', sports: '', shoe: '', notes: '', createdAt: t + i, updatedBy: me })); toast('Saved', 'success'); },
   addKid() { openKidSheet(null); },
   editKid(d) { const k = kidById(d.id); if (k) openKidSheet(k); },
