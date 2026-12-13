@@ -140,7 +140,7 @@ const COLLS = ['tx', 'bills', 'goals', 'contribs', 'accounts', 'vehicles', 'vlog
 const DEF = {
   names: { husband: 'Husband', wife: 'Wife' },
   currency: 'RM',
-  expenseTypes: ['Groceries', 'Dining', 'Petrol', 'Utilities', 'Kids', 'Household', 'Bills'],
+  expenseTypes: ['Groceries', 'Dining', 'Petrol', 'Utilities', 'Kids', 'Household', 'Bills', 'Sports & Hobbies', 'Vehicle Maintenance'],
   incomeTypes: ['Salary', 'Bonus', 'Side Hustle', 'Dividends', 'Refund'],
   nowSources: ['Debit Card', 'TnG eWallet', 'ShopeePay', 'Cash'],
   laterSources: ['Credit Card', 'SPayLater'],
@@ -156,6 +156,1039 @@ service cloud.firestore {
   }
 }`;
 
+/* ---------------- i18n (EN | BM) — display only; stored data keeps canonical keys ---------------- */
+const LANGKEY = 'fft_lang';
+let lang = (() => { try { return localStorage.getItem(LANGKEY) === 'bm' ? 'bm' : 'en'; } catch (e) { return 'en'; } })();
+const LOC = () => lang === 'bm' ? 'ms-MY' : 'en-GB';
+const BM = {
+"Local Mode": "Mod Setempat",
+"Cloud Synced": "Disegerak ke Awan",
+"Connecting…": "Menyambung…",
+"Cloud · Offline": "Awan · Luar Talian",
+"Sync Error": "Ralat Segerak",
+"Firebase setup": "Tetapan Firebase",
+"Family Finance": "Kewangan Keluarga",
+"Who's using the app?": "Siapa guna aplikasi ini?",
+"Set up PIN": "Tetapkan PIN",
+"Enter PIN": "Masukkan PIN",
+"Add transaction": "Tambah transaksi",
+"Switch profile": "Tukar profil",
+"Create a 4–6 digit PIN": "Cipta PIN 4–6 digit",
+"Enter your PIN": "Masukkan PIN anda",
+"Confirm your new PIN": "Sahkan PIN baharu anda",
+"Delete": "Padam",
+"Unlock": "Buka kunci",
+"Menu": "Menu",
+"Show amounts": "Papar jumlah",
+"Hide amounts": "Sembunyi jumlah",
+"Toggle theme": "Tukar tema",
+"Lock / switch user": "Kunci / tukar pengguna",
+"Lock / Switch user": "Kunci / Tukar pengguna",
+"Install App to Home Screen": "Pasang Aplikasi ke Skrin Utama",
+"Open the browser menu (⋮) and choose “Add to Home screen” or “Install app”.": "Buka menu pelayar (⋮) dan pilih “Tambah ke Skrin Utama” atau “Pasang aplikasi”.",
+"Dismiss": "Tutup",
+"Previous month": "Bulan sebelumnya",
+"Next month": "Bulan seterusnya",
+"Today": "Hari Ini",
+"This Week": "Minggu Ini",
+"Share / Email": "Kongsi / E-mel",
+"In accounts now": "Dalam akaun sekarang",
+"Pay Later owed": "Hutang Bayar Kemudian",
+"Net worth now": "Nilai bersih sekarang",
+"Remaining balance": "Baki berbaki",
+"Income − Expenses": "Pendapatan − Perbelanjaan",
+"Income": "Pendapatan",
+"Expenses": "Perbelanjaan",
+"Expense": "Perbelanjaan",
+"Expense −": "Perbelanjaan −",
+"Income +": "Pendapatan +",
+"Cash flow in/out of accounts": "Aliran tunai masuk/keluar akaun",
+"Income contribution": "Sumbangan pendapatan",
+"Spending": "Perbelanjaan",
+"Account Balances": "Baki Akaun",
+"Transfer": "Pindahan",
+"Add account": "Tambah akaun",
+"Account": "Akaun",
+"All Family": "Semua Keluarga",
+"Shared": "Dikongsi",
+"Husband": "Suami",
+"Wife": "Isteri",
+"Available Money": "Wang Tersedia",
+"Debit Card": "Kad Debit",
+"Credit Card": "Kad Kredit",
+"Cash": "Tunai",
+"+ Top Up": "+ Tambah Nilai",
+"Top Up": "Tambah Nilai",
+"No activity yet": "Belum ada aktiviti",
+"Unpaid Pay Later": "Bayar Kemudian Belum Dibayar",
+"Pay Bill": "Bayar Bil",
+"Net position": "Kedudukan bersih",
+"Tap an account to see its ledger or set its opening balance. Top-ups and bill payments move money between accounts — never counted as income or expense.": "Ketik akaun untuk lihat lejar atau tetapkan baki permulaan. Tambah nilai dan bayaran bil hanya memindahkan wang antara akaun — tidak dikira sebagai pendapatan atau perbelanjaan.",
+"Upcoming / Due Bills": "Bil Akan Datang / Perlu Dibayar",
+"Overdue": "Lewat Bayar",
+"Paid": "Dibayar",
+"Unpaid": "Belum Dibayar",
+"Budgets": "Belanjawan",
+"Budgeted spending": "Perbelanjaan dalam belanjawan",
+"See all": "Lihat semua",
+"6-Month Trend": "Trend 6 Bulan",
+"Net": "Bersih",
+"Recent Activity": "Aktiviti Terkini",
+"No note": "Tiada nota",
+"Settled": "Diselesaikan",
+"Dashboard": "Papan Pemuka",
+"Transactions": "Transaksi",
+"Budgets & Bills": "Belanjawan & Bil",
+"Goals": "Matlamat",
+"This week": "Minggu ini",
+"this month": "bulan ini",
+"this week": "minggu ini",
+"today": "hari ini",
+"Search note, type, source or amount": "Cari nota, jenis, sumber atau jumlah",
+"Pick Date": "Pilih Tarikh",
+"Filter by category": "Tapis mengikut kategori",
+"All categories": "Semua kategori",
+"All": "Semua",
+"My Money": "Duit Saya",
+"Pay Later": "Bayar Kemudian",
+"Recurring Bills": "Bil Berulang",
+"Set Budget Limit": "Tetapkan Had Belanjawan",
+"Spending without a budget": "Perbelanjaan tanpa belanjawan",
+"Set limit": "Tetapkan had",
+"Total saved across goals": "Jumlah simpanan merentas matlamat",
+"No target date": "Tiada tarikh sasaran",
+"Add Savings": "Tambah Simpanan",
+"New Savings Goal": "Matlamat Simpanan Baharu",
+"Expected": "Dijangka",
+"Add Recurring Bill": "Tambah Bil Berulang",
+"Close": "Tutup",
+"Mon": "Isn",
+"Tue": "Sel",
+"Wed": "Rab",
+"Thu": "Kha",
+"Fri": "Jum",
+"Sat": "Sab",
+"Sun": "Ahd",
+"Transfer / settlement": "Pindahan / penyelesaian",
+"Jump to date": "Lompat ke tarikh",
+"Prev Day": "Hari Sebelum",
+"Next Day": "Hari Seterusnya",
+"Show Full Month (×)": "Papar Sebulan (×)",
+"Day's spent": "Perbelanjaan hari ini",
+"Day's income": "Pendapatan hari ini",
+"Spent excludes transfers and card / BNPL bill settlements.": "Perbelanjaan tidak termasuk pindahan dan penyelesaian bil kad / BNPL.",
+"filtered": "ditapis",
+"No matching transactions.": "Tiada transaksi sepadan.",
+"Family Hub": "Hab Keluarga",
+"Vehicle Garage": "Garaj Kenderaan",
+"Settings & Sync": "Tetapan & Segerak",
+"Language": "Bahasa",
+"Language / Bahasa": "Bahasa / Language",
+"Vehicle": "Kenderaan",
+"Track road tax, insurance, servicing and parts for your family vehicles. Every paid item is also logged as an expense in Family Finance.": "Jejak cukai jalan, insurans, servis dan alat ganti kenderaan keluarga anda. Setiap item berbayar turut direkodkan sebagai perbelanjaan dalam Kewangan Keluarga.",
+"Quick setup: Aveta Vanguard 250 + Honda CR-V": "Persediaan pantas: Aveta Vanguard 250 + Honda CR-V",
+"Add a vehicle manually": "Tambah kenderaan secara manual",
+"Edit vehicle": "Sunting kenderaan",
+"Odometer": "Odometer",
+"Update Odometer": "Kemas Kini Odometer",
+"Road Tax Expiry": "Tamat Cukai Jalan",
+"Insurance Expiry": "Tamat Insurans",
+"Renew (+1 Year) & Log Expense": "Perbaharui (+1 Tahun) & Rekod Perbelanjaan",
+"Renew & Log Expense": "Perbaharui & Rekod",
+"Not set": "Belum ditetapkan",
+"Not set yet": "Belum ditetapkan",
+"Edit vehicle to set": "Sunting kenderaan untuk tetapkan",
+"Upcoming due": "Akan Tiba Tempoh",
+"Log Service / Part / Renewal": "Rekod Servis / Alat Ganti / Pembaharuan",
+"History": "Sejarah",
+"Spare": "Simpanan",
+"Added both — open each to set plate, odometer and expiry dates": "Kedua-duanya ditambah — buka setiap satu untuk tetapkan no. plat, odometer dan tarikh tamat",
+"New Vehicle": "Kenderaan Baharu",
+"Edit Vehicle": "Sunting Kenderaan",
+"Quick fill:": "Isi pantas:",
+"Vehicle name": "Nama kenderaan",
+"Scooter": "Skuter",
+"Car": "Kereta",
+"Plate number": "Nombor plat",
+"Current odometer (km)": "Odometer semasa (km)",
+"Road tax expiry": "Tamat cukai jalan",
+"Insurance / Takaful expiry": "Tamat insurans / takaful",
+"Add Vehicle": "Tambah Kenderaan",
+"Delete vehicle": "Padam kenderaan",
+"Save Vehicle": "Simpan Kenderaan",
+"New odometer reading (km)": "Bacaan odometer baharu (km)",
+"Service / Part": "Servis / Alat Ganti",
+"Renewal": "Pembaharuan",
+"Spare Part": "Alat Ganti Simpanan",
+"Item / part name": "Nama item / alat ganti",
+"Or type your own": "Atau taip sendiri",
+"New expiry date": "Tarikh tamat baharu",
+"Part status": "Status alat ganti",
+"Installed": "Dipasang",
+"Spare / Pending Install": "Alat Ganti Simpanan (Belum Dipasang)",
+"Cost": "Kos",
+"Logged automatically as an expense in Family Finance under “Vehicle Maintenance”. Leave empty to skip.": "Direkod secara automatik sebagai perbelanjaan dalam Kewangan Keluarga di bawah “Penyelenggaraan Kenderaan”. Biarkan kosong untuk langkau.",
+"Paid with": "Dibayar dengan",
+"Date": "Tarikh",
+"Odometer at service (km)": "Odometer semasa servis (km)",
+"Next due (km)": "Servis seterusnya (km)",
+"Next due date": "Tarikh servis seterusnya",
+"Workshop / shop note": "Nota bengkel / kedai",
+"Optional": "Pilihan",
+"Save Log": "Simpan Rekod",
+"Edit Log": "Sunting Rekod",
+"Save Changes": "Simpan Perubahan",
+"Saved": "Disimpan",
+"Expires today": "Tamat hari ini",
+"due today": "tiba tempoh hari ini",
+"Shared Family": "Keluarga (Dikongsi)",
+"Husband name": "Nama suami",
+"Wife name": "Nama isteri",
+"New Transaction": "Transaksi Baharu",
+"Edit Transaction": "Sunting Transaksi",
+"Add Transaction": "Tambah Transaksi",
+"Amount": "Jumlah",
+"Source / Wallet (paid with)": "Sumber / Dompet (dibayar dengan)",
+"Source / Wallet (received into)": "Sumber / Dompet (diterima ke dalam)",
+"Source / Wallet": "Sumber / Dompet",
+"+ New account (e.g. Maybank, GrabPay)": "+ Akaun baharu (cth. Maybank, GrabPay)",
+"Add": "Tambah",
+"Paid from your combined available money (bank, cash, debit card, e-wallets).": "Dibayar daripada gabungan wang tersedia anda (bank, tunai, kad debit, e-dompet).",
+"Settling": "Menyelesaikan",
+"New account": "Akaun baharu",
+"Pay full balance": "Bayar baki penuh",
+"Paid from": "Dibayar dari",
+"From": "Dari",
+"To": "Ke",
+"Type / Category": "Jenis / Kategori",
+"Pick below or type a new one": "Pilih di bawah atau taip yang baharu",
+"Note": "Nota",
+"Optional description": "Penerangan (pilihan)",
+"Counts as an expense now and adds to the Unpaid Pay Later balance until settled.": "Dikira sebagai perbelanjaan sekarang dan ditambah ke baki Bayar Kemudian yang belum dibayar sehingga diselesaikan.",
+"Which account received the money (e.g. salary → your bank).": "Akaun mana yang menerima wang (cth. gaji → bank anda).",
+"Pay Later refund": "Bayaran balik Bayar Kemudian",
+"All months (×)": "Semua bulan (×)",
+"Logged as a 🔄 settlement — lowers what you owe and the paying account, not counted as an expense again.": "Direkod sebagai penyelesaian 🔄 — mengurangkan hutang dan akaun pembayar, tidak dikira sebagai perbelanjaan lagi.",
+"Settle": "Selesai Hutang",
+"Record Settlement": "Rekod Penyelesaian",
+"Balance": "Baki",
+"Custom amount": "Jumlah lain",
+"Logged as an internal transfer — not income or an expense.": "Direkod sebagai pindahan dalaman — bukan pendapatan atau perbelanjaan.",
+"Paying off": "Melunaskan",
+"Owed": "Terhutang",
+"Current balance": "Baki semasa",
+"No opening balance set (starts from 0)": "Tiada baki permulaan (bermula dari 0)",
+"No opening debt set (starts from 0)": "Tiada hutang permulaan (bermula dari 0)",
+"Reconcile": "Selaraskan",
+"Edit account": "Sunting akaun",
+"Unpaid balance": "Baki belum dibayar",
+"Edit Account": "Sunting Akaun",
+"Account name": "Nama akaun",
+"e.g. Maybank Savings, TnG eWallet": "cth. Maybank Savings, TnG eWallet",
+"Owner": "Pemilik",
+"Type": "Jenis",
+"Bank / Debit": "Bank / Debit",
+"E-Wallet": "E-Dompet",
+"Other": "Lain-lain",
+"BNPL / Pay Later": "BNPL / Bayar Kemudian",
+"Available money — balance = money held.": "Wang tersedia — baki = wang yang dipegang.",
+"Opening balance": "Baki permulaan",
+"Opening debt": "Hutang permulaan",
+"Balance as of": "Baki setakat",
+"Now": "Sekarang",
+"Archive": "Arkib",
+"Unarchive": "Nyah-arkib",
+"Save Account": "Simpan Akaun",
+"New Account": "Akaun Baharu",
+"Add Account": "Tambah Akaun",
+"Expense type": "Jenis perbelanjaan",
+"Monthly limit": "Had bulanan",
+"Applies to every month. Alerts fire at 80% and 100%.": "Terpakai setiap bulan. Amaran dihantar pada 80% dan 100%.",
+"Save Budget": "Simpan Belanjawan",
+"Edit Budget": "Sunting Belanjawan",
+"New Budget": "Belanjawan Baharu",
+"Remove budget": "Buang belanjawan",
+"New Recurring Bill": "Bil Berulang Baharu",
+"Title": "Tajuk",
+"e.g. Mortgage, Unifi Fibre": "cth. Pinjaman Rumah, Unifi",
+"Expected amount": "Jumlah dijangka",
+"Due day (1–31)": "Hari tarikh bayar (1–31)",
+"Bill type": "Jenis bil",
+"Regular bill": "Bil biasa",
+"Pay Later bill": "Bil Bayar Kemudian",
+"Marking paid logs an expense that counts toward budgets.": "Menanda dibayar akan merekod perbelanjaan yang dikira dalam belanjawan.",
+"Payment method": "Kaedah pembayaran",
+"Which Pay Later account does it settle?": "Akaun Bayar Kemudian mana yang diselesaikan?",
+"Category": "Kategori",
+"Amount varies each month": "Jumlah berbeza setiap bulan",
+"e.g. electricity — you'll confirm the actual amount when marking paid.": "cth. elektrik — anda akan sahkan jumlah sebenar semasa menanda dibayar.",
+"Add Bill": "Tambah Bil",
+"Edit Recurring Bill": "Sunting Bil Berulang",
+"Delete bill": "Padam bil",
+"Save Bill": "Simpan Bil",
+"Mark Bill Paid": "Tanda Bil Dibayar",
+"Actual amount": "Jumlah sebenar",
+"Payment date": "Tarikh bayaran",
+"Confirm Paid": "Sahkan Dibayar",
+"Goal name": "Nama matlamat",
+"e.g. Emergency Fund": "cth. Dana Kecemasan",
+"Target amount": "Jumlah sasaran",
+"Target date (optional)": "Tarikh sasaran (pilihan)",
+"Create Goal": "Cipta Matlamat",
+"Edit Goal": "Sunting Matlamat",
+"Delete goal": "Padam matlamat",
+"Save Goal": "Simpan Matlamat",
+"Withdraw": "Keluarkan",
+"Also log as an expense (Savings Transfer)": "Rekod juga sebagai perbelanjaan (Pindahan Simpanan)",
+"Moves it out of this month's cash balance. Leave off to only track the jar.": "Mengeluarkannya daripada baki tunai bulan ini. Biarkan tutup untuk jejak simpanan sahaja.",
+"Save": "Simpan",
+"Edit": "Sunting",
+"Contribution history": "Sejarah sumbangan",
+"Settings": "Tetapan",
+"Applies to this device only. Your spouse can use the other language on their phone — shared data is not changed.": "Terpakai pada peranti ini sahaja. Pasangan anda boleh guna bahasa lain pada telefonnya — data yang dikongsi tidak berubah.",
+"Profiles": "Profil",
+"Currency & Low-Balance Alert": "Mata Wang & Amaran Baki Rendah",
+"Symbol": "Simbol",
+"Alert when balance below": "Beri amaran apabila baki di bawah",
+"% income": "% pendapatan",
+"Save Settings": "Simpan Tetapan",
+"Expense types": "Jenis perbelanjaan",
+"Income types": "Jenis pendapatan",
+"Remove": "Buang",
+"Accounts & owners": "Akaun & pemilik",
+"Available money": "Wang tersedia",
+"New types and accounts are saved for both of you when you create them while logging.": "Jenis dan akaun baharu disimpan untuk kedua-dua anda apabila dicipta semasa merekod.",
+"Security": "Keselamatan",
+"Ask for PIN every time the app opens": "Minta PIN setiap kali aplikasi dibuka",
+"Otherwise stays unlocked until you tap the lock icon.": "Jika tidak, kekal terbuka sehingga anda ketik ikon kunci.",
+"Change my PIN": "Tukar PIN saya",
+"Cloud Sync": "Segerak Awan",
+"Firebase Setup": "Tetapan Firebase",
+"Reports & Backup": "Laporan & Sandaran",
+"Export / Email Summary": "Eksport / E-mel Ringkasan",
+"Export JSON": "Eksport JSON",
+"Import JSON": "Import JSON",
+"Family Finance Tracker · data stored on this device only": "Penjejak Kewangan Keluarga · data disimpan pada peranti ini sahaja",
+"Family Finance Tracker · synced via Firebase Firestore": "Penjejak Kewangan Keluarga · disegerak melalui Firebase Firestore",
+"Change My PIN": "Tukar PIN Saya",
+"Current PIN": "PIN semasa",
+"New PIN (4–6 digits)": "PIN baharu (4–6 digit)",
+"Confirm new PIN": "Sahkan PIN baharu",
+"Update PIN": "Kemas Kini PIN",
+"Firebase Setup / Sync": "Tetapan / Segerak Firebase",
+"Current mode": "Mod semasa",
+"Family ID (shared space)": "ID Keluarga (ruang dikongsi)",
+"Generate random ID": "Jana ID rawak",
+"Both phones must use the same ID (the share link includes it). A long random ID is hard to guess.": "Kedua-dua telefon mesti guna ID yang sama (pautan kongsi mengandunginya). ID rawak yang panjang sukar diteka.",
+"Firestore security rules": "Peraturan keselamatan Firestore",
+"Save & Connect": "Simpan & Sambung",
+"Preview": "Pratonton",
+"Emails and exports contain the real amounts.": "E-mel dan eksport mengandungi jumlah sebenar.",
+"Amounts are hidden in this preview. Emails and exports always contain the real amounts.": "Jumlah disembunyikan dalam pratonton ini. E-mel dan eksport sentiasa mengandungi jumlah sebenar.",
+"Email to": "E-mel kepada",
+"Send by Email": "Hantar melalui E-mel",
+"Share text": "Kongsi teks",
+"Copy text": "Salin teks",
+"CSV file": "Fail CSV",
+"Print / PDF": "Cetak / PDF",
+"Enter the amount owed shown on your card / BNPL app right now. Everything already logged stays in your history and reports — only entries after this moment will change this balance.": "Masukkan jumlah terhutang yang ditunjukkan dalam aplikasi kad / BNPL anda sekarang. Semua yang telah direkod kekal dalam sejarah dan laporan — hanya catatan selepas ini akan mengubah baki ini.",
+"Enter the balance your bank or e-wallet app shows right now. Everything already logged stays in your history and reports — only entries after this moment will change this balance.": "Masukkan baki yang ditunjukkan dalam aplikasi bank atau e-dompet anda sekarang. Semua yang telah direkod kekal dalam sejarah dan laporan — hanya catatan selepas ini akan mengubah baki ini.",
+"Enter the real balance shown in the app/bank on that date. Entries dated after it are added on top; earlier entries are ignored for this account (still kept in reports). Choose Now to just set today's balance — nothing already logged gets deducted again. Leave the date empty to treat it as the balance before all entries.": "Masukkan baki sebenar yang ditunjukkan dalam aplikasi/bank pada tarikh itu. Catatan selepas tarikh itu ditambah di atasnya; catatan lebih awal diabaikan untuk akaun ini (masih disimpan dalam laporan). Pilih Sekarang untuk menetapkan baki hari ini sahaja — apa yang telah direkod tidak akan ditolak lagi. Biarkan tarikh kosong untuk anggap ia baki sebelum semua catatan.",
+"Enter the balance your bank or e-wallet app shows": "Masukkan baki yang ditunjukkan dalam aplikasi bank atau e-dompet anda",
+"Tapping Paid logs an expense for": "Mengetik Dibayar merekod perbelanjaan untuk",
+"🔄 Settling a Pay Later bill (full or partial) moves money from one of your accounts to the card / BNPL. It lowers what you owe and that account, but is not counted as an expense again.": "🔄 Menyelesaikan bil Bayar Kemudian (penuh atau separa) memindahkan wang daripada salah satu akaun anda ke kad / BNPL. Ia mengurangkan hutang dan akaun itu, tetapi tidak dikira sebagai perbelanjaan sekali lagi.",
+"⇄ Moving money between your own accounts (e.g. topping up TnG eWallet from your bank) is neither income nor an expense — it only shifts the account balances.": "⇄ Memindahkan wang antara akaun anda sendiri (cth. tambah nilai TnG eWallet daripada bank) bukan pendapatan dan bukan perbelanjaan — ia hanya mengalihkan baki akaun.",
+"No income logged": "Tiada pendapatan direkod",
+"Limits apply to every month. Colours: green < 75%, amber 75–99%, red ≥ 100%.": "Had terpakai setiap bulan. Warna: hijau < 75%, jingga 75–99%, merah ≥ 100%.",
+"Tapping Paid": "Mengetik Dibayar",
+"Reset": "Set semula",
+"Last updated": "Kali terakhir dikemas kini",
+"Archived": "Diarkibkan",
+"archived": "diarkibkan",
+"Delete this transaction?": "Padam transaksi ini?",
+"Delete this log and its linked expense?": "Padam rekod ini dan perbelanjaan berkaitan?",
+"Delete this contribution and its linked transaction?": "Padam sumbangan ini dan transaksi berkaitan?",
+"Delete this contribution?": "Padam sumbangan ini?",
+"Copy all Local Mode data stored on this phone into the shared cloud database?": "Salin semua data Mod Setempat pada telefon ini ke pangkalan data awan yang dikongsi?",
+"Disconnect from Firebase on this phone? Cloud data stays in Firebase; this phone switches to Local Mode.": "Putuskan sambungan Firebase pada telefon ini? Data awan kekal dalam Firebase; telefon ini bertukar ke Mod Setempat.",
+"New Pay Later account (e.g. Maybank Visa, Atome)": "Akaun Bayar Kemudian baharu (cth. Maybank Visa, Atome)",
+"New wallet / account (e.g. Maybank Savings, GrabPay)": "Dompet / akaun baharu (cth. Maybank Savings, GrabPay)",
+"Loading…": "Memuatkan…",
+"Connecting to the cloud…": "Menyambung ke awan…",
+"Connecting to cloud…": "Menyambung ke awan…",
+"Taking a while. Check your internet connection or the Firebase config (gear icon).": "Mengambil masa agak lama. Semak sambungan internet atau konfigurasi Firebase (ikon gear).",
+"Share Link": "Pautan Kongsi",
+"Copy Link": "Salin Pautan",
+"Use Local Mode": "Guna Mod Setempat",
+"Back": "Kembali",
+"Cancel": "Batal",
+"OK": "OK",
+"Yes": "Ya",
+"No": "Tidak",
+"Next": "Seterusnya",
+"Done": "Selesai",
+"Welcome": "Selamat datang",
+"Switch to local mode": "Tukar ke mod setempat",
+"Lock": "Kunci",
+"Search": "Cari",
+"Show less": "Tunjuk kurang",
+"Increase": "Tambah",
+"Reconcile balance": "Selaraskan baki",
+"Enter an amount": "Masukkan jumlah",
+"Amount varies": "Jumlah berbeza",
+"Mark paid": "Tanda dibayar",
+"Mark Paid": "Tanda Dibayar",
+"Undo": "Buat asal",
+"Set Opening Balance": "Tetapkan Baki Permulaan",
+"Set": "Tetapkan",
+"Update": "Kemas kini",
+"Logged by": "Direkod oleh",
+"Overdue bills": "Bil lewat bayar",
+"Show all": "Tunjuk semua",
+"Available": "Tersedia",
+"Opening balance (before all entries)": "Baki permulaan (sebelum semua catatan)",
+"(before all entries)": "(sebelum semua catatan)",
+"Now (balance as of today)": "Sekarang (baki hari ini)",
+"Owed on": "Terhutang pada",
+"Owed on Credit Card": "Terhutang pada Kad Kredit",
+"Husband · Local Mode": "Suami · Mod Setempat",
+"Sept": "Sep",
+"Saved — reconnecting…": "Disimpan — menyambung semula…",
+"Settings saved": "Tetapan disimpan",
+"Backup downloaded": "Sandaran dimuat turun",
+"Backup imported": "Sandaran diimport",
+"Bill deleted": "Bil dipadam",
+"Budget removed": "Belanjawan dibuang",
+"Account deleted": "Akaun dipadam",
+"Check the email address": "Semak alamat e-mel",
+"Choose an expense type": "Pilih jenis perbelanjaan",
+"Choose the account paying": "Pilih akaun yang membayar",
+"Choose what you are settling": "Pilih apa yang anda selesaikan",
+"Choose which account paid": "Pilih akaun yang membayar",
+"Could not reach Firebase — using Local Mode on this phone for now": "Tidak dapat capai Firebase — menggunakan Mod Setempat pada telefon ini buat masa ini",
+"Current PIN is incorrect": "PIN semasa tidak betul",
+"Due day must be 1–31": "Hari tarikh bayar mesti 1–31",
+"Enter a limit above zero": "Masukkan had melebihi sifar",
+"Enter a target amount": "Masukkan jumlah sasaran",
+"Enter a valid amount": "Masukkan jumlah yang sah",
+"Enter the amount paid": "Masukkan jumlah yang dibayar",
+"Enter the expected amount": "Masukkan jumlah dijangka",
+"Enter the item or part name": "Masukkan nama item atau alat ganti",
+"Enter the odometer reading": "Masukkan bacaan odometer",
+"Give the bill a title": "Berikan tajuk untuk bil",
+"Goal deleted": "Matlamat dipadam",
+"Local data copied to cloud": "Data setempat disalin ke awan",
+"Log deleted": "Rekod dipadam",
+"Name the account": "Namakan akaun",
+"Name the vehicle": "Namakan kenderaan",
+"Name your goal": "Namakan matlamat anda",
+"New PINs do not match": "PIN baharu tidak sepadan",
+"Odometer updated": "Odometer dikemas kini",
+"PIN must be 4–6 digits": "PIN mesti 4–6 digit",
+"PIN updated": "PIN dikemas kini",
+"Payment undone": "Bayaran dibatalkan",
+"Pick a source / wallet": "Pilih sumber / dompet",
+"Pick or enter an amount": "Pilih atau masukkan jumlah",
+"Pick or type a category": "Pilih atau taip kategori",
+"Pick the account you paid with": "Pilih akaun yang anda guna untuk bayar",
+"Pick two different accounts": "Pilih dua akaun berbeza",
+"Renewal must be Road Tax or Insurance": "Pembaharuan mestilah Cukai Jalan atau Insurans",
+"Set the new expiry date": "Tetapkan tarikh tamat baharu",
+"Sync settings imported from link": "Tetapan segerak diimport daripada pautan",
+"That file is not a valid backup": "Fail itu bukan sandaran yang sah",
+"Transaction deleted": "Transaksi dipadam",
+"Vehicle deleted": "Kenderaan dipadam",
+"Vehicle saved": "Kenderaan disimpan",
+"Logged": "Direkod",
+"Downloaded": "Dimuat turun",
+"Transaction saved": "Transaksi disimpan",
+"Transaction added": "Transaksi ditambah",
+"Pay in full": "Bayar penuh",
+"Full": "Penuh",
+"Unlock with your PIN": "Buka kunci dengan PIN anda",
+"Wrong PIN": "PIN salah",
+"PINs do not match": "PIN tidak sepadan",
+"Too many attempts — wait": "Terlalu banyak percubaan — tunggu",
+"Settle Pay Later": "Selesaikan Bayar Kemudian",
+"Transfer between accounts": "Pindahan antara akaun",
+"Ledger": "Lejar",
+"(refund)": "(bayaran balik)",
+"Husband ·": "Suami ·",
+"Add Contribution": "Tambah Sumbangan",
+"Pay Later settlement": "Penyelesaian Bayar Kemudian",
+"Savings Goals": "Matlamat Simpanan",
+"Savings goals": "Matlamat Simpanan",
+"Bills": "Bil",
+"Spending by category": "Perbelanjaan mengikut kategori",
+"By person": "Mengikut individu",
+"Alerts": "Amaran",
+"Generated": "Dijana",
+"by": "oleh",
+"FAMILY FINANCE SUMMARY": "RINGKASAN KEWANGAN KELUARGA",
+"Family Finance Summary": "Ringkasan Kewangan Keluarga",
+"Family Finance Tracker": "Penjejak Kewangan Keluarga",
+"income": "pendapatan",
+"spent": "dibelanjakan",
+"OVER": "MELEBIHI",
+"OVERDUE": "LEWAT BAYAR",
+"paid": "dibayar",
+"due": "tarikh bayar",
+"now": "sekarang",
+"My Money spending": "Perbelanjaan Duit Saya",
+"Pay Later spending": "Perbelanjaan Bayar Kemudian",
+"Pay Later settled": "Bayar Kemudian diselesaikan",
+"Pay Later Settlement": "Penyelesaian Bayar Kemudian",
+"Settlement": "Penyelesaian",
+"Share": "Kongsi",
+"Payment": "Pembayaran",
+"Source": "Sumber",
+"Logged By": "Direkod Oleh",
+"Category / Source": "Kategori / Sumber",
+"By": "Oleh",
+"Limit": "Had",
+"Used": "Digunakan",
+"Bill": "Bil",
+"Due": "Tarikh Bayar",
+"Status": "Status",
+"Wallet": "Dompet",
+"Goal": "Matlamat",
+"Target": "Sasaran",
+"Progress": "Kemajuan",
+"Overview": "Gambaran Keseluruhan",
+"Wife ·": "Isteri ·",
+"Add a vehicle": "Tambah kenderaan",
+"Maintenance spend": "Perbelanjaan penyelenggaraan",
+"Edit Savings": "Sunting Simpanan",
+"Add to goal": "Tambah ke matlamat",
+"Contribution": "Sumbangan",
+"Contributions": "Sumbangan",
+"Press and hold": "Tekan dan tahan",
+"Welcome back": "Selamat kembali"
+};
+const RX_SRC = [
+[
+"RE:(\\d+)d left",
+"{1} hari lagi"
+],
+[
+"RE:(\\d+)d overdue",
+"lewat {1} hari"
+],
+[
+"RE:Expired (\\d+)d ago",
+"Tamat {1} hari lalu"
+],
+[
+"RE:([\\d,]+) km left",
+"{1} km lagi"
+],
+[
+"RE:([\\d,]+) km overdue",
+"lewat {1} km"
+],
+[
+"RE:(.+?): (.+?) expired (\\d+) days ago",
+"{1}: {2} tamat {3} hari lalu"
+],
+[
+"RE:(.+?): (.+?) expires today",
+"{1}: {2} tamat hari ini"
+],
+[
+"RE:(.+?): (.+?) expires in (\\d+) days",
+"{1}: {2} tamat dalam {3} hari"
+],
+[
+"Tapping Paid logs an expense for {1} under your name (🔄 Pay Later bills record a settlement instead, so nothing is double-counted). Bills marked “amount varies” ask for the actual amount first. Tap a bill to edit it.",
+"Mengetik Dibayar merekod perbelanjaan untuk {1} atas nama anda (bil 🔄 Bayar Kemudian merekod penyelesaian sebagai ganti, supaya tiada pengiraan berganda). Bil bertanda “jumlah berbeza” akan minta jumlah sebenar dahulu. Ketik bil untuk menyunting."
+],
+[
+"No income logged {1}, so this equals your expenses. It's the period's cash flow, not the money in your accounts (shown above). Log salary as Income into your bank to see what's left of it.",
+"Tiada pendapatan direkod {t1}, jadi ini sama dengan perbelanjaan anda. Ia aliran tunai tempoh ini, bukan wang dalam akaun anda (ditunjukkan di atas). Rekod gaji sebagai Pendapatan ke bank anda untuk lihat bakinya."
+],
+[
+"Paste into Firestore → Rules → Publish. The PIN locks the app screen only; anyone holding your config and Family ID could reach the data, so share the link only with your spouse.",
+"Tampal ke Firestore → Rules → Publish. PIN hanya mengunci skrin aplikasi; sesiapa yang memegang konfigurasi dan ID Keluarga anda boleh capai data, jadi kongsi pautan dengan pasangan anda sahaja."
+],
+[
+"Email opens your mail app with the summary filled in. To attach the full transaction list, tap CSV file or Print / PDF and pick your email app from the share or save menu.",
+"E-mel akan membuka aplikasi mel anda dengan ringkasan telah diisi. Untuk lampirkan senarai transaksi penuh, ketik Fail CSV atau Cetak / PDF dan pilih aplikasi e-mel anda daripada menu kongsi atau simpan."
+],
+[
+"Mark {1} paid for {2}. This records a 🔄 {3} settlement — it lowers what you owe and your available money without adding a new expense.",
+"Tanda {1} dibayar untuk {2}. Ini merekod penyelesaian 🔄 {t3} — ia mengurangkan hutang dan wang tersedia anda tanpa menambah perbelanjaan baharu."
+],
+[
+"Import {1} transactions, {2} bills, {3} goals and {4} contributions? Entries with the same ID will be overwritten.",
+"Import {1} transaksi, {2} bil, {3} matlamat dan {4} sumbangan? Catatan dengan ID yang sama akan ditimpa."
+],
+[
+"Delete {1} and its service history? Expenses already logged in Family Finance are kept.",
+"Padam {1} dan sejarah servisnya? Perbelanjaan yang telah direkod dalam Kewangan Keluarga dikekalkan."
+],
+[
+"At console.firebase.google.com create a project, then add a Web app (</> icon).",
+"Di console.firebase.google.com cipta projek, kemudian tambah Web app (ikon </>)."
+],
+[
+"Delete \"{1}\" and its contribution history? Linked transactions stay in your feed.",
+"Padam \"{1}\" dan sejarah sumbangannya? Transaksi berkaitan kekal dalam suapan anda."
+],
+[
+"Tap Share Link and open it on your spouse's phone — it arrives pre-configured.",
+"Ketik Pautan Kongsi dan buka pada telefon pasangan anda — ia sudah dikonfigurasi."
+],
+[
+"Open Build → Firestore Database → Create database, then set the rules below.",
+"Buka Build → Firestore Database → Create database, kemudian tetapkan peraturan di bawah."
+],
+[
+"Reset {1}'s PIN? They'll create a new one the next time they unlock.",
+"Set semula PIN {1}? Mereka akan cipta PIN baharu kali berikutnya mereka membuka kunci."
+],
+[
+"{1}: spending is higher than income logged (income − expenses = {2})",
+"{1}: perbelanjaan lebih tinggi daripada pendapatan yang direkod (pendapatan − perbelanjaan = {2})"
+],
+[
+"Paste the firebaseConfig object here and tap Save & Connect.",
+"Tampal objek firebaseConfig di sini dan ketik Simpan & Sambung."
+],
+[
+"Undo payment for {1}? Its expense transaction will be deleted.",
+"Batalkan bayaran untuk {1}? Transaksi perbelanjaannya akan dipadam."
+],
+[
+"\"{1}\" added as Shared — change owner in Settings → Accounts",
+"\"{1}\" ditambah sebagai Dikongsi — tukar pemilik dalam Tetapan → Akaun"
+],
+[
+"Delete \"{1}\"? Transactions already logged for it are kept.",
+"Padam \"{1}\"? Transaksi yang telah direkod untuknya dikekalkan."
+],
+[
+"Remove \"{1}\" from the list? Existing transactions keep it.",
+"Buang \"{1}\" daripada senarai? Transaksi sedia ada masih menyimpannya."
+],
+[
+"That is lower than the current {1}. Save anyway?",
+"Itu lebih rendah daripada {1} semasa. Simpan juga?"
+],
+[
+"Mark {1} paid for {2}. This logs an expense under {3}.",
+"Tanda {1} dibayar untuk {2}. Ini merekod perbelanjaan di bawah {3}."
+],
+[
+"Spending is higher than income logged",
+"Perbelanjaan lebih tinggi daripada pendapatan direkod"
+],
+[
+"New type “{1}” — saved for both of you",
+"Jenis baharu “{1}” — disimpan untuk kedua-dua anda"
+],
+[
+"{1} has used {2}% of its monthly budget",
+"{1} telah guna {2}% daripada belanjawan bulanannya"
+],
+[
+"Logged · {1} added to Family Finance",
+"Direkod · {1} ditambah ke Kewangan Keluarga"
+],
+[
+"{1} transactions in this period.",
+"{1} transaksi dalam tempoh ini."
+],
+[
+"{1} transaction in this period.",
+"{1} transaksi dalam tempoh ini."
+],
+[
+"\"{1}\" ({2}) saved for both of you",
+"\"{1}\" ({2}) disimpan untuk kedua-dua anda"
+],
+[
+"{1} is over budget — {2}% used",
+"{1} melebihi belanjawan — {2}% digunakan"
+],
+[
+"\"{1}\" saved for both of you",
+"\"{1}\" disimpan untuk kedua-dua anda"
+],
+[
+"Remove the budget for {1}?",
+"Buang belanjawan untuk {1}?"
+],
+[
+"{1} bought on Pay Later",
+"{1} dibeli secara Bayar Kemudian"
+],
+[
+"Maintenance spend {1}",
+"Perbelanjaan penyelenggaraan {1}"
+],
+[
+"{1} transactions on {2}",
+"{1} transaksi pada {2}"
+],
+[
+"Budget saved for {1}",
+"Belanjawan disimpan untuk {1}"
+],
+[
+"{1} transaction on {2}",
+"{1} transaksi pada {2}"
+],
+[
+"Last updated by {1}",
+"Kali terakhir dikemas kini oleh {1}"
+],
+[
+"{1}'s PIN was reset",
+"PIN {1} telah disetkan semula"
+],
+[
+"Invalid config: {1}",
+"Konfigurasi tidak sah: {1}"
+],
+[
+"Bill paid from {1}",
+"Bil dibayar dari {t1}"
+],
+[
+"{1} transactions",
+"{1} transaksi"
+],
+[
+"{1} transaction",
+"{1} transaksi"
+],
+[
+"Updated {1} by {2}",
+"Dikemas kini {1} oleh {2}"
+],
+[
+"Reset {1}'s PIN",
+"Set semula PIN {1}"
+],
+[
+"Transfer to {1}",
+"Pindah ke {t1}"
+],
+[
+"Top-up from {1}",
+"Tambah nilai dari {t1}"
+],
+[
+"(paid from {1})",
+"(dibayar dari {t1})"
+],
+[
+"{1} marked paid",
+"{1} ditanda dibayar"
+],
+[
+"Sync error: {1}",
+"Ralat segerak: {1}"
+],
+[
+"{1} this month",
+"{1} bulan ini"
+],
+[
+"Updated by {1}",
+"Dikemas kini oleh {1}"
+],
+[
+"Downloaded {1}",
+"Dimuat turun {1}"
+],
+[
+"Now {1} → due {2}",
+"Kini {1} → tiba tempoh {2}"
+],
+[
+"{1} this week",
+"{1} minggu ini"
+],
+[
+"{1} remaining",
+"baki {1}"
+],
+[
+"Pay Later {1}",
+"Bayar Kemudian {1}"
+],
+[
+"of {1} target",
+"daripada sasaran {1}"
+],
+[
+"Bills paid",
+"Bil dibayar"
+],
+[
+"Logged by {1}",
+"Direkod oleh {1}"
+],
+[
+"Paid {1} bill",
+"Bayar bil {t1}"
+],
+[
+"Owed on {1}: {2}",
+"Terhutang pada {t1}: {2}"
+],
+[
+"{1} due soon",
+"{1} hampir tiba tempoh"
+],
+[
+"My Money {1}",
+"Duit Saya {1}"
+],
+[
+"Ledger ({1})",
+"Lejar ({1})"
+],
+[
+"Welcome, {1}",
+"Selamat datang, {1}"
+],
+[
+"Pay {1} Bill",
+"Bayar Bil {t1}"
+],
+[
+"Settling {1}",
+"Menyelesaikan {t1}"
+],
+[
+"{1} entries",
+"{1} catatan"
+],
+[
+"Over by {1}",
+"Melebihi {1}"
+],
+[
+"{1} settled",
+"{1} diselesaikan"
+],
+[
+"Log for {1}",
+"Rekod untuk {1}"
+],
+[
+"Owed on {1}",
+"Terhutang pada {t1}"
+],
+[
+"Delete {1}?",
+"Padam {1}?"
+],
+[
+"{1} alerts",
+"{1} amaran"
+],
+[
+"Top Up {1}",
+"Tambah Nilai {t1}"
+],
+[
+"Full · {1}",
+"Penuh · {1}"
+],
+[
+"{1}% used",
+"{1}% digunakan"
+],
+[
+"{1} alert",
+"{1} amaran"
+],
+[
+"{1} entry",
+"{1} catatan"
+],
+[
+"{1} spent",
+"{1} dibelanjakan"
+],
+[
+"{1}/{2} paid",
+"{1}/{2} dibayar"
+],
+[
+"{1} added",
+"{1} ditambah"
+],
+[
+"· now {1}",
+"· kini {1}"
+],
+[
+"{1} left",
+"{1} lagi"
+],
+[
+"{1} bill",
+"Bil {t1}"
+],
+[
+"Paid {1}",
+"Dibayar {t1}"
+],
+[
+"from {1}",
+"dari {t1}"
+],
+[
+"Full {1}",
+"Penuh {1}"
+],
+[
+"Pay {1}",
+"Bayar {t1}"
+],
+[
+"Now {1}",
+"Kini {1}"
+],
+[
+"now {1}",
+"kini {1}"
+],
+[
+"of {1}",
+"daripada {1}"
+],
+[
+"{1} → {2}",
+"{t1} → {t2}"
+],
+[
+"by {1}",
+"sebelum {1}"
+],
+[
+"RE:(.+?): (.+?) — (.+)",
+"{1}: {2} — {t3}"
+]
+];
+const CATBM = { 'Groceries': 'Barangan Runcit', 'Dining': 'Makan & Minum', 'Petrol': 'Petrol & Tol', 'Utilities': 'Utiliti', 'Kids': 'Anak & Sekolah', 'Household': 'Keperluan Rumah', 'Bills': 'Bil & Pinjaman', 'Sports & Hobbies': 'Sukan & Hobi', 'Vehicle Maintenance': 'Penyelenggaraan Kenderaan', 'Salary': 'Gaji', 'Bonus': 'Bonus', 'Side Hustle': 'Pendapatan Sampingan', 'Dividends': 'Dividen', 'Refund': 'Bayaran Balik', 'Transfer': 'Pindahan', 'Pay Later Settlement': 'Penyelesaian Bayar Kemudian', 'Savings Transfer': 'Pindahan Simpanan', 'Savings Withdrawal': 'Pengeluaran Simpanan' };
+const PARTBM = { 'Engine Oil': 'Minyak Enjin', 'Tyres': 'Tayar', 'Battery': 'Bateri', 'Brake Pads': 'Pad Brek', 'CVT / Belt': 'CVT / Tali Sawat', 'Road Tax': 'Cukai Jalan', 'Insurance': 'Insurans', 'General Service': 'Servis Am' };
+
+const CATEN = { Petrol: 'Petrol & Tolls', Bills: 'Bills & Loans', Kids: 'Kids & School' };
+const CATKEY = {};
+for (const k in CATBM) { CATKEY[k.toLowerCase()] = k; CATKEY[CATBM[k].toLowerCase()] = k; }
+Object.assign(CATKEY, { 'petrol & tolls': 'Petrol', 'bills & loans': 'Bills', 'kids & school': 'Kids', 'petrol and tolls': 'Petrol', 'bills and loans': 'Bills' });
+const catKey = c => CATKEY[String(c == null ? '' : c).trim().toLowerCase()] || null;
+const catL = c => { const k = catKey(c); if (!k) return c; return lang === 'bm' ? CATBM[k] : (CATEN[k] || k); };
+const catH = c => catKey(c) ? esc(catL(c)) : `<span data-nt>${esc(c)}</span>`;
+const sameCat = (a, b) => { a = String(a || '').trim().toLowerCase(); b = String(b || '').trim().toLowerCase(); if (!a || !b) return false; if (a === b) return true; const ka = catKey(a), kb = catKey(b); return !!ka && ka === kb; };
+const PARTKEY = {}; for (const k in PARTBM) { PARTKEY[k.toLowerCase()] = k; PARTKEY[PARTBM[k].toLowerCase()] = k; }
+const partKey = p => PARTKEY[String(p == null ? '' : p).trim().toLowerCase()] || null;
+const partL = p => { const k = partKey(p); return k && lang === 'bm' ? PARTBM[k] : p; };
+
+const _rx = RX_SRC.map(([p, t]) => p.startsWith('RE:') ? [new RegExp('^' + p.slice(3) + '$'), t] : [new RegExp('^' + p.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\d\}/g, '((?:(?! · ).)+?)') + '$'), t]);
+const _trc = new Map();
+function trCore(s) {
+  if (!s || !/[A-Za-z]/.test(s)) return s;
+  if (_trc.has(s)) return _trc.get(s);
+  let r = s;
+  if (Object.prototype.hasOwnProperty.call(BM, s)) r = BM[s];
+  else {
+    let done = false;
+    for (const [re, tpl] of _rx) {
+      const m = s.match(re); if (!m) continue;
+      r = tpl.replace(/\{(t?)(\d)\}/g, (x, t, n) => { const v = m[+n] || ''; return t ? trCore(v) : v; }); done = true; break;
+    }
+    if (!done) {
+      const lead = (s.match(/^[^\p{L}\p{N}]*/u) || [''])[0], trail = (s.slice(lead.length).match(/[\s×›→…:)]*$/) || [''])[0], core = s.slice(lead.length, s.length - trail.length);
+      if ((lead || trail) && core && core !== s && /[A-Za-z]/.test(core)) {
+        const c2 = trCore(core); if (c2 !== core) r = lead + c2 + trail;
+      }
+      if (r === s && s.includes(' · ')) { const p = s.split(' · '), q = p.map(trCore); if (q.some((x, i) => x !== p[i])) r = q.join(' · '); }
+      if (r === s && s.includes(': ')) { const i = s.indexOf(': '), a = s.slice(0, i), b = s.slice(i + 2), a2 = trCore(a), b2 = trCore(b); if (a2 !== a || b2 !== b) r = a2 + ': ' + b2; }
+    }
+  }
+  if (_trc.size > 4000) _trc.clear();
+  _trc.set(s, r); return r;
+}
+function trStr(s) {
+  if (lang !== 'bm' || !s) return s;
+  const m = s.match(/^(\s*)([\s\S]*?)(\s*)$/); if (!m[2]) return s;
+  return m[1] + trCore(m[2]) + m[3];
+}
+const T = trStr;
+const TSKIP = 'script,style,textarea,pre,code,[data-nt],[contenteditable]';
+function trText(n) {
+  const p = n.parentNode; if (!p || !p.closest || p.closest(TSKIP)) return;
+  const v = n.data;
+  if (n.__t !== undefined && v === n.__t) return;
+  n.__o = v;
+  const t = trStr(v); n.__t = t; if (t !== v) n.data = t;
+}
+const TATTR = ['placeholder', 'aria-label', 'title'];
+function trAttr(el, a) {
+  if (!el.getAttribute || el.closest(TSKIP.replace(',[contenteditable]', ''))) return;
+  const v = el.getAttribute(a); if (v == null) return;
+  const st = el.__ta || (el.__ta = {});
+  if (st[a] && st[a].t === v) return;
+  const t = trStr(v); st[a] = { o: v, t }; if (t !== v) el.setAttribute(a, t);
+}
+function trWalk(root) {
+  if (root.nodeType === 3) return trText(root);
+  if (root.nodeType !== 1) return;
+  if (/^(SCRIPT|STYLE)$/.test(root.tagName)) return;
+  if (root.closest && root.closest('[data-nt]')) return;
+  TATTR.forEach(a => root.hasAttribute && root.hasAttribute(a) && trAttr(root, a));
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  let n; while ((n = w.nextNode())) { if (n.nodeType === 3) trText(n); else TATTR.forEach(a => n.hasAttribute(a) && trAttr(n, a)); }
+}
+function trRestore(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  let n; while ((n = w.nextNode())) {
+    if (n.nodeType === 3) { if (n.__t !== undefined && n.data === n.__t && n.__o !== undefined) { n.data = n.__o; } n.__t = undefined; }
+    else if (n.__ta) { for (const a in n.__ta) { if (n.getAttribute(a) === n.__ta[a].t) n.setAttribute(a, n.__ta[a].o); } n.__ta = null; }
+  }
+}
+let _mo = null;
+function trObserve(on) {
+  if (_mo) { _mo.disconnect(); _mo = null; }
+  if (!on) return;
+  _mo = new MutationObserver(ms => {
+    for (const m of ms) {
+      if (m.type === 'childList') m.addedNodes.forEach(trWalk);
+      else if (m.type === 'characterData') trText(m.target);
+      else if (m.type === 'attributes') trAttr(m.target, m.attributeName);
+    }
+  });
+  _mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: TATTR });
+}
+function applyLang() {
+  document.documentElement.lang = lang === 'bm' ? 'ms' : 'en';
+  _trc.clear(); trObserve(false); trRestore(document.body);
+  if (lang === 'bm') { trWalk(document.body); trObserve(true); }
+}
+function langPill(light) {
+  const on = light ? 'bg-white text-teal-800' : 'bg-teal-600 text-white', off = light ? 'text-white/80' : 'text-slate-500 dark:text-slate-400';
+  return `<span class="inline-flex shrink-0 rounded-full p-0.5 ${light ? 'bg-white/15' : 'bg-slate-200/80 dark:bg-slate-800'}" role="group" aria-label="Language" data-nt>
+    ${['en', 'bm'].map(l => `<button type="button" data-act="setLang" data-l="${l}" aria-pressed="${lang === l}" class="px-2 h-7 rounded-full text-[11px] font-extrabold tracking-wide transition ${lang === l ? on : off}">${l.toUpperCase()}</button>`).join('')}</span>`;
+}
+function setLang(l) {
+  l = l === 'bm' ? 'bm' : 'en'; if (l === lang) return;
+  lang = l; try { localStorage.setItem(LANGKEY, l); } catch (e) {}
+  if (me) render(); else if (typeof renderLock === 'function') renderLock();
+  if ($('#drawer') && $('#drawer').innerHTML.trim()) openDrawer();
+  document.querySelectorAll('[data-act="setLang"]').forEach(b => { const on = b.dataset.l === lang; b.setAttribute('aria-pressed', on); });
+  applyLang();
+  if (me) render();
+  document.querySelectorAll('.lang-seg [data-l]').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
+}
+['confirm', 'alert'].forEach(f => { const o = window[f].bind(window); window[f] = m => o(trStr(String(m))); });
+{ const o = window.prompt.bind(window); window.prompt = (m, d) => o(trStr(String(m)), d); }
+
 /* ---------------- Helpers ---------------- */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -170,11 +1203,11 @@ const parseAmt = v => r2(parseFloat(String(v).replace(/[^0-9.]/g, '')));
 const b64 = s => btoa(unescape(encodeURIComponent(s)));
 const ub64 = s => decodeURIComponent(escape(atob(s)));
 function addMonths(m, k) { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 + k, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; }
-function monthLabel(m, short) { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString('en-GB', { month: short ? 'short' : 'long', year: 'numeric' }); }
-function monthShort(m) { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString('en-GB', { month: 'short' }); }
+function monthLabel(m, short) { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString(LOC(), { month: short ? 'short' : 'long', year: 'numeric' }); }
+function monthShort(m) { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString(LOC(), { month: 'short' }); }
 function daysInMonth(m) { const [y, mo] = m.split('-').map(Number); return new Date(y, mo, 0).getDate(); }
-function fmtDate(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
-function fmtDateY(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
+function fmtDate(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }); }
+function fmtDateY(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: 'numeric' }); }
 function dayDiff(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5); }
 function weekRange() { const d = new Date(); const dow = (d.getDay() + 6) % 7; const s = new Date(d); s.setDate(d.getDate() - dow); const e = new Date(s); e.setDate(s.getDate() + 6); return [ymd(s), ymd(e)]; }
 function icons() { if (window.lucide) try { lucide.createIcons(); } catch (e) {} }
@@ -191,7 +1224,7 @@ const ui = {
   lock: { step: 'pick', profile: null, buf: '', stage: 'enter', first: '', err: '', fails: 0, until: 0 }
 };
 const S = () => data.settings;
-const nm = p => (S().names && S().names[p]) || (p === 'husband' ? 'Husband' : p === 'wife' ? 'Wife' : 'Unknown');
+const nm = p => { const d = p === 'husband' ? 'Husband' : p === 'wife' ? 'Wife' : 'Unknown', n = (S().names && S().names[p]) || d; return lang === 'bm' && n === d ? ({ Husband: 'Suami', Wife: 'Isteri', Unknown: 'Tidak diketahui' })[d] : n; };
 
 function normSettings(s) {
   s = s || {};
@@ -374,8 +1407,8 @@ function computeAlerts(m, txs = data.tx) {
   for (const [cat, lim] of Object.entries(S().budgets)) {
     if (!(lim > 0)) continue;
     const p = (sp[cat] || 0) / lim;
-    if (p >= 1) out.push({ lvl: 'red', key: 'b:' + cat, text: `${cat} is over budget — ${Math.round(p * 100)}% used` });
-    else if (p >= 0.8) out.push({ lvl: 'amber', key: 'b:' + cat, text: `${cat} has used ${Math.round(p * 100)}% of its monthly budget` });
+    if (p >= 1) out.push({ lvl: 'red', key: 'b:' + cat, text: `${catL(cat)} is over budget — ${Math.round(p * 100)}% used` });
+    else if (p >= 0.8) out.push({ lvl: 'amber', key: 'b:' + cat, text: `${catL(cat)} has used ${Math.round(p * 100)}% of its monthly budget` });
   }
   const lb = S().lowBal; const thr = lb.mode === 'pct' ? inc * (+lb.value || 0) / 100 : (+lb.value || 0); const rem = inc - exp;
   if ((inc > 0 || exp > 0) && rem < thr) {
@@ -400,8 +1433,8 @@ function billStatus(b, m) {
 }
 function billsFor(m) { return data.bills.filter(b => !b.startMonth || b.startMonth <= m).map(b => ({ b, st: billStatus(b, m) })).sort((x, y) => x.st.due.localeCompare(y.st.due) || x.b.title.localeCompare(y.b.title)); }
 function goalStats(g) { const cs = data.contribs.filter(c => c.goalId === g.id); let saved = 0, h = 0, w = 0; cs.forEach(c => { const a = +c.amount || 0; saved += a; if (c.by === 'husband') h += a; else if (c.by === 'wife') w += a; }); return { saved, h, w, cs }; }
-function canonType(kind, cat) { const L = kind === 'income' ? S().incomeTypes : S().expenseTypes; return L.find(x => x.toLowerCase() === cat.toLowerCase()) || cat; }
-function ensureType(kind, cat) { const key = kind === 'income' ? 'incomeTypes' : 'expenseTypes'; const L = S()[key]; if (!L.some(x => x.toLowerCase() === cat.toLowerCase())) { store.addType(key, cat, L); L.push(cat); } }
+function canonType(kind, cat) { cat = String(cat || '').trim(); const L = kind === 'income' ? S().incomeTypes : S().expenseTypes, k = catKey(cat); return L.find(x => x.toLowerCase() === cat.toLowerCase()) || (k && L.find(x => catKey(x) === k)) || k || cat; }
+function ensureType(kind, cat) { const key = kind === 'income' ? 'incomeTypes' : 'expenseTypes'; const L = S()[key]; if (!L.some(x => sameCat(x, cat))) { store.addType(key, cat, L); L.push(cat); } }
 /* Payment buckets: 'now' = My Money (one combined pool), 'later' = Pay Later (liability) */
 function normTx(t) {
   if (t.type === 'expense') {
@@ -565,11 +1598,12 @@ function modeBadge(light) {
 function renderHeader() {
   const n = nm(me), dot = garageAlerts().length > 0;
   $('#header').innerHTML = `
-  <div class="max-w-lg mx-auto px-4 py-3 flex items-center gap-2">
+  <div class="max-w-lg mx-auto px-3 py-3 flex items-center gap-1.5">
     <button data-act="drawer" class="hbtn relative" aria-label="Menu"><i data-lucide="menu"></i>${dot ? '<span class="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-slate-50 dark:ring-slate-950"></span>' : ''}</button>
-    <div class="w-10 h-10 shrink-0 rounded-full ${me === 'husband' ? 'bg-sky-500' : 'bg-pink-500'} text-white grid place-items-center font-bold">${esc((n[0] || '?').toUpperCase())}</div>
+    <div class="w-9 h-9 shrink-0 rounded-full max-[389px]:hidden ${me === 'husband' ? 'bg-sky-500' : 'bg-pink-500'} text-white grid place-items-center font-bold">${esc((n[0] || '?').toUpperCase())}</div>
     <div class="flex-1 min-w-0 ml-1"><div class="font-semibold truncate leading-tight">${esc(n)}</div>${modeBadge()}</div>
-    <button data-act="mask" class="hbtn ${masked ? '' : '!bg-teal-600 !text-white'}" aria-label="${masked ? 'Show amounts' : 'Hide amounts'}"><i data-lucide="${masked ? 'eye-off' : 'eye'}"></i></button>
+    ${langPill(false)}
+    <button data-act="mask" class="hbtn ${masked ? '' : '!bg-teal-600 !text-white'}" title="${masked ? 'Show amounts' : 'Hide amounts'}" aria-label="${masked ? 'Show amounts' : 'Hide amounts'}"><i data-lucide="${masked ? 'eye-off' : 'eye'}"></i></button>
     <button data-act="theme" class="hbtn" aria-label="Toggle theme"><i data-lucide="${isDark() ? 'sun' : 'moon'}"></i></button>
     <button data-act="lock" class="hbtn" aria-label="Lock / switch user"><i data-lucide="lock"></i></button>
   </div>`;
@@ -581,7 +1615,7 @@ function openDrawer() {
       <div class="flex items-center gap-3 mb-5"><div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-700 grid place-items-center text-white"><i data-lucide="wallet" class="w-6 h-6"></i></div>
         <div class="min-w-0"><div class="font-extrabold leading-tight">Family Hub</div><div class="text-xs text-slate-500 truncate">${esc(nm(me))} · ${syncStatus === 'synced' ? 'Cloud Synced' : syncStatus === 'local' ? 'Local Mode' : 'Syncing'}</div></div></div>
       <nav class="space-y-1">${item('module', 'data-m="finance"', 'layout-dashboard', 'Family Finance', ui.module === 'finance')}${item('module', 'data-m="garage"', 'car-front', 'Vehicle Garage', ui.module === 'garage', al.length || '')}${item('drawerSettings', '', 'settings', 'Settings &amp; Sync', false)}</nav>
-      <div class="mt-auto"><button data-act="drawerLock" class="w-full flex items-center gap-3 px-3 py-3 rounded-2xl text-left text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="lock" class="w-5 h-5"></i>Lock / Switch user</button></div></aside></div>`;
+      <div class="mt-auto"><div class="flex items-center justify-between px-3 py-3"><span class="flex items-center gap-3 text-slate-500 font-medium"><i data-lucide="languages" class="w-5 h-5"></i>Language</span>${langPill(false)}</div><button data-act="drawerLock" class="w-full flex items-center gap-3 px-3 py-3 rounded-2xl text-left text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="lock" class="w-5 h-5"></i>Lock / Switch user</button></div></aside></div>`;
   icons();
 }
 function closeDrawer() { $('#drawer').innerHTML = ''; }
@@ -635,7 +1669,7 @@ function viewDash() {
     ${nowStrip()}
     <div class="flex items-baseline justify-between gap-2 mt-4"><div class="text-[11px] uppercase tracking-wide font-semibold text-slate-500">Remaining balance · ${ui.tf === 'today' ? 'today' : ui.tf === 'week' ? 'this week' : 'this month'}</div><div class="text-[10px] text-slate-400 whitespace-nowrap">Income − Expenses</div></div>
     <div class="text-3xl font-extrabold tracking-tight mt-0.5 ${!masked && s.net < 0 ? 'text-rose-600 dark:text-rose-400' : ''}">${money(s.net)}</div>
-    ${s.inc === 0 && s.exp > 0 ? `<div class="mt-2 text-[11px] leading-relaxed rounded-xl bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300 p-2.5">No income logged ${ui.tf === 'today' ? 'today' : ui.tf === 'week' ? 'this week' : 'this month'}, so this equals your expenses. It's the period's cash flow, not the money in your accounts (shown above). Log salary as <b>Income</b> into your bank to see what's left of it.</div>` : ''}
+    ${s.inc === 0 && s.exp > 0 ? `<div class="mt-2 text-[11px] leading-relaxed rounded-xl bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300 p-2.5">No income logged ${ui.tf === 'today' ? 'today' : ui.tf === 'week' ? 'this week' : 'this month'}, so this equals your expenses. It's the period's cash flow, not the money in your accounts (shown above). Log salary as Income into your bank to see what's left of it.</div>` : ''}
     <div class="grid grid-cols-2 gap-3 mt-4">
       <div class="rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 p-3"><div class="flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"><i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i>Income</div><div class="font-bold mt-1 truncate">${money(s.inc)}</div></div>
       <div class="rounded-2xl bg-rose-50 dark:bg-rose-500/10 p-3"><div class="flex items-center gap-1 text-xs font-medium text-rose-700 dark:text-rose-300"><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>Expenses</div><div class="font-bold mt-1 truncate">${money(s.exp)}</div></div>
@@ -763,7 +1797,7 @@ function budgetRow(cat, lim, spent) {
   const col = p >= 1 ? 'bg-rose-500' : p >= .75 ? 'bg-amber-500' : 'bg-emerald-500';
   const tc = p >= 1 ? 'text-rose-600 dark:text-rose-400' : p >= .75 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400';
   return `<button data-act="editBudget" data-cat="${esc(cat)}" class="w-full text-left py-2.5">
-    <div class="flex justify-between items-baseline gap-2"><span class="font-medium truncate">${esc(cat)}</span><span class="text-xs font-bold ${tc}">${pct}%</span></div>
+    <div class="flex justify-between items-baseline gap-2"><span class="font-medium truncate">${catH(cat)}</span><span class="text-xs font-bold ${tc}">${pct}%</span></div>
     <div class="h-2 mt-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full ${col} rounded-full transition-all" style="width:${Math.min(100, pct)}%"></div></div>
     <div class="flex justify-between gap-2 text-xs text-slate-500 mt-1"><span>${money(spent)} / ${money(lim)}</span><span class="${rem < 0 ? 'text-rose-600 dark:text-rose-400 font-medium' : ''}">${rem < 0 ? 'Over by ' + money(-rem) : money(rem) + ' left'}</span></div></button>`;
 }
@@ -820,8 +1854,8 @@ function txRow(t) {
   const srcBadge = `<span class="st truncate max-w-[45%] ${later ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300' : inc ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'}">${srcTxt}</span>`;
   const badges = cp ? `<span class="badge !bg-blue-100 !text-blue-700 dark:!bg-blue-500/15 dark:!text-blue-300">🔄 Settled</span><span class="st truncate max-w-[45%] bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">${acctIcon(t.source)} ${esc(acctFull(t.source))}</span>`
     : tr ? `<span class="badge">⇄ Transfer</span>`
-    : `<span class="badge">${esc(t.category)}</span>` + srcBadge;
-  const note = t.note ? esc(t.note) : cp ? `${esc(acctFull(t.source))} bill` : tr ? `${esc(acctFull(t.from))} → ${esc(acctFull(t.to))}` : '<span class="text-slate-400">No note</span>';
+    : `<span class="badge">${catH(t.category)}</span>` + srcBadge;
+  const note = t.note ? `<span data-nt>${esc(txNote(t))}</span>` : cp ? `${esc(acctFull(t.source))} bill` : tr ? `${esc(acctFull(t.from))} → ${esc(acctFull(t.to))}` : '<span class="text-slate-400">No note</span>';
   const extra = cp && t.from ? ` · from ${esc(acctFull(t.from))}` : tr && t.note ? ` · ${esc(acctFull(t.from))} → ${esc(acctFull(t.to))}` : '';
   return `<button data-act="editTx" data-id="${t.id}" class="w-full flex items-center gap-3 py-2.5 px-1 text-left">
     <div class="w-10 h-10 rounded-2xl grid place-items-center shrink-0 ${tileCls}"><i data-lucide="${tr ? 'arrow-left-right' : cp ? 'refresh-cw' : inc ? 'arrow-down-left' : 'arrow-up-right'}" class="w-5 h-5"></i></div>
@@ -843,10 +1877,10 @@ function recentCard() {
    Transactions
    ===================================================================== */
 const shiftDay = (d, n) => { const [y, m, dd] = d.split('-').map(Number); return ymd(new Date(y, m - 1, dd + n)); };
-const fmtDayLong = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); };
+const fmtDayLong = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString(LOC(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); };
 function viewTx() {
   const pills = [['all', 'All'], ['expense', 'Expenses'], ['income', 'Income'], ['now', '💵 My Money'], ['later', '🕒 Pay Later'], ['husband', nm('husband')], ['wife', nm('wife')]];
-  const cats = [...new Set(data.tx.map(t => t.category).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const cats = [...new Set(data.tx.map(t => catKey(t.category) || t.category).filter(Boolean))].sort((a, b) => String(catL(a)).localeCompare(String(catL(b))));
   const dayNav = ui.txDate ? `<div class="flex items-center gap-2">
       <button data-act="dayShift" data-d="-1" class="pill !px-3 flex items-center gap-1"><i data-lucide="chevron-left" class="w-4 h-4"></i>Prev Day</button>
       <div class="flex-1 text-center text-sm font-semibold truncate">${esc(fmtDayLong(ui.txDate))}</div>
@@ -856,7 +1890,7 @@ function viewTx() {
   return `<div class="relative"><i data-lucide="search" class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
     <input id="txSearch" class="input !pl-11 !bg-white dark:!bg-slate-900" placeholder="Search note, type, source or amount" value="${esc(ui.txSearch)}" autocomplete="off" type="search"></div>
   <div class="flex gap-2"><button data-act="pickDate" class="pill ${ui.txDate ? 'on' : ''} shrink-0 flex items-center gap-1.5"><span>📅</span>${ui.txDate ? esc(fmtDate(ui.txDate)) : 'Pick Date'}</button>
-    <select id="txCat" class="input !py-2 !text-sm !bg-white dark:!bg-slate-900 flex-1 min-w-0" aria-label="Filter by category"><option value="">All categories</option>${cats.map(c => `<option value="${esc(c)}" ${ui.txCat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+    <select id="txCat" class="input !py-2 !text-sm !bg-white dark:!bg-slate-900 flex-1 min-w-0" aria-label="Filter by category"><option value="">All categories</option>${cats.map(c => `<option value="${esc(c)}" ${ui.txCat === c ? 'selected' : ''}>${esc(catL(c))}</option>`).join('')}</select></div>
   ${dayNav}
   <div class="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4">${pills.map(([k, l]) => `<button data-act="txFilter" data-f="${k}" class="pill ${ui.txFilter === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
   <div id="txList"></div>`;
@@ -866,7 +1900,7 @@ function txFiltered() {
   const q = ui.txSearch.trim().toLowerCase(), qn = q.replace(/[^0-9.]/g, ''), f = ui.txFilter;
   return data.tx.filter(t => {
     if (ui.txDate) { if (t.date !== ui.txDate) return false; } else if (ui.txMonth && !t.date.startsWith(ui.txMonth)) return false;
-    if (ui.txCat && t.category !== ui.txCat) return false;
+    if (ui.txCat && !sameCat(t.category, ui.txCat)) return false;
     const gen = t.type === 'expense' || t.type === 'income';
     if (f === 'expense' && t.type !== 'expense') return false;
     if (f === 'income' && t.type !== 'income') return false;
@@ -875,7 +1909,7 @@ function txFiltered() {
     if ((f === 'husband' || f === 'wife') && t.loggedBy !== f) return false;
     if (!q) return true;
     const amt = +t.amount || 0;
-    return (t.note || '').toLowerCase().includes(q) || (t.category || '').toLowerCase().includes(q) || nm(t.loggedBy).toLowerCase().includes(q) || methodLabel(t).includes(q)
+    return (t.note || '').toLowerCase().includes(q) || (t.category || '').toLowerCase().includes(q) || String(catL(t.category) || '').toLowerCase().includes(q) || nm(t.loggedBy).toLowerCase().includes(q) || methodLabel(t).includes(q)
       || (qn && (amt.toFixed(2).includes(qn) || String(amt).includes(qn)));
   });
 }
@@ -957,7 +1991,7 @@ function budgetsPanel() {
   } else html += `<div class="card text-center py-8"><i data-lucide="gauge" class="w-8 h-8 mx-auto text-slate-300"></i><p class="text-sm text-slate-500 mt-2">No budgets yet. Set a monthly limit for any expense type.</p></div>`;
   html += `<button data-act="addBudget" class="btn-primary w-full"><i data-lucide="plus" class="w-4 h-4"></i>Set Budget Limit</button>`;
   if (unb.length) html += `<div class="card"><h3 class="ctitle mb-1">Spending without a budget</h3>${unb.map(([c, v]) => `
-    <div class="flex items-center justify-between py-2 gap-2"><div class="min-w-0"><div class="font-medium truncate">${esc(c)}</div><div class="text-xs text-slate-500">${money(v)} this month</div></div>
+    <div class="flex items-center justify-between py-2 gap-2"><div class="min-w-0"><div class="font-medium truncate">${catH(c)}</div><div class="text-xs text-slate-500">${money(v)} this month</div></div>
     <button data-act="editBudget" data-cat="${esc(c)}" class="btn-ghost !py-2 !px-3 text-xs">Set limit</button></div>`).join('')}</div>`;
   html += `<p class="hint px-1">Limits apply to every month. Colours: green &lt; 75%, amber 75–99%, red ≥ 100%.</p>`;
   return html;
@@ -974,7 +2008,7 @@ function billsPanel() {
     <div class="card !py-1"><div class="divide-y divide-slate-100 dark:divide-slate-800">${all.map(x => billRow(x, m)).join('')}</div></div>`;
   else html += `<div class="card text-center py-8"><i data-lucide="receipt" class="w-8 h-8 mx-auto text-slate-300"></i><p class="text-sm text-slate-500 mt-2">${data.bills.length ? 'No bills were active in this month.' : 'No recurring bills yet. Add mortgage, car loan, Unifi, insurance…'}</p></div>`;
   html += `<button data-act="addBill" class="btn-primary w-full"><i data-lucide="plus" class="w-4 h-4"></i>Add Recurring Bill</button>
-    <p class="hint px-1">Tapping <b>Paid</b> logs an expense for ${monthLabel(m)} under your name (🔄 Pay Later bills record a settlement instead, so nothing is double-counted). Bills marked “amount varies” ask for the actual amount first. Tap a bill to edit it.</p>`;
+    <p class="hint px-1">Tapping Paid logs an expense for ${monthLabel(m)} under your name (🔄 Pay Later bills record a settlement instead, so nothing is double-counted). Bills marked “amount varies” ask for the actual amount first. Tap a bill to edit it.</p>`;
   return html;
 }
 
@@ -1042,9 +2076,9 @@ function refreshCombo(id, list) {
   if (list) comboLists[id] = list;
   const inp = document.getElementById(id), box = document.getElementById(id + '_chips'); if (!inp || !box) return;
   const raw = inp.value.trim(), q = raw.toLowerCase(), L = comboLists[id] || [];
-  const exact = L.some(x => x.toLowerCase() === q);
-  const items = exact || !q ? L : L.filter(x => x.toLowerCase().includes(q));
-  box.innerHTML = items.map(x => `<button type="button" data-act="comboPick" data-id="${id}" data-v="${esc(x)}" class="chip ${x.toLowerCase() === q ? 'chip-on' : ''}">${esc(x)}</button>`).join('')
+  const exact = L.some(x => sameCat(x, q));
+  const items = exact || !q ? L : L.filter(x => x.toLowerCase().includes(q) || String(catL(x)).toLowerCase().includes(q));
+  box.innerHTML = items.map(x => `<button type="button" data-act="comboPick" data-id="${id}" data-v="${esc(catL(x))}" class="chip ${sameCat(x, q) ? 'chip-on' : ''}">${catH(x)}</button>`).join('')
     + (q && !exact ? `<span class="chip chip-new"><i data-lucide="plus" class="w-3.5 h-3.5"></i>New type “${esc(raw)}” — saved for both of you</span>` : '');
   icons();
 }
@@ -1068,7 +2102,7 @@ function openTxSheet(t, preset = {}) {
   const typeBtn = (k, l) => `<button type="button" data-t="${k}" style="font-size:13px">${l}</button>`;
   const body = `<form id="txForm" class="space-y-4" autocomplete="off">
     <div class="seg" id="txType">${typeBtn('expense', 'Expense −')}${typeBtn('income', 'Income +')}${typeBtn('cardpay', '🔄 Settle')}${typeBtn('transfer', '⇄ Transfer')}</div>
-    <div id="cpInfo" class="hidden rounded-2xl bg-blue-50 dark:bg-blue-500/10 text-blue-900 dark:text-blue-200 p-3 text-xs leading-relaxed">🔄 Settling a Pay Later bill (full or partial) moves money from one of your accounts to the card / BNPL. It lowers what you owe and that account, but is <b>not</b> counted as an expense again.</div>
+    <div id="cpInfo" class="hidden rounded-2xl bg-blue-50 dark:bg-blue-500/10 text-blue-900 dark:text-blue-200 p-3 text-xs leading-relaxed">🔄 Settling a Pay Later bill (full or partial) moves money from one of your accounts to the card / BNPL. It lowers what you owe and that account, but is not counted as an expense again.</div>
     <div id="trInfo" class="hidden rounded-2xl bg-slate-100 dark:bg-slate-800 p-3 text-xs leading-relaxed">⇄ Moving money between your own accounts (e.g. topping up TnG eWallet from your bank) is neither income nor an expense — it only shifts the account balances.</div>
     <div><label class="lbl">Amount</label><div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">${esc(S().currency)}</span>
       <input id="fAmt" class="input !pl-14 !text-2xl !font-bold" type="text" inputmode="decimal" placeholder="0.00" value="${t ? (+t.amount).toFixed(2) : ''}"></div></div>
@@ -1080,7 +2114,7 @@ function openTxSheet(t, preset = {}) {
     <div id="rowSettle" class="space-y-3"><div><label class="lbl">Settling</label><div id="setBox" class="flex flex-wrap gap-1.5"></div><div id="setBal" class="hint"></div></div>
       <div><label class="lbl">Paid from</label><div id="fromBox" class="flex flex-wrap gap-1.5"></div></div></div>
     <div id="rowTransfer" class="space-y-3"><div><label class="lbl">From</label><div id="trFrom" class="flex flex-wrap gap-1.5"></div></div><div><label class="lbl">To</label><div id="trTo" class="flex flex-wrap gap-1.5"></div></div></div>
-    <div id="rowCat"><label class="lbl">Type / Category</label>${combo('fCat', t && (t.type === 'expense' || t.type === 'income') ? t.category : '')}</div>
+    <div id="rowCat"><label class="lbl">Type / Category</label>${combo('fCat', t && (t.type === 'expense' || t.type === 'income') ? catL(t.category) : '')}</div>
     <div><label class="lbl">Note</label><input id="fNote" class="input" maxlength="140" value="${esc(t ? t.note || '' : '')}" placeholder="Optional description"></div>
     <div><label class="lbl">Date</label><input id="fDate" type="date" class="input" value="${t ? t.date : todayStr()}"></div>
     ${edit ? `<div class="text-xs text-slate-500">Logged by ${esc(nm(t.loggedBy))}${t.updatedBy && t.updatedBy !== t.loggedBy ? ' · edited by ' + esc(nm(t.updatedBy)) : ''}${t.billId ? ' · from a recurring bill' : ''}${t.goalId ? ' · linked to a savings goal' : ''}</div>` : ''}
@@ -1202,12 +2236,13 @@ function openQuick(mode, id) {
 }
 
 /* ---- Account ledger & editing ---- */
+function txNote(t) { if (t.vehicleLogId) { const l = data.vlogs.find(x => x.id === t.vehicleLogId), v = l && data.vehicles.find(x => x.id === l.vehicleId); if (l && v) return `${v.name} - ${partL(l.item)}`; } return t.note; }
 function ledgerTitle(t, a) {
   const is = ref => (acct(ref) || {}).id === a.id;
   if (t.type === 'transfer') return is(t.from) ? `Transfer to ${acctFull(t.to)}` : `Top-up from ${acctFull(t.from)}`;
   if (t.type === 'cardpay') return is(t.source) ? `Bill paid from ${acctFull(t.from)}` : `Paid ${acctFull(t.source)} bill`;
-  if (t.type === 'income') return `${t.category}${t.bucket === 'later' ? ' (refund)' : ''}`;
-  return t.category;
+  if (t.type === 'income') return `${catL(t.category)}${t.bucket === 'later' ? ' (refund)' : ''}`;
+  return catL(t.category);
 }
 function openLedger(id) {
   const B = acctBalances(), r = B.byId[id]; if (!r) return;
@@ -1240,7 +2275,7 @@ function openAcctSheet(a, preset = {}) {
   let type = a ? a.type : (preset.kind === 'later' ? 'card' : 'bank'), owner = a ? a.owner : (preset.owner || me || 'shared');
   const rec = !!(preset.reconcile && a);
   const body = `<form id="acForm" class="space-y-4" autocomplete="off">
-    ${rec ? `<p class="text-sm rounded-2xl bg-teal-50 dark:bg-teal-500/10 text-teal-900 dark:text-teal-200 p-3">Enter the ${a.kind === 'later' ? 'amount owed shown on your card / BNPL app' : 'balance your bank or e-wallet app shows'} <b>right now</b>. Everything already logged stays in your history and reports — only entries after this moment will change this balance.</p>` : ''}
+    ${rec ? `<p class="text-sm rounded-2xl bg-teal-50 dark:bg-teal-500/10 text-teal-900 dark:text-teal-200 p-3">Enter the ${a.kind === 'later' ? 'amount owed shown on your card / BNPL app' : 'balance your bank or e-wallet app shows'} right now. Everything already logged stays in your history and reports — only entries after this moment will change this balance.</p>` : ''}
     <div><label class="lbl">Account name</label><input id="acN" class="input" maxlength="30" placeholder="e.g. Maybank Savings, TnG eWallet" value="${esc(a ? a.name : '')}"></div>
     <div><label class="lbl">Owner</label>${ownerSegHtml('acO', owner).replace('⌂ Shared', '⌂ Shared Family')}</div>
     <div><label class="lbl">Type</label><div id="acT" class="flex flex-wrap gap-1.5">${Object.entries(ACCT_TYPES).map(([k, [ic, l]]) => `<button type="button" data-ty="${k}" class="chip">${ic} ${l}</button>`).join('')}</div>
@@ -1249,7 +2284,7 @@ function openAcctSheet(a, preset = {}) {
       <div><label class="lbl" id="acAL">Opening balance</label><div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">${esc(S().currency)}</span>
         <input id="acA" class="input !pl-14 !text-xl !font-bold !bg-white dark:!bg-slate-900" inputmode="decimal" placeholder="0.00" value="${!rec && a && +a.openAmt ? (+a.openAmt).toFixed(2) : ''}"></div></div>
       <div><label class="lbl">Balance as of</label><div class="flex gap-2"><input id="acD" type="date" class="input !bg-white dark:!bg-slate-900" value="${rec ? todayStr() : a ? a.openDate || '' : todayStr()}"><button type="button" id="acNow" class="btn-ghost !px-3 shrink-0">Now</button></div>
-        <p class="hint">Enter the real balance shown in the app/bank on that date. Entries dated <b>after</b> it are added on top; earlier entries are ignored for this account (still kept in reports). Choose <b>Now</b> to just set today's balance — nothing already logged gets deducted again. Leave the date empty to treat it as the balance before all entries.</p></div></div>
+        <p class="hint">Enter the real balance shown in the app/bank on that date. Entries dated after it are added on top; earlier entries are ignored for this account (still kept in reports). Choose Now to just set today's balance — nothing already logged gets deducted again. Leave the date empty to treat it as the balance before all entries.</p></div></div>
     <div class="flex gap-2">${edit ? `<button type="button" id="acDel" class="btn-danger">${used ? (a.archived ? 'Unarchive' : 'Archive') : '<i data-lucide="trash-2" class="w-5 h-5"></i>'}</button>` : ''}
       <button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Account' : 'Add Account'}</button></div></form>`;
   openSheet(rec ? 'Reconcile ' + esc(a.name) : edit ? 'Edit Account' : 'New Account', body, root => {
@@ -1290,7 +2325,7 @@ function openAcctSheet(a, preset = {}) {
 function openBudgetSheet(cat) {
   const exists = !!(cat && S().budgets[cat] > 0);
   const body = `<form id="bForm" class="space-y-4" autocomplete="off">
-    <div><label class="lbl">Expense type</label>${combo('fBCat', cat || '')}</div>
+    <div><label class="lbl">Expense type</label>${combo('fBCat', catL(cat || ''))}</div>
     <div><label class="lbl">Monthly limit</label><div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">${esc(S().currency)}</span>
       <input id="fBLim" class="input !pl-14 !text-xl !font-bold" inputmode="decimal" placeholder="1,200.00" value="${exists ? (+S().budgets[cat]).toFixed(2) : ''}"></div>
       <p class="hint">Applies to every month. Alerts fire at 80% and 100%.</p></div>
@@ -1305,10 +2340,10 @@ function openBudgetSheet(cat) {
       if (!(lim > 0)) return toast('Enter a limit above zero', 'error');
       c = canonType('expense', c); ensureType('expense', c);
       if (exists && c !== cat) store.setSettingSub('budgets', cat, null);
-      store.setSettingSub('budgets', c, lim); closeSheet(); toast(`Budget saved for ${c}`, 'success');
+      store.setSettingSub('budgets', c, lim); closeSheet(); toast(`Budget saved for ${catL(c)}`, 'success');
     };
     const d = root.querySelector('#bDel');
-    if (d) d.onclick = () => { if (confirm(`Remove the budget for ${cat}?`)) { store.setSettingSub('budgets', cat, null); closeSheet(); toast('Budget removed'); } };
+    if (d) d.onclick = () => { if (confirm(`Remove the budget for ${catL(cat)}?`)) { store.setSettingSub('budgets', cat, null); closeSheet(); toast('Budget removed'); } };
   });
 }
 
@@ -1327,7 +2362,7 @@ function openBillSheet(b) {
     <div><label class="lbl">Bill type</label><div class="seg" id="blKind"><button type="button" data-k="expense">Regular bill</button><button type="button" data-k="cardpay">🔄 Pay Later bill</button></div><p class="hint" id="blKindHint"></p></div>
     <div id="blRowPay"><label class="lbl">Payment method</label>${BUCKET_SEG('blBucket')}<div id="blSrc" class="flex flex-wrap gap-1.5 mt-2"></div></div>
     <div id="blRowSettle"><label class="lbl">Which Pay Later account does it settle?</label><div id="blSet" class="flex flex-wrap gap-1.5"></div></div>
-    <div id="blRowCat"><label class="lbl">Category</label>${combo('blC', b && b.category ? b.category : 'Bills')}</div>
+    <div id="blRowCat"><label class="lbl">Category</label>${combo('blC', catL(b && b.category ? b.category : 'Bills'))}</div>
     <label id="blRowVar" class="flex items-start gap-3 rounded-2xl bg-slate-50 dark:bg-slate-800 p-3"><input id="blV" type="checkbox" class="mt-0.5 w-5 h-5 accent-teal-600" ${b && b.variable ? 'checked' : ''}>
       <span><span class="font-medium text-sm">Amount varies each month</span><span class="block hint">e.g. electricity — you'll confirm the actual amount when marking paid.</span></span></label>
     <div class="flex gap-2">${edit ? `<button type="button" id="blDel" class="btn-danger" aria-label="Delete bill"><i data-lucide="trash-2" class="w-5 h-5"></i></button>` : ''}
@@ -1389,7 +2424,7 @@ function openPaySheet(b) {
   const AB = acctBalances(), bal = isCP && ba && AB.byId[ba.id] ? AB.byId[ba.id].bal : 0;
   const pre = isCP && bal > 0 ? bal : (+b.amount || 0);
   const body = `<form id="pForm" class="space-y-4" autocomplete="off">
-    <p class="text-sm text-slate-500">Mark <b class="text-slate-900 dark:text-white">${esc(b.title)}</b> paid for ${monthLabel(m)}. ${isCP ? `This records a 🔄 ${esc(acctFull(b.source))} settlement — it lowers what you owe and your available money without adding a new expense.` : `This logs an expense under ${esc(nm(me))}.`}</p>
+    <p class="text-sm text-slate-500">Mark ${esc(b.title)} paid for ${monthLabel(m)}. ${isCP ? `This records a 🔄 ${esc(acctFull(b.source))} settlement — it lowers what you owe and your available money without adding a new expense.` : `This logs an expense under ${esc(nm(me))}.`}</p>
     ${isCP ? `<div class="rounded-2xl bg-blue-50 dark:bg-blue-500/10 p-3 text-sm flex justify-between gap-2"><span>Owed on ${acctIcon(b.source)} ${esc(acctFull(b.source))}</span><b>${money(bal)}</b></div><div><label class="lbl">Paid from</label><div id="pFrom" class="flex flex-wrap gap-1.5"></div></div>`
            : `<div><label class="lbl">Paid with</label>${BUCKET_SEG('pB')}<div id="pSrc" class="flex flex-wrap gap-1.5 mt-2"></div></div>`}
     <div><label class="lbl">Actual amount${isCP ? ' (full or partial)' : ''}</label><div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">${esc(S().currency)}</span>
@@ -1501,6 +2536,8 @@ function localHasData() { try { const d = JSON.parse(localStorage.getItem(LKEY) 
 function openSettings() {
   const s = S(), other = me === 'husband' ? 'wife' : 'husband', lockOpen = localStorage.getItem(LOCKOPENKEY) === '1';
   const body = `<div class="space-y-6">
+    <section><h3 class="sec">Language / Bahasa</h3><div class="seg lang-seg" data-nt>${[['en', 'English'], ['bm', 'Bahasa Melayu']].map(([l, n]) => `<button type="button" data-act="setLang" data-l="${l}" class="${lang === l ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <p class="hint mt-1">Applies to this device only. Your spouse can use the other language on their phone — shared data is not changed.</p></section>
     <section><h3 class="sec">Profiles</h3><div class="grid grid-cols-2 gap-2">
       <div><label class="lbl">Husband name</label><input id="stH" class="input" maxlength="20" value="${esc(s.names.husband)}"></div>
       <div><label class="lbl">Wife name</label><input id="stW" class="input" maxlength="20" value="${esc(s.names.wife)}"></div></div></section>
@@ -1518,7 +2555,7 @@ function openSettings() {
     <section><h3 class="sec">Security</h3>
       <label class="flex items-center justify-between gap-3 py-2"><span><span class="block font-medium text-sm">Ask for PIN every time the app opens</span><span class="hint block">Otherwise stays unlocked until you tap the lock icon.</span></span>
         <input id="stLockOpen" type="checkbox" class="w-5 h-5 accent-teal-600 shrink-0" ${lockOpen ? 'checked' : ''}></label>
-      <div class="grid grid-cols-2 gap-2 mt-1"><button id="stPin" class="btn-ghost">Change my PIN</button><button id="stReset" class="btn-ghost">Reset ${esc(s.names[other])}'s PIN</button></div></section>
+      <div class="grid grid-cols-2 gap-2 mt-1"><button id="stPin" class="btn-ghost">Change my PIN</button><button id="stReset" class="btn-ghost">Reset ${esc(nm(other))}'s PIN</button></div></section>
     <section><h3 class="sec">Cloud Sync</h3><div class="flex items-center justify-between gap-2">${modeBadge()}<button id="stSync" class="btn-ghost"><i data-lucide="cloud" class="w-4 h-4"></i>Firebase Setup</button></div>
       ${store.mode === 'cloud' && localHasData() ? `<button id="stPush" class="btn-ghost w-full mt-2"><i data-lucide="upload" class="w-4 h-4"></i>Copy this phone's Local Mode data to the cloud</button>` : ''}</section>
     <section><h3 class="sec">Reports &amp; Backup</h3><button id="stRep" class="btn-ghost w-full mb-2"><i data-lucide="send" class="w-4 h-4"></i>Export / Email Summary</button><div class="grid grid-cols-2 gap-2"><button id="stExp" class="btn-ghost"><i data-lucide="download" class="w-4 h-4"></i>Export JSON</button>
@@ -1526,7 +2563,7 @@ function openSettings() {
     <p class="text-center text-xs text-slate-400">Family Finance Tracker · ${store.mode === 'cloud' ? 'synced via Firebase Firestore' : 'data stored on this device only'}</p></div>`;
   openSheet('Settings', body, root => {
     const drawTypes = () => { ['expenseTypes', 'incomeTypes'].forEach(k => {
-      root.querySelector('#st_' + k).innerHTML = S()[k].map(x => `<span class="chip !pr-1">${esc(x)}<button type="button" data-rm="${esc(x)}" data-k="${k}" class="w-5 h-5 grid place-items-center rounded-full hover:bg-slate-300/50" aria-label="Remove"><i data-lucide="x" class="w-3 h-3"></i></button></span>`).join('');
+      root.querySelector('#st_' + k).innerHTML = S()[k].map(x => `<span class="chip !pr-1">${catH(x)}<button type="button" data-rm="${esc(x)}" data-k="${k}" class="w-5 h-5 grid place-items-center rounded-full hover:bg-slate-300/50" aria-label="Remove"><i data-lucide="x" class="w-3 h-3"></i></button></span>`).join('');
     }); icons(); };
     drawTypes();
     root.querySelector('#st_accts').innerHTML = data.accounts.slice().sort((x, y) => (x.archived ? 1 : 0) - (y.archived ? 1 : 0) || y.kind.localeCompare(x.kind) || (x.order || 0) - (y.order || 0)).map(a => `
@@ -1616,17 +2653,17 @@ function openSyncSheet() {
   const body = `<div class="space-y-4">
     <div class="flex items-center justify-between rounded-2xl bg-slate-50 dark:bg-slate-800 p-3"><span class="text-sm">Current mode</span>${modeBadge()}</div>
     <ol class="text-sm text-slate-600 dark:text-slate-300 space-y-1.5 list-decimal pl-5">
-      <li>At <b>console.firebase.google.com</b> create a project, then add a <b>Web app</b> (&lt;/&gt; icon).</li>
-      <li>Open <b>Build → Firestore Database</b> → Create database, then set the rules below.</li>
-      <li>Paste the <code>firebaseConfig</code> object here and tap Save &amp; Connect.</li>
-      <li>Tap <b>Share Link</b> and open it on your spouse's phone — it arrives pre-configured.</li></ol>
+      <li>At console.firebase.google.com create a project, then add a Web app (&lt;/&gt; icon).</li>
+      <li>Open Build → Firestore Database → Create database, then set the rules below.</li>
+      <li>Paste the firebaseConfig object here and tap Save &amp; Connect.</li>
+      <li>Tap Share Link and open it on your spouse's phone — it arrives pre-configured.</li></ol>
     <div><label class="lbl">firebaseConfig</label><textarea id="sCfg" rows="8" class="input font-mono !text-xs" spellcheck="false" placeholder='{ "apiKey": "...", "authDomain": "...", "projectId": "...", "appId": "..." }'>${fb ? esc(JSON.stringify(fb.config, null, 2)) : ''}</textarea></div>
     <div><label class="lbl">Family ID (shared space)</label><div class="flex gap-2"><input id="sFam" class="input font-mono !text-sm" value="${esc(fid)}" spellcheck="false" autocapitalize="off">
       <button type="button" id="sRand" class="btn-ghost !px-3" aria-label="Generate random ID"><i data-lucide="refresh-cw" class="w-4 h-4"></i></button></div>
       <p class="hint">Both phones must use the same ID (the share link includes it). A long random ID is hard to guess.</p></div>
     <details class="rounded-2xl bg-slate-50 dark:bg-slate-800 p-3 text-sm"><summary class="font-medium cursor-pointer">Firestore security rules</summary>
       <pre class="mt-2 text-[11px] overflow-x-auto whitespace-pre font-mono">${esc(RULES)}</pre>
-      <p class="hint">Paste into Firestore → Rules → Publish. The PIN locks the app screen only; anyone holding your config <i>and</i> Family ID could reach the data, so share the link only with your spouse.</p></details>
+      <p class="hint">Paste into Firestore → Rules → Publish. The PIN locks the app screen only; anyone holding your config and Family ID could reach the data, so share the link only with your spouse.</p></details>
     <button id="sSave" class="btn-primary w-full !py-3.5"><i data-lucide="cloud" class="w-5 h-5"></i>Save &amp; Connect</button>
     ${fb ? `<div class="grid grid-cols-2 gap-2"><button id="sShare" class="btn-ghost"><i data-lucide="share-2" class="w-4 h-4"></i>Share Link</button><button id="sCopy" class="btn-ghost"><i data-lucide="copy" class="w-4 h-4"></i>Copy Link</button></div>
       <button id="sLocal" class="btn-ghost w-full !text-rose-600">Disconnect · use Local Mode</button>` : ''}</div>`;
@@ -1669,27 +2706,27 @@ function reportData(tf) {
   };
 }
 const pctOf = (a, b) => b > 0 ? Math.round(a / b * 100) : 0;
-const txKind = t => t.type === 'cardpay' ? 'Pay Later Settlement' : t.type === 'transfer' ? 'Transfer' : t.type === 'income' ? 'Income' : 'Expense';
+const txKind = t => T(t.type === 'cardpay' ? 'Pay Later Settlement' : t.type === 'transfer' ? 'Transfer' : t.type === 'income' ? 'Income' : 'Expense');
 function reportText(tf, real) {
   return withAmounts(real, () => {
-    const R = reportData(tf), s = R.s, L = [];
-    L.push(`FAMILY FINANCE SUMMARY`, R.label, '');
-    L.push(`Income: ${money(s.inc)}`, `Expenses: ${money(s.exp)}`, `Remaining balance: ${money(s.net)}`, `Available money: ${money(s.cash)}`, '');
-    L.push(`Paid with: My Money ${money(s.cashExp)} · Pay Later ${money(s.cardExp)}${s.cardPay ? ` · Settled ${money(s.cardPay)}` : ''}`, '');
-    L.push('By person:'); ['husband', 'wife'].forEach(p => L.push(`• ${nm(p)}: income ${money(s.by[p].inc)}, spent ${money(s.by[p].exp)}`)); L.push('');
-    if (R.catRows.length) { L.push('Spending by category:'); R.catRows.forEach(([c, v]) => L.push(`• ${c}: ${money(v)} (${pctOf(v, s.exp)}%)`)); L.push(''); }
-    if (R.budgets.length) { L.push(`Budgets · ${monthLabel(R.m)}:`); R.budgets.forEach(b => L.push(`• ${b.c}: ${money(b.s)} / ${money(b.l)} (${pctOf(b.s, b.l)}%)${b.s >= b.l ? ' – OVER' : ''}`)); L.push(''); }
-    if (R.alerts.length) { L.push('Alerts:'); R.alerts.forEach(a => L.push(`• ${a.text}`)); L.push(''); }
+    const R = reportData(tf), s = R.s, L = [], kv = (k, v) => `${T(k)}: ${v}`;
+    L.push(T('FAMILY FINANCE SUMMARY'), T(R.label), '');
+    L.push(kv('Income', money(s.inc)), kv('Expenses', money(s.exp)), kv('Remaining balance', money(s.net)), kv('Available money', money(s.cash)), '');
+    L.push(`${T('Paid with')}: ${T('My Money')} ${money(s.cashExp)} · ${T('Pay Later')} ${money(s.cardExp)}${s.cardPay ? ` · ${T('Settled')} ${money(s.cardPay)}` : ''}`, '');
+    L.push(T('By person') + ':'); ['husband', 'wife'].forEach(p => L.push(`• ${nm(p)}: ${T('income')} ${money(s.by[p].inc)}, ${T('spent')} ${money(s.by[p].exp)}`)); L.push('');
+    if (R.catRows.length) { L.push(T('Spending by category') + ':'); R.catRows.forEach(([c, v]) => L.push(`• ${catL(c)}: ${money(v)} (${pctOf(v, s.exp)}%)`)); L.push(''); }
+    if (R.budgets.length) { L.push(`${T('Budgets')} · ${monthLabel(R.m)}:`); R.budgets.forEach(b => L.push(`• ${catL(b.c)}: ${money(b.s)} / ${money(b.l)} (${pctOf(b.s, b.l)}%)${b.s >= b.l ? ' – ' + T('OVER') : ''}`)); L.push(''); }
+    if (R.alerts.length) { L.push(T('Alerts') + ':'); R.alerts.forEach(a => L.push(`• ${T(a.text)}`)); L.push(''); }
     if (R.bills.length) {
       const unpaid = R.bills.filter(x => !x.st.paid);
-      L.push(`Bills · ${monthLabel(R.m)}: ${R.bills.length - unpaid.length}/${R.bills.length} paid`);
-      unpaid.forEach(({ b, st }) => L.push(`• ${b.title} – due ${fmtDate(st.due)}${st.state === 'overdue' ? ' (OVERDUE)' : ''}${+b.amount ? ': ' + money(+b.amount) : ''}`)); L.push('');
+      L.push(`${T('Bills')} · ${monthLabel(R.m)}: ${R.bills.length - unpaid.length}/${R.bills.length} ${T('paid')}`);
+      unpaid.forEach(({ b, st }) => L.push(`• ${b.title} – ${T('due')} ${fmtDate(st.due)}${st.state === 'overdue' ? ' (' + T('OVERDUE') + ')' : ''}${+b.amount ? ': ' + money(+b.amount) : ''}`)); L.push('');
     }
     const owed = Object.entries(R.lb.by).filter(([, v]) => v.bal !== 0);
-    L.push(`My Money (now): ${money(R.wb.total)}`); Object.entries(R.wb.by).forEach(([k, v]) => L.push(`• ${k}: ${money(v)}`)); L.push('');
-    L.push(`Pay Later owed (now): ${money(R.lb.total)}`); owed.forEach(([k, v]) => L.push(`• ${k}: ${money(v.bal)}`)); L.push('');
-    if (R.goals.length) { L.push('Savings goals:'); R.goals.forEach(({ g, st }) => L.push(`• ${g.name}: ${money(st.saved)} / ${money(+g.target)} (${pctOf(st.saved, +g.target)}%)`)); L.push(''); }
-    L.push(`${R.list.length} transaction${R.list.length === 1 ? '' : 's'} in this period.`, `Generated ${fmtDateY(todayStr())} by ${nm(me)} · Family Finance Tracker`);
+    L.push(`${T('My Money')} (${T('now')}): ${money(R.wb.total)}`); Object.entries(R.wb.by).forEach(([k, v]) => L.push(`• ${T(k)}: ${money(v)}`)); L.push('');
+    L.push(`${T('Pay Later owed')} (${T('now')}): ${money(R.lb.total)}`); owed.forEach(([k, v]) => L.push(`• ${T(k)}: ${money(v.bal)}`)); L.push('');
+    if (R.goals.length) { L.push(T('Savings goals') + ':'); R.goals.forEach(({ g, st }) => L.push(`• ${g.name}: ${money(st.saved)} / ${money(+g.target)} (${pctOf(st.saved, +g.target)}%)`)); L.push(''); }
+    L.push(T(`${R.list.length} transaction${R.list.length === 1 ? '' : 's'} in this period.`), `${T('Generated')} ${fmtDateY(todayStr())} ${T('by')} ${nm(me)} · ${T('Family Finance Tracker')}`);
     return L.join('\n');
   });
 }
@@ -1699,23 +2736,24 @@ function reportHTML(tf) {
     const tbl = (head, rows) => rows.length ? `<table><thead><tr>${head.map((h, i) => `<th class="${i === head.length - 1 ? 'r' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${i === r.length - 1 ? 'r' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<div class="sub">None</div>';
     let h = `<h1>Family Finance Summary</h1><div class="sub">${e(R.label)} · generated ${fmtDateY(todayStr())} by ${e(nm(me))}</div>
       <h2>Overview</h2><div class="kpi"><div>Income<b>${money(s.inc)}</b></div><div>Expenses<b>${money(s.exp)}</b></div><div>Remaining balance<b>${money(s.net)}</b></div><div>Available money<b>${money(s.cash)}</b></div></div>
-      <div style="height:6pt"></div>${tbl(['', 'Amount'], [['My Money spending', money(s.cashExp)], ['Pay Later spending', money(s.cardExp)], ['Pay Later settled', money(s.cardPay)],
+      <div style="height:6pt"></div>${tbl(['', 'Amount'], [[T('My Money spending'), money(s.cashExp)], [T('Pay Later spending'), money(s.cardExp)], [T('Pay Later settled'), money(s.cardPay)],
         ...['husband', 'wife'].map(p => [e(nm(p)) + ' — income / spent', money(s.by[p].inc) + ' / ' + money(s.by[p].exp)])])}
-      <h2>Spending by category</h2>${tbl(['Category', 'Share', 'Amount'], R.catRows.map(([c, v]) => [e(c), pctOf(v, s.exp) + '%', money(v)]))}`;
-    if (R.budgets.length) h += `<h2>Budgets · ${monthLabel(R.m)}</h2>${tbl(['Category', 'Limit', 'Used', 'Spent'], R.budgets.map(b => [e(b.c), money(b.l), pctOf(b.s, b.l) + '%' + (b.s >= b.l ? ' ⚠' : ''), money(b.s)]))}`;
-    if (R.bills.length) h += `<h2>Recurring bills · ${monthLabel(R.m)}</h2>${tbl(['Bill', 'Due', 'Status', 'Amount'], R.bills.map(({ b, st }) => [e(b.title), fmtDate(st.due), st.paid ? 'Paid by ' + e(nm(st.tx.loggedBy)) : st.state === 'overdue' ? 'Overdue' : 'Unpaid', st.paid ? money(st.tx.amount) : money(+b.amount)]))}`;
+      <h2>Spending by category</h2>${tbl(['Category', 'Share', 'Amount'], R.catRows.map(([c, v]) => [e(catL(c)), pctOf(v, s.exp) + '%', money(v)]))}`;
+    if (R.budgets.length) h += `<h2>Budgets · ${monthLabel(R.m)}</h2>${tbl(['Category', 'Limit', 'Used', 'Spent'], R.budgets.map(b => [e(catL(b.c)), money(b.l), pctOf(b.s, b.l) + '%' + (b.s >= b.l ? ' ⚠' : ''), money(b.s)]))}`;
+    if (R.bills.length) h += `<h2>Recurring bills · ${monthLabel(R.m)}</h2>${tbl(['Bill', 'Due', 'Status', 'Amount'], R.bills.map(({ b, st }) => [e(b.title), fmtDate(st.due), st.paid ? 'Paid by ' + e(nm(st.tx.loggedBy)) : st.state === 'overdue' ? T('Overdue') : T('Unpaid'), st.paid ? money(st.tx.amount) : money(+b.amount)]))}`;
     h += `<h2>My Money wallets (now)</h2>${tbl(['Wallet', 'Balance'], Object.entries(R.wb.by).map(([k, v]) => [e(k), money(v)]).concat([['<b>Total</b>', '<b>' + money(R.wb.total) + '</b>']]))}`;
     h += `<h2>Pay Later owed (now)</h2>${tbl(['Source', 'Owed'], Object.entries(R.lb.by).map(([k, v]) => [e(k), money(v.bal)]).concat([['<b>Total</b>', '<b>' + money(R.lb.total) + '</b>']]))}`;
     if (R.goals.length) h += `<h2>Savings goals</h2>${tbl(['Goal', 'Target', 'Progress', 'Saved'], R.goals.map(({ g, st }) => [e(g.name), money(+g.target), pctOf(st.saved, +g.target) + '%', money(st.saved)]))}`;
-    h += `<h2>Transactions (${R.list.length})</h2>${tbl(['Date', 'Type', 'Category / Source', 'Note', 'By', 'Amount'], R.list.map(t => [fmtDateY(t.date), txKind(t), e(t.type === 'cardpay' || t.type === 'transfer' ? txSrcText(t) : t.category + (t.source ? ' · ' + t.source : '')), e(t.note || ''), e(nm(t.loggedBy)), (t.type === 'income' ? '+' : t.type === 'transfer' ? '⇄ ' : '−') + money(t.amount)]))}`;
+    h += `<h2>Transactions (${R.list.length})</h2>${tbl(['Date', 'Type', 'Category / Source', 'Note', 'By', 'Amount'], R.list.map(t => [fmtDateY(t.date), txKind(t), e(t.type === 'cardpay' || t.type === 'transfer' ? txSrcText(t) : catL(t.category) + (t.source ? ' · ' + t.source : '')), e(t.note || ''), e(nm(t.loggedBy)), (t.type === 'income' ? '+' : t.type === 'transfer' ? '⇄ ' : '−') + money(t.amount)]))}`;
+    h = h.replace(/(<(?:h1|h2|th)[^>]*>)([^<]+)/g, (m, a, b) => a + T(b)).replace(/<div>(Income|Expenses|Remaining balance|Available money)<b>/g, (m, a) => '<div>' + T(a) + '<b>');
     return h;
   });
 }
 function reportCSV(tf) {
   const [from, to] = period(tf), list = txIn(from, to);
   const safe = v => { v = String(v ?? ''); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-  const rows = [['Date', 'Type', 'Category', 'Payment', 'Source', 'Amount', 'Note', 'Logged By']];
-  list.slice().reverse().forEach(t => rows.push([t.date, txKind(t), t.type === 'cardpay' ? '' : t.category, payLabel(t), txSrcText(t), ((t.type === 'income' || t.type === 'transfer' ? 1 : -1) * (+t.amount || 0)).toFixed(2), t.note || '', nm(t.loggedBy)]));
+  const rows = [['Date', 'Type', 'Category', 'Payment', 'Source', 'Amount', 'Note', 'Logged By'].map(x => T(x))];
+  list.slice().reverse().forEach(t => rows.push([t.date, txKind(t), t.type === 'cardpay' ? '' : catL(t.category), T(payLabel(t)), txSrcText(t), ((t.type === 'income' || t.type === 'transfer' ? 1 : -1) * (+t.amount || 0)).toFixed(2), txNote(t) || '', nm(t.loggedBy)]));
   return '﻿' + rows.map((r, i) => r.map((v, j) => j === 5 && i > 0 ? v : safe(v)).join(',')).join('\r\n');
 }
 function shareOrDownload(blob, name) {
@@ -1741,13 +2779,13 @@ function openReportSheet() {
       <button id="rCopy" class="btn-ghost"><i data-lucide="copy" class="w-4 h-4"></i>Copy text</button>
       <button id="rCsv" class="btn-ghost"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i>CSV file</button>
       <button id="rPdf" class="btn-ghost"><i data-lucide="printer" class="w-4 h-4"></i>Print / PDF</button></div>
-    <p class="hint">Email opens your mail app with the summary filled in. To attach the full transaction list, tap <b>CSV file</b> or <b>Print / PDF</b> and pick your email app from the share or save menu.</p></div>`;
+    <p class="hint">Email opens your mail app with the summary filled in. To attach the full transaction list, tap CSV file or Print / PDF and pick your email app from the share or save menu.</p></div>`;
   openSheet('Export / Email Summary', body, root => {
     const q = x => root.querySelector(x);
     const sync = () => { root.querySelectorAll('#rTf button').forEach(b => b.classList.toggle('on', b.dataset.k === tf)); q('#rPrev').textContent = reportText(tf, false); };
     root.querySelectorAll('#rTf button').forEach(b => b.onclick = () => { tf = b.dataset.k; sync(); });
     sync();
-    const subject = () => `Family Finance Summary – ${periodLabel(tf)}`;
+    const subject = () => `${T('Family Finance Summary')} – ${T(periodLabel(tf))}`;
     q('#rMail').onclick = () => {
       const to = q('#rEmail').value.trim();
       if (to && !/^[^\s@]+@[^\s@]+\.[^\s@]+(\s*,\s*[^\s@]+@[^\s@]+\.[^\s@]+)*$/.test(to)) return toast('Check the email address', 'error');
@@ -1806,8 +2844,8 @@ function dueText(i) { const p = []; if (i.remKm !== null) p.push(i.remKm < 0 ? `
 function garageAlerts() {
   const out = [];
   for (const v of data.vehicles) {
-    [['Road Tax', v.roadTaxExpiry], ['Insurance', v.insuranceExpiry]].forEach(([n, d]) => { const e = expiryState(d); if (e && e.n <= 30) out.push({ lvl: e.lvl, text: `${v.name}: ${n} ${e.n < 0 ? 'expired ' + (-e.n) + ' days ago' : e.n === 0 ? 'expires today' : 'expires in ' + e.n + ' days'}` }); });
-    dueItems(v).filter(i => i.lvl !== 'green').forEach(i => out.push({ lvl: i.lvl, text: `${v.name}: ${i.l.item} — ${dueText(i)}` }));
+    [['Road Tax', v.roadTaxExpiry], ['Insurance', v.insuranceExpiry]].forEach(([n, d]) => { const e = expiryState(d); if (e && e.n <= 30) out.push({ lvl: e.lvl, text: `${v.name}: ${partL(n)} ${e.n < 0 ? 'expired ' + (-e.n) + ' days ago' : e.n === 0 ? 'expires today' : 'expires in ' + e.n + ' days'}` }); });
+    dueItems(v).filter(i => i.lvl !== 'green').forEach(i => out.push({ lvl: i.lvl, text: `${v.name}: ${partL(i.l.item)} — ${dueText(i)}` }));
   }
   return out.sort((a, b) => (a.lvl === 'red' ? 0 : 1) - (b.lvl === 'red' ? 0 : 1));
 }
@@ -1827,26 +2865,26 @@ function viewGarage() {
 }
 function vehicleCard(v) {
   const dues = dueItems(v), logs = vlogsOf(v.id), all = !!ui.vAll[v.id], shown = all ? logs : logs.slice(0, 5);
-  const box = (label, key, d) => { const e = expiryState(d); return `<div class="rounded-2xl p-2.5 min-w-0 flex flex-col ${LVL[e ? e.lvl : 'none']}">
+  const box = (label, key, d, item) => { const e = expiryState(d); return `<div class="rounded-2xl p-2.5 min-w-0 flex flex-col ${LVL[e ? e.lvl : 'none']}">
       <div class="text-[11px] font-semibold">${label}</div><div class="font-bold text-sm mt-0.5">${e ? esc(e.text) : 'Not set'}</div><div class="text-[11px] opacity-80">${d ? esc(fmtDateY(d)) : 'Edit vehicle to set'}</div>
-      <button data-act="renew" data-id="${v.id}" data-item="${label}" class="mt-2 rounded-xl bg-white/70 dark:bg-slate-900/50 text-[11px] font-semibold py-1.5 px-1 leading-tight active:scale-95 transition">Renew (+1 Year) &amp; Log Expense</button></div>`; };
+      <button data-act="renew" data-id="${v.id}" data-item="${item}" class="mt-2 rounded-xl bg-white/70 dark:bg-slate-900/50 text-[11px] font-semibold py-1.5 px-1 leading-tight active:scale-95 transition">Renew (+1 Year) &amp; Log Expense</button></div>`; };
   const kindIc = { service: '🔧', renewal: '🔁', part: '📦' };
   return `<div class="card">
     <div class="flex items-start gap-3"><div class="w-12 h-12 shrink-0 rounded-2xl bg-slate-100 dark:bg-slate-800 grid place-items-center text-2xl">${vIcon(v)}</div>
-      <div class="flex-1 min-w-0"><div class="font-bold truncate">${esc(v.name)}</div><div class="text-xs text-slate-500 truncate"><span class="dot ${ownerDot(v.owner)}"></span>${esc(ownerLabel(v.owner))}${v.plate ? ' · <span class="font-mono font-semibold text-slate-700 dark:text-slate-300">' + esc(v.plate) + '</span>' : ''}</div></div>
+      <div class="flex-1 min-w-0"><div class="font-bold truncate" data-nt>${esc(v.name)}</div><div class="text-xs text-slate-500 truncate"><span class="dot ${ownerDot(v.owner)}"></span>${esc(ownerLabel(v.owner))}${v.plate ? ' · <span class="font-mono font-semibold text-slate-700 dark:text-slate-300">' + esc(v.plate) + '</span>' : ''}</div></div>
       <button data-act="editVehicle" data-id="${v.id}" class="ibtn" aria-label="Edit vehicle"><i data-lucide="pencil" class="w-4 h-4"></i></button></div>
     <div class="flex items-center justify-between gap-3 mt-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-3"><div class="min-w-0"><div class="text-[11px] uppercase tracking-wide font-semibold text-slate-500">Odometer</div><div class="text-xl font-extrabold truncate">${v.odo ? fmtKm(v.odo) : '—'}</div>
       <div class="text-[10px] text-slate-400">${v.odoAt ? 'Updated ' + fmtDate(ymd(new Date(v.odoAt))) + (v.odoBy ? ' by ' + esc(nm(v.odoBy)) : '') : 'Not set yet'}</div></div>
       <button data-act="odo" data-id="${v.id}" class="btn-ghost !py-2 !px-3 text-xs shrink-0"><i data-lucide="gauge" class="w-4 h-4"></i>Update Odometer</button></div>
-    <div class="grid grid-cols-2 gap-2 mt-3">${box('Road Tax', 'roadTaxExpiry', v.roadTaxExpiry)}${box('Insurance', 'insuranceExpiry', v.insuranceExpiry)}</div>
+    <div class="grid grid-cols-2 gap-2 mt-3">${box('Road Tax Expiry', 'roadTaxExpiry', v.roadTaxExpiry, 'Road Tax')}${box('Insurance Expiry', 'insuranceExpiry', v.insuranceExpiry, 'Insurance')}</div>
     <div class="flex items-center justify-between mt-3 text-sm"><span class="text-slate-500">Maintenance spend ${new Date().getFullYear()}</span><b>${money(ytdSpend(v.id))}</b></div>
-    ${dues.length ? `<h4 class="sec mt-4 !mb-1">Upcoming due</h4><div class="space-y-3">${dues.map(i => `<div><div class="flex justify-between gap-2 text-sm"><span class="font-medium truncate">${esc(i.l.item)}</span><span class="text-xs font-semibold whitespace-nowrap ${i.lvl === 'red' ? 'text-rose-600 dark:text-rose-400' : i.lvl === 'amber' ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500'}">${esc(dueText(i))}</span></div>
+    ${dues.length ? `<h4 class="sec mt-4 !mb-1">Upcoming due</h4><div class="space-y-3">${dues.map(i => `<div><div class="flex justify-between gap-2 text-sm"><span class="font-medium truncate">${esc(partL(i.l.item))}</span><span class="text-xs font-semibold whitespace-nowrap ${i.lvl === 'red' ? 'text-rose-600 dark:text-rose-400' : i.lvl === 'amber' ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500'}">${esc(dueText(i))}</span></div>
       <div class="h-2 mt-1 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full rounded-full ${BAR[i.lvl]}" style="width:${Math.round(i.pct)}%"></div></div>
       <div class="text-[11px] text-slate-500 mt-0.5">${i.l.nextOdo ? `Now ${fmtKm(v.odo)} → due ${fmtKm(i.l.nextOdo)}` : ''}${i.l.nextOdo && i.l.nextDate ? ' · ' : ''}${i.l.nextDate ? 'by ' + esc(fmtDateY(i.l.nextDate)) : ''}</div></div>`).join('')}</div>` : ''}
     <button data-act="addVLog" data-id="${v.id}" class="btn-primary w-full mt-4"><i data-lucide="plus" class="w-4 h-4"></i>Log Service / Part / Renewal</button>
     ${logs.length ? `<h4 class="sec mt-4 !mb-0">History</h4><div class="divide-y divide-slate-100 dark:divide-slate-800">${shown.map(l => `<button data-act="editVLog" data-id="${l.id}" class="w-full flex items-center gap-3 py-2.5 text-left">
       <span class="w-9 h-9 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 grid place-items-center">${kindIc[l.kind] || '🔧'}</span>
-      <span class="flex-1 min-w-0"><span class="block text-sm font-medium truncate">${esc(l.item)}${l.status === 'spare' ? ' <span class="st bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">Spare</span>' : ''}</span>
+      <span class="flex-1 min-w-0"><span class="block text-sm font-medium truncate">${esc(partL(l.item))}${l.status === 'spare' ? ' <span class="st bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">Spare</span>' : ''}</span>
         <span class="block text-[11px] text-slate-500 truncate">${esc(fmtDateY(l.date))}${l.odo ? ' · ' + fmtKm(l.odo) : ''}${l.shop ? ' · ' + esc(l.shop) : ''} · ${esc(nm(l.loggedBy))}</span></span>
       <span class="font-semibold text-sm whitespace-nowrap">${l.cost ? money(l.cost) : '—'}</span></button>`).join('')}</div>
       ${logs.length > 5 ? `<button data-act="vAll" data-id="${v.id}" class="text-xs font-semibold text-teal-600 dark:text-teal-400 mt-1">${all ? 'Show less' : 'Show all ' + logs.length}</button>` : ''}` : ''}</div>`;
@@ -1925,11 +2963,11 @@ function openVLogSheet(v, l, preset = {}) {
     const q = x => root.querySelector(x);
     const sync = () => {
       root.querySelectorAll('#lKind button').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
-      q('#lChips').innerHTML = VCHIPS.map(c => `<button type="button" data-c="${esc(c)}" class="chip ${c.toLowerCase() === item.trim().toLowerCase() ? 'chip-on' : ''}">${esc(c)}</button>`).join('');
+      q('#lChips').innerHTML = VCHIPS.map(c => `<button type="button" data-c="${esc(c)}" class="chip ${partKey(item) === c || c.toLowerCase() === item.trim().toLowerCase() ? 'chip-on' : ''}">${esc(partL(c))}</button>`).join('');
       q('#lExpRow').classList.toggle('hidden', kind !== 'renewal'); q('#lStRow').classList.toggle('hidden', kind !== 'part'); q('#lSvc').classList.toggle('hidden', kind === 'renewal');
       root.querySelectorAll('#lSt button').forEach(b => b.classList.toggle('on', b.dataset.s === status));
       root.querySelectorAll('#lBucket button').forEach(b => b.classList.toggle('on', b.dataset.b === bucket));
-      q('#lSrc').innerHTML = srcChips(bucket, source, true); q('#lExp').value = newExp; q('#lItem').value = item;
+      q('#lSrc').innerHTML = srcChips(bucket, source, true); q('#lExp').value = newExp; q('#lItem').value = partL(item);
       q('#lSubmit').textContent = edit ? 'Save Changes' : kind === 'renewal' ? 'Renew & Log Expense' : 'Save Log';
       icons();
     };
@@ -1938,13 +2976,13 @@ function openVLogSheet(v, l, preset = {}) {
     q('#lSt').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { status = b.dataset.s; sync(); } };
     root.querySelectorAll('#lBucket button').forEach(b => b.onclick = () => { bucket = b.dataset.b; const s0 = acct(source); if (!s0 || s0.kind !== bucket) source = bucket === 'now' ? defaultBank() : firstAcct('later'); sync(); });
     bindSrc(q('#lSrc'), x => { source = x; sync(); });
-    q('#lItem').oninput = e => { item = e.target.value; root.querySelectorAll('#lChips .chip').forEach(c => c.classList.toggle('chip-on', c.dataset.c.toLowerCase() === item.trim().toLowerCase())); };
+    q('#lItem').oninput = e => { item = e.target.value; root.querySelectorAll('#lChips .chip').forEach(c => c.classList.toggle('chip-on', partKey(item) === c.dataset.c || c.dataset.c.toLowerCase() === item.trim().toLowerCase())); };
     q('#lExp').onchange = e => { newExp = e.target.value; };
     sync();
     if (preset.kind === 'renewal') setTimeout(() => q('#lCost').focus(), 300);
     q('#lForm').onsubmit = e => {
       e.preventDefault();
-      item = q('#lItem').value.trim(); if (!item) return toast('Enter the item or part name', 'error');
+      item = q('#lItem').value.trim(); if (!item) return toast('Enter the item or part name', 'error'); item = partKey(item) || item;
       if (renewTarget(item) && kind !== 'renewal') { kind = 'renewal'; newExp = q('#lExp').value || defExp(item); }
       if (kind === 'renewal') { if (!renewTarget(item)) return toast('Renewal must be Road Tax or Insurance', 'error'); newExp = q('#lExp').value; if (!newExp) return toast('Set the new expiry date', 'error'); }
       const cost = parseAmt(q('#lCost').value), date = q('#lDate').value || todayStr(), sa = acct(source);
@@ -1997,7 +3035,7 @@ function importData(o, includePins) {
    Lock screen
    ===================================================================== */
 function renderLock() {
-  const L = ui.lock, N = data.settings.names, pins = data.settings.pins, el = $('#lock');
+  const L = ui.lock, N = { husband: nm('husband'), wife: nm('wife') }, pins = data.settings.pins, el = $('#lock');
   el.classList.remove('hidden');
   let inner;
   if (!ready) {
@@ -2024,7 +3062,7 @@ function renderLock() {
         <button data-act="key" data-k="${k}" class="key ${k === 'ok' ? '!bg-white !text-teal-800' : ''} ${k === 'del' ? '!bg-transparent' : ''}" aria-label="${k === 'del' ? 'Delete' : k === 'ok' ? 'Unlock' : k}">${k === 'del' ? '<i data-lucide="delete" class="w-6 h-6"></i>' : k === 'ok' ? '<i data-lucide="arrow-right" class="w-6 h-6"></i>' : k}</button>`).join('')}</div>`;
   }
   el.innerHTML = `<div class="min-h-[100dvh] flex flex-col bg-gradient-to-br from-teal-600 via-teal-700 to-emerald-900 px-6 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-    <div class="flex justify-between items-center">${modeBadge(true)}<button data-act="sync" class="w-10 h-10 grid place-items-center rounded-full bg-white/10 text-white" aria-label="Firebase setup"><i data-lucide="settings" class="w-5 h-5"></i></button></div>
+    <div class="flex justify-between items-center gap-2">${modeBadge(true)}<span class="flex-1"></span>${langPill(true)}<button data-act="sync" class="w-10 h-10 grid place-items-center rounded-full bg-white/10 text-white" aria-label="Firebase setup"><i data-lucide="settings" class="w-5 h-5"></i></button></div>
     <div class="flex-1 flex flex-col items-center justify-center max-w-sm w-full mx-auto py-6">${inner}</div></div>`;
   icons();
 }
@@ -2099,6 +3137,7 @@ const ACT = {
   closeDrawer() { closeDrawer(); },
   module(d) { ui.module = d.m; closeDrawer(); render(); window.scrollTo(0, 0); },
   drawerSettings() { closeDrawer(); openSettings(); },
+  setLang(d) { setLang(d.l); },
   drawerLock() { closeDrawer(); lockApp(); },
   pickDate() { openCalSheet(); },
   calNav(d) { ui.calMonth = addMonths(ui.calMonth || curMonth(), +d.d); openCalSheet(); },
@@ -2187,6 +3226,7 @@ window.addEventListener('appinstalled', () => { deferredPrompt = null; localStor
    Boot
    ===================================================================== */
 (async function boot() {
+  if (lang === 'bm') applyLang(); else document.documentElement.lang = 'en';
   const th = localStorage.getItem(THEMEKEY);
   applyTheme(th ? th === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
 
