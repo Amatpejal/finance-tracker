@@ -136,7 +136,7 @@ if (window.tailwind) tailwind.config = { darkMode: 'class', theme: { extend: { f
 
 const LKEY = 'fft_data_v1', FBKEY = 'fft_firebase_v1', THEMEKEY = 'fft_theme',
       LOCKOPENKEY = 'fft_lock_on_open', INSTALLKEY = 'fft_install_dismissed', SESSKEY = 'fft_session', LASTMETHODKEY = 'fft_last_method', EMAILKEY = 'fft_report_email', LASTINCKEY = 'fft_last_income';
-const COLLS = ['tx', 'bills', 'goals', 'contribs', 'accounts', 'vehicles', 'vlogs', 'kids', 'kidlogs', 'shop', 'houses', 'hitems', 'races', 'shoes', 'pkl'];
+const COLLS = ['tx', 'bills', 'goals', 'contribs', 'accounts', 'vehicles', 'vlogs', 'kids', 'kidlogs', 'shop', 'houses', 'hitems', 'races', 'shoes', 'pkl', 'hprojects', 'exams', 'quizzes'];
 const DEF = {
   names: { husband: 'Husband', wife: 'Wife' },
   currency: 'RM',
@@ -210,7 +210,7 @@ const BM = {
 "Add account": "Tambah akaun",
 "Account": "Akaun",
 "All Family": "Semua Keluarga",
-"Shared": "Dikongsi",
+"Shared": "Bersama",
 "Husband": "Suami",
 "Wife": "Isteri",
 "Available Money": "Wang Tersedia",
@@ -437,7 +437,7 @@ const BM = {
 "Create Goal": "Cipta Matlamat",
 "Edit Goal": "Sunting Matlamat",
 "Delete goal": "Padam matlamat",
-"Save Goal": "Simpan Matlamat",
+"Save Goal": "Simpan Sasaran",
 "Withdraw": "Keluarkan",
 "Also log as an expense (Savings Transfer)": "Rekod juga sebagai perbelanjaan (Pindahan Simpanan)",
 "Moves it out of this month's cash balance. Leave off to only track the jar.": "Mengeluarkannya daripada baki tunai bulan ini. Biarkan tutup untuk jejak simpanan sahaja.",
@@ -617,7 +617,7 @@ const BM = {
 "Add Contribution": "Tambah Sumbangan",
 "Pay Later settlement": "Penyelesaian Bayar Kemudian",
 "Savings Goals": "Matlamat Simpanan",
-"Savings goals": "Matlamat Simpanan",
+"Savings goals": "Matlamat simpanan",
 "Bills": "Bil",
 "Spending by category": "Perbelanjaan mengikut kategori",
 "By person": "Mengikut individu",
@@ -756,7 +756,7 @@ const BM = {
 "Registration status": "Status pendaftaran",
 "Registered": "Berdaftar",
 "Target / Wishlist": "Sasaran / Hajat",
-"Completed": "Selesai",
+"Completed": "Tamat",
 "Entry fee": "Yuran penyertaan",
 "Log entry fee as an expense (Sports & Hobbies)": "Rekod yuran penyertaan sebagai perbelanjaan (Sukan & Hobi)",
 "Name the event": "Namakan acara",
@@ -876,7 +876,182 @@ const BM = {
 "Total receipt amount": "Jumlah resit keseluruhan",
 "Clear checked items from the list": "Kosongkan item yang ditanda daripada senarai",
 "Log Expense": "Rekod Perbelanjaan",
-"Added": "Ditambah"
+"Added": "Ditambah",
+"Today's Family Alerts": "Peringatan Keluarga Hari Ini",
+"Shopping List": "Senarai Beli-Belah",
+"Profile": "Profil",
+"Academic & Study": "Akademik & Ulang Kaji",
+"Project": "Projek",
+"Houses": "Rumah",
+"Projects & Renovation": "Projek & Ubah Suai",
+"Plan renovations and DIY jobs with a budget cap, a materials and contractor checklist, and 1-tap expense logging into Family Finance.": "Rancang ubah suai dan kerja DIY dengan had belanjawan, senarai semak bahan dan kontraktor, serta log perbelanjaan 1-ketik ke Kewangan Keluarga.",
+"Quick add: Mezzanine Loft + Guest Room & Bike Cabinet + 2nd House Touch-Up": "Tambah pantas: Loteng Mezanin + Bilik Tetamu & Kabinet Basikal + Baik Pulih Rumah Kedua",
+"Add a project manually": "Tambah projek secara manual",
+"Planning": "Perancangan",
+"Expand": "Kembangkan",
+"Spent": "Dibelanjakan",
+"No budget cap set": "Had belanjawan belum ditetapkan",
+"Tasks & Shopping Checklist": "Senarai Semak Tugasan & Pembelian",
+"Nothing on the list yet.": "Belum ada apa-apa dalam senarai.",
+"Edit Project": "Sunting Projek",
+"New Project": "Projek Baharu",
+"Add Project": "Tambah Projek",
+"Project title": "Tajuk projek",
+"e.g. Serenia Anisa – Mezzanine Loft": "cth. Serenia Anisa – Loteng Mezanin",
+"— None —": "— Tiada —",
+"In Progress": "Sedang Dijalankan",
+"Target Budget Cap": "Had Belanjawan Sasaran",
+"Left": "Baki",
+"Over budget by": "Melebihi belanjawan sebanyak",
+"Material / Hardware": "Bahan / Perkakasan",
+"Contractor / Labor": "Kontraktor / Upah",
+"Estimated Cost": "Anggaran Kos",
+"Actual Paid Cost": "Kos Sebenar Dibayar",
+"Vendor / Shop note": "Nota Kedai / Penjual",
+"e.g. Plywood 18mm / Tiler labour": "cth. Papan lapis 18mm / Upah tukang jubin",
+"e.g. Hardware shop, contractor name": "cth. Kedai perkakasan, nama kontraktor",
+"Pending items (est.)": "Item belum dibeli (anggaran)",
+"Est.": "Anggaran",
+"To Buy / Pending": "Perlu Dibeli / Belum Selesai",
+"Mark Purchased / Done": "Tanda Dibeli / Selesai",
+"Purchased / Done": "Dibeli / Selesai",
+"Confirm Purchase / Payment": "Sahkan Pembelian / Bayaran",
+"Mark Purchased & Log Expense": "Tanda Dibeli & Rekod Perbelanjaan",
+"Undo (remove linked expense)": "Buat asal (buang perbelanjaan berkaitan)",
+"Name the project": "Namakan projek",
+"Enter the item": "Masukkan item",
+"Delete this item? Its expense in Family Finance (if any) is kept.": "Padam item ini? Perbelanjaannya dalam Kewangan Keluarga (jika ada) dikekalkan.",
+"Mark this item as pending again and delete its linked expense?": "Tanda item ini belum selesai semula dan padam perbelanjaan berkaitan?",
+"Item deleted": "Item dipadam",
+"Project deleted": "Projek dipadam",
+"Weekly Study Goal": "Sasaran Ulang Kaji Mingguan",
+"Set goal": "Tetapkan sasaran",
+"Change": "Tukar",
+"Set a weekly target, e.g. 5 practice quizzes or revision sessions per week.": "Tetapkan sasaran mingguan, cth. 5 kuiz latihan atau sesi ulang kaji seminggu.",
+"+ Log Revision Session": "+ Rekod Sesi Ulang Kaji",
+"+ Log Quiz": "+ Rekod Kuiz",
+"Exam Results": "Keputusan Peperiksaan",
+"Exam": "Peperiksaan",
+"Exam today": "Peperiksaan hari ini",
+"Exam tomorrow": "Peperiksaan esok",
+"No exams logged yet.": "Belum ada peperiksaan direkodkan.",
+"Practice Quiz & Study Log": "Log Kuiz Latihan & Ulang Kaji",
+"No quizzes or revision sessions yet.": "Belum ada kuiz atau sesi ulang kaji.",
+"New Exam": "Peperiksaan Baharu",
+"Edit Exam": "Sunting Peperiksaan",
+"Term / Exam": "Penggal / Peperiksaan",
+"Or type another exam name": "Atau taip nama peperiksaan lain",
+"A future date saves it as an upcoming exam and shows it in Today's Family Alerts.": "Tarikh akan datang menyimpannya sebagai peperiksaan akan datang dan memaparkannya dalam Peringatan Keluarga Hari Ini.",
+"Subjects & Scores": "Subjek & Markah",
+"+ Custom subject": "+ Subjek lain",
+"Teacher Remarks": "Ulasan Guru",
+"Save Exam": "Simpan Peperiksaan",
+"Subject": "Subjek",
+"PBD —": "PBD —",
+"Focus notes (optional)": "Nota fokus (pilihan)",
+"Average": "Purata",
+"Subject Trend": "Trend Subjek",
+"Practice quizzes or revision sessions per week": "Kuiz latihan atau sesi ulang kaji seminggu",
+"Custom number": "Nombor lain",
+"Revision session": "Sesi ulang kaji",
+"Revision session logged": "Sesi ulang kaji direkodkan",
+"Weekly goal reached! 🎉": "Sasaran mingguan tercapai! 🎉",
+"Log Quiz / Practice Session": "Rekod Kuiz / Sesi Latihan",
+"Edit Quiz": "Sunting Kuiz",
+"Quiz Title / Topic": "Tajuk / Topik Kuiz",
+"e.g. Fractions worksheet": "cth. Lembaran kerja pecahan",
+"Or type a subject": "Atau taip subjek",
+"Correct": "Betul",
+"Total": "Jumlah",
+"Score": "Markah",
+"Save Quiz": "Simpan Kuiz",
+"Delete this revision session?": "Padam sesi ulang kaji ini?",
+"Delete this quiz?": "Padam kuiz ini?",
+"Delete this exam and its scores?": "Padam peperiksaan ini dan markahnya?",
+"Exam deleted": "Peperiksaan dipadam",
+"Weekly goal": "Sasaran mingguan",
+"Remove goal": "Buang sasaran",
+"week streak": "minggu berturut-turut",
+"weeks streak": "minggu berturut-turut",
+"Set the exam date": "Tetapkan tarikh peperiksaan",
+"Pick or type the exam name": "Pilih atau taip nama peperiksaan",
+"Name the subject": "Namakan subjek",
+"Scores must be between 0 and 100": "Markah mesti antara 0 dan 100",
+"Enter the total number of questions": "Masukkan jumlah soalan",
+"Correct answers cannot be more than the total": "Jawapan betul tidak boleh melebihi jumlah",
+"Enter a number from 1 to 50": "Masukkan nombor dari 1 hingga 50",
+"Mute Other Spouse's Sports from Today's Family Alerts": "Senyapkan Sukan Pasangan daripada Peringatan Keluarga Hari Ini",
+"Next Up": "Seterusnya",
+"Today!": "Hari Ini!",
+"Race Week!": "Minggu Larian!",
+"+ Add to Calendar": "+ Tambah ke Kalendar",
+"Add to Calendar": "Tambah ke Kalendar",
+"Log Outcome / Update Status": "Rekod Keputusan / Kemas Kini Status",
+"Race History & PRs": "Rekod Larian & PR",
+"Past race": "Larian lepas",
+"Log Past Race": "Rekod Larian Lepas",
+"No finished races yet.": "Belum ada larian yang selesai.",
+"Awaiting Result": "Menunggu Keputusan",
+"Runner": "Pelari",
+"Terrain": "Rupa Bumi",
+"Custom km": "Km lain",
+"Elevation Gain (+m, optional)": "Pertambahan Ketinggian (+m, pilihan)",
+"Elevation": "Ketinggian",
+"Registration: Pending": "Pendaftaran: Belum Selesai",
+"Race today": "Larian hari ini",
+"Race tomorrow": "Larian esok",
+"Race Outcome": "Keputusan Larian",
+"DNF": "DNF",
+"DNS": "DNS",
+"DNF = Did Not Finish · DNS = Did Not Start": "DNF = Tidak Tamat · DNS = Tidak Bermula",
+"Official Finish Time (HH:MM:SS)": "Masa Tamat Rasmi (JJ:MM:SS)",
+"Actual Distance (km)": "Jarak Sebenar (km)",
+"Elevation Covered (+m)": "Ketinggian Dilalui (+m)",
+"Shoe Worn": "Kasut Dipakai",
+"The distance is added to this shoe's mileage.": "Jarak ditambah pada jarak kasut ini.",
+"How It Felt / Race Experience": "Perasaan / Pengalaman Larian",
+"e.g. Strong pacing until KM16, cramps on final climb": "cth. Rentak kuat hingga KM16, kejang pada pendakian akhir",
+"Save Outcome": "Simpan Keputusan",
+"Clear outcome": "Kosongkan keputusan",
+"Clear this outcome? Any shoe mileage added from it is removed.": "Kosongkan keputusan ini? Jarak kasut yang ditambah daripadanya dibuang.",
+"Calendar file downloaded": "Fail kalendar dimuat turun",
+"Use the time format HH:MM:SS": "Gunakan format masa JJ:MM:SS",
+"Average Pace": "Purata Kadar Lari",
+"Next Target": "Sasaran Seterusnya",
+"(suggested)": "(cadangan)",
+"Restore Backup": "Pulihkan Sandaran",
+"Check what is inside this backup before restoring.": "Semak kandungan sandaran ini sebelum memulihkan.",
+"Module": "Modul",
+"In backup": "Dalam sandaran",
+"In app now": "Dalam apl kini",
+"Recurring bills": "Bil berulang",
+"Goal contributions": "Sumbangan matlamat",
+"Accounts": "Akaun",
+"Custom categories & sources": "Kategori & sumber tersuai",
+"Vehicles": "Kenderaan",
+"Vehicle logs": "Log kenderaan",
+"Kids profiles": "Profil anak",
+"School & activity items": "Item sekolah & aktiviti",
+"Exam results": "Keputusan peperiksaan",
+"Quiz & study logs": "Log kuiz & ulang kaji",
+"Shopping items": "Item beli-belah",
+"Properties": "Hartanah",
+"Renewals & maintenance": "Pembaharuan & penyelenggaraan",
+"Renovation projects": "Projek ubah suai",
+"Races": "Larian",
+"Running shoes": "Kasut lari",
+"Pickleball logs": "Log pickleball",
+"App settings": "Tetapan apl",
+"Privacy mask": "Topeng privasi",
+"Hidden": "Disembunyi",
+"Shown": "Dipapar",
+"Restore Now": "Pulihkan Sekarang",
+"Items with the same ID are overwritten. Nothing in the app is deleted and PINs are not changed.": "Item dengan ID sama akan ditimpa. Tiada apa dipadam dalam apl dan PIN tidak diubah.",
+"That file is not valid JSON": "Fail itu bukan JSON yang sah",
+"That file is not a Family Finance backup": "Fail itu bukan sandaran Kewangan Keluarga",
+"This backup was made by a newer version of the app": "Sandaran ini dibuat oleh versi apl yang lebih baharu",
+"No app data was found in that file": "Tiada data apl ditemui dalam fail itu",
+"That backup is empty": "Sandaran itu kosong"
 };
 const RX_SRC = [
 [
@@ -960,6 +1135,10 @@ const RX_SRC = [
 "Ketik Pautan Kongsi dan buka pada telefon pasangan anda — ia sudah dikonfigurasi."
 ],
 [
+"Delete {1} and its checklist? Expenses already logged in Family Finance are kept.",
+"Padam {1} dan senarai semaknya? Perbelanjaan yang sudah direkodkan dalam Kewangan Keluarga dikekalkan."
+],
+[
 "Open Build → Firestore Database → Create database, then set the rules below.",
 "Buka Build → Firestore Database → Create database, kemudian tetapkan peraturan di bawah."
 ],
@@ -996,6 +1175,10 @@ const RX_SRC = [
 "Buang \"{1}\" daripada senarai? Transaksi sedia ada masih menyimpannya."
 ],
 [
+"{1} invalid entries without an ID will be skipped.",
+"{1} entri tidak sah tanpa ID akan dilangkau."
+],
+[
 "That is lower than the current {1}. Save anyway?",
 "Itu lebih rendah daripada {1} semasa. Simpan juga?"
 ],
@@ -1022,6 +1205,10 @@ const RX_SRC = [
 [
 "Checkout ({1} items) → Log Expense",
 "Bayar ({1} item) → Rekod Perbelanjaan"
+],
+[
+"Revision logged · {1} / {2} this week",
+"Ulang kaji direkodkan · {1} / {2} minggu ini"
 ],
 [
 "Checkout ({1} item) → Log Expense",
@@ -1054,6 +1241,10 @@ const RX_SRC = [
 [
 "\"{1}\" saved for both of you",
 "\"{1}\" disimpan untuk kedua-dua anda"
+],
+[
+"Backup restored · {1} items",
+"Sandaran dipulihkan · {1} item"
 ],
 [
 "Remove the budget for {1}?",
@@ -1130,6 +1321,14 @@ const RX_SRC = [
 [
 "{1} transactions",
 "{1} transaksi"
+],
+[
+"Exam in {1} days",
+"Peperiksaan dalam {1} hari"
+],
+[
+"Race in {1} days",
+"Larian dalam {1} hari"
 ],
 [
 "{1}: race today",
@@ -1264,6 +1463,10 @@ const RX_SRC = [
 "Menyelesaikan {t1}"
 ],
 [
+"Attempt #{1}",
+"Percubaan #{1}"
+],
+[
 "In {1} days",
 "Dalam {1} hari"
 ],
@@ -1292,6 +1495,10 @@ const RX_SRC = [
 "Padam {1}?"
 ],
 [
+"In {1} Days",
+"Dalam {1} Hari"
+],
+[
 "{1} alerts",
 "{1} amaran"
 ],
@@ -1302,6 +1509,10 @@ const RX_SRC = [
 [
 "Full · {1}",
 "Penuh · {1}"
+],
+[
+"{1}/{2} ready",
+"{1}/{2} sedia"
 ],
 [
 "{1}% used",
@@ -1330,6 +1541,10 @@ const RX_SRC = [
 [
 "· now {1}",
 "· kini {1}"
+],
+[
+"+{1} more",
+"+{1} lagi"
 ],
 [
 "{1} left",
@@ -1521,11 +1736,11 @@ function sessStore() { return localStorage.getItem(LOCKOPENKEY) === '1' ? sessio
 
 /* ---------------- App state ---------------- */
 let store = null, ready = false, booted = false, me = null, masked = true, syncStatus = 'local', slowConn = false, deferredPrompt = null;
-let data = { tx: [], bills: [], goals: [], contribs: [], accounts: [], vehicles: [], vlogs: [], kids: [], kidlogs: [], shop: [], houses: [], hitems: [], races: [], shoes: [], pkl: [], settings: clone(DEF) };
+let data = { tx: [], bills: [], goals: [], contribs: [], accounts: [], vehicles: [], vlogs: [], kids: [], kidlogs: [], shop: [], houses: [], hitems: [], races: [], shoes: [], pkl: [], hprojects: [], exams: [], quizzes: [], settings: clone(DEF) };
 let seedTried = false;
 const ui = {
   view: 'dash', month: curMonth(), tf: 'month', chartSel: 5, alertsOpen: true,
-  txFilter: 'all', txSearch: '', txLimit: 150, bbTab: 'budgets', acctOwner: 'all', module: 'finance', txDate: '', txMonth: '', txCat: '', calMonth: '', vAll: {}, kAll: {}, shopTab: 'all', shopAddTab: 'groc', shopDone: true, sportTab: 'run', gearOpen: {},
+  txFilter: 'all', txSearch: '', txLimit: 150, bbTab: 'budgets', acctOwner: 'all', module: 'finance', txDate: '', txMonth: '', txCat: '', calMonth: '', vAll: {}, kAll: {}, shopTab: 'all', shopAddTab: 'groc', shopDone: true, sportTab: 'run', gearOpen: {}, kTab: {}, homeTab: 'houses', pOpen: {}, famOpen: true, famMore: false, famOff: false,
   lock: { step: 'pick', profile: null, buf: '', stage: 'enter', first: '', err: '', fails: 0, until: 0 }
 };
 const S = () => data.settings;
@@ -1668,6 +1883,9 @@ function onData(d) {
     races: (d.races || []).filter(i => i && i.id),
     shoes: (d.shoes || []).filter(i => i && i.id),
     pkl: (d.pkl || []).filter(i => i && i.id),
+    hprojects: (d.hprojects || []).filter(i => i && i.id),
+    exams: (d.exams || []).filter(i => i && i.id),
+    quizzes: (d.quizzes || []).filter(i => i && i.id),
     settings: normSettings(d.settings)
   };
   indexAccounts();
@@ -1893,7 +2111,7 @@ function saveTx(obj) { store.put('tx', obj); checkAlertsAfter(obj); }
 /* =====================================================================
    Rendering — shell
    ===================================================================== */
-function showApp() { $('#lock').classList.add('hidden'); $('#lock').innerHTML = ''; $('#app').classList.remove('hidden'); render(); }
+function showApp() { ui.famOff = false; $('#lock').classList.add('hidden'); $('#lock').innerHTML = ''; $('#app').classList.remove('hidden'); render(); }
 function render() { if (!me) return; renderHeader(); renderView(); renderNav(); renderInstallTip(); icons(); }
 
 function modeBadge(light) {
@@ -1984,6 +2202,7 @@ function viewDash() {
   const m = ui.month, al = acctAlerts().concat(computeAlerts(m)), [from, to] = period(), s = sums(txIn(from, to));
   const tabs = { today: 'Today', week: 'This Week', month: monthShort(m) };
   return `${monthSwitcher()}
+  ${familyBanner()}
   ${alertsBanner(al)}
   <div class="card">
     <div class="seg">${Object.keys(tabs).map(k => `<button data-act="tf" data-k="${k}" class="${ui.tf === k ? 'on' : ''}">${tabs[k]}</button>`).join('')}</div>
@@ -2927,13 +3146,10 @@ function openSettings() {
       const rd = new FileReader();
       rd.onload = () => {
         try {
-          const o = JSON.parse(rd.result);
-          const n = COLLS.map(c => (o[c] || []).length);
-          if (!confirm(`Import ${n[0]} transactions, ${n[1]} bills, ${n[2]} goals and ${n[3]} contributions? Entries with the same ID will be overwritten.`)) return;
-          importData(o, false); closeSheet(); toast('Backup imported', 'success');
-        } catch (err) { toast('That file is not a valid backup', 'error'); }
+          openRestoreSheet(parseBackup(rd.result));
+        } catch (err) { toast(err && err.message ? err.message : 'That file is not a valid backup', 'error'); }
       };
-      rd.readAsText(f);
+      e.target.value = ''; rd.readAsText(f);
     };
   });
 }
@@ -3182,7 +3398,7 @@ const kidAge = k => (k.age === '' || k.age == null || isNaN(+k.age)) ? null : +k
 const kidYtd = id => r2(klogsOf(id).filter(l => l.status === 'paid' && String(l.paidDate || l.date || '').startsWith(String(new Date().getFullYear()))).reduce((s, l) => s + (+l.amount || 0), 0));
 function addMonthsDate(d, k) { const [y, m, dd] = d.split('-').map(Number), last = new Date(y, m - 1 + k + 1, 0).getDate(), x = new Date(y, m - 1 + k, Math.min(dd, last)); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; }
 function kidDueState(l) { if (!l.dueDate) return { lvl: 'none', text: 'No due date', n: 9999 }; const n = daysTo(l.dueDate); return { n, lvl: n < 0 ? 'red' : n <= 14 ? 'amber' : 'green', text: n < 0 ? `${-n}d overdue` : n === 0 ? 'Due today' : `${n}d left` }; }
-const kidAlertCount = () => data.kidlogs.filter(l => l.status !== 'paid' && l.dueDate && daysTo(l.dueDate) <= 14).length;
+const kidAlertCount = () => data.kidlogs.filter(l => l.status !== 'paid' && l.dueDate && daysTo(l.dueDate) <= 14).length + data.exams.filter(e => upExam(e) && daysTo(e.date) <= 14).length;
 const mkMask = v => masked ? '••••••' : esc(v);
 
 function viewKids() {
@@ -3191,7 +3407,7 @@ function viewKids() {
     <button data-act="quickKids" class="btn-primary w-full mt-4">Quick add: Hanan (Std 5) + Hanis (Std 2)</button><button data-act="addKid" class="btn-ghost w-full mt-2">Add a child manually</button></div>`;
   return h + data.kids.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).map(kidCard).join('');
 }
-function kidCard(k) {
+function kidCardProfile(k) {
   const logs = klogsOf(k.id), due = logs.filter(l => l.status !== 'paid').sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999')),
     paid = logs.filter(l => l.status === 'paid').sort((a, b) => (b.paidDate || '').localeCompare(a.paidDate || '')), all = !!ui.kAll[k.id], shown = all ? paid : paid.slice(0, 4), age = kidAge(k);
   const box = (label, v) => `<div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-2.5 min-w-0"><div class="text-[11px] text-slate-500">${label}</div><div class="font-semibold text-sm truncate" data-nt>${v ? esc(v) : '—'}</div></div>`;
@@ -3199,6 +3415,7 @@ function kidCard(k) {
     <div class="flex items-center gap-3"><div class="w-11 h-11 rounded-2xl bg-teal-100 dark:bg-teal-500/15 grid place-items-center text-xl">🧒</div>
       <div class="flex-1 min-w-0"><div class="font-bold truncate" data-nt>${esc(k.name)}</div><div class="text-xs text-slate-500">${age != null ? `<span>Age ${age}</span>` : ''}${age != null && k.school ? ' · ' : ''}<span data-nt>${esc(k.school || '')}</span></div></div>
       <button data-act="editKid" data-id="${k.id}" class="ibtn" aria-label="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button></div>
+    ${kidTabs(k)}
     <div class="grid grid-cols-2 gap-2">
       <button data-act="copyId" data-id="${k.id}" class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-2.5 text-left col-span-2 active:scale-[.99] transition"><div class="text-[11px] text-slate-500 flex items-center gap-1">MyKid / Student ID <i data-lucide="copy" class="w-3 h-3"></i></div><div class="font-semibold text-sm tracking-wide" data-nt>${k.studentId ? mkMask(k.studentId) : '—'}</div></button>
       ${box('Uniform', k.uniform)}${box('Sportswear', k.sports)}${box('Shoes', k.shoe)}
@@ -3232,7 +3449,7 @@ function openKidSheet(k) {
       store.put('kids', { ...k, id: edit ? k.id : uid(), name, age: ageRaw === '' ? '' : parseInt(ageRaw, 10) || 0, ageYear: changedAge ? new Date().getFullYear() : k.ageYear, school: q('#kSchool').value.trim(), studentId: q('#kSid').value.trim(), uniform: q('#kUni').value.trim(), sports: q('#kSpt').value.trim(), shoe: q('#kShoe').value.trim(), notes: q('#kNotes').value.trim(), createdAt: edit ? k.createdAt || Date.now() : Date.now(), updatedAt: Date.now(), updatedBy: me });
       closeSheet(); toast('Saved', 'success');
     };
-    const d = q('#kDel'); if (d) d.onclick = () => { if (!confirm(`Delete ${k.name} and all their items? Expenses already logged in Family Finance are kept.`)) return; klogsOf(k.id).forEach(l => store.del('kidlogs', l.id)); store.del('kids', k.id); closeSheet(); toast('Child deleted'); };
+    const d = q('#kDel'); if (d) d.onclick = () => { if (!confirm(`Delete ${k.name} and all their items? Expenses already logged in Family Finance are kept.`)) return; klogsOf(k.id).forEach(l => store.del('kidlogs', l.id)); exOf(k.id).forEach(e => store.del('exams', e.id)); qOf(k.id).forEach(x => store.del('quizzes', x.id)); store.del('kids', k.id); closeSheet(); toast('Child deleted'); };
   });
 }
 function openKidLogSheet(kid, l) {
@@ -3411,13 +3628,19 @@ function linkNote(t) {
   if (n.k === 'util') return h ? `${provL(n.p)} – ${h.name}` : null;
   if (n.k === 'ren') { const i = data.hitems.find(x => x.id === n.i); return h && i ? `${h.name} - ${renL(i.type)}` : null; }
   if (n.k === 'maint') { const i = data.hitems.find(x => x.id === n.i); return h && i ? `${h.name} - ${i.name}` : null; }
+  if (n.k === 'proj') { const p = data.hprojects.find(x => x.id === n.p), i = p && pItems(p).find(x => x.id === n.i); return p && i ? `${p.title} - ${i.name}` : null; }
   if (n.k === 'race') { const r = data.races.find(x => x.id === n.i); return r ? `${lang === 'bm' ? 'Penyertaan Larian' : 'Race Entry'}: ${r.name}` : null; }
   if (n.k === 'shoe') { const r = data.shoes.find(x => x.id === n.i); return r ? `${lang === 'bm' ? 'Kasut Lari' : 'Running Shoes'}: ${r.model}` : null; }
   if (n.k === 'pkl') { const r = data.pkl.find(x => x.id === n.i); return r ? `Pickleball: ${r.venue}` : null; }
   return null;
 }
 function viewHome() {
-  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🏠 Home &amp; Property Hub</h2><button data-act="addHouse" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>House</button></div>`;
+  const t = ui.homeTab, tabs = [['houses', 'Houses'], ['proj', 'Projects & Renovation']];
+  return `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🏠 Home &amp; Property Hub</h2><button data-act="${t === 'proj' ? 'addProj' : 'addHouse'}" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>${t === 'proj' ? 'Project' : 'House'}</button></div>
+  <div class="seg">${tabs.map(([k, l]) => `<button type="button" data-act="homeTab" data-t="${k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</div>${t === 'proj' ? viewProjects() : viewHomeBody()}`;
+}
+function viewHomeBody() {
+  let h = '';
   const al = homeAlerts(); if (al.length) h += `<div class="rounded-3xl border p-4 border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30"><div class="flex items-center gap-2 font-semibold text-sm"><i data-lucide="triangle-alert" class="w-5 h-5 text-amber-600"></i>${al.length} due soon</div><ul class="mt-2 space-y-1.5">${al.map(a => `<li class="text-sm">${esc(a.text)}</li>`).join('')}</ul></div>`;
   if (!data.houses.length) return h + `<div class="card text-center py-8"><div class="text-4xl">🏠 🏡</div><p class="text-sm text-slate-500 mt-3">Keep utility accounts, Cukai Tanah / Cukai Pintu, insurance, servicing and defects for each house. Every payment is also logged as an expense in Family Finance.</p>
     <button data-act="quickHouses" class="btn-primary w-full mt-4">Quick add: Serenia Anisa + 2nd House</button><button data-act="addHouse" class="btn-ghost w-full mt-2">Add a house manually</button></div>`;
@@ -3457,7 +3680,7 @@ function openHouseSheet(h) {
     const q = x => root.querySelector(x); segBind(root, 'hType', () => htype, v => htype = v); segBind(root, 'hOcc', () => occ, v => occ = v);
     q('#hForm').onsubmit = e => { e.preventDefault(); const name = q('#hName').value.trim(); if (!name) return toast('Name the house', 'error'); const a = {}; HV.forEach(([k]) => { const v = q('#hv_' + k).value.trim(); if (v) a[k] = v; });
       store.put('houses', { ...(edit ? h : {}), id: edit ? h.id : uid(), name, htype, occ, acc: a, createdAt: edit ? h.createdAt || Date.now() : Date.now(), updatedAt: Date.now(), updatedBy: me }); closeSheet(); toast('Saved', 'success'); };
-    const d = q('#hDel'); if (d) d.onclick = () => { if (!confirm(`Delete ${h.name} and everything tracked for it? Expenses already logged in Family Finance are kept.`)) return; hitemsOf(h.id).forEach(i => store.del('hitems', i.id)); store.del('houses', h.id); closeSheet(); toast('House deleted'); };
+    const d = q('#hDel'); if (d) d.onclick = () => { if (!confirm(`Delete ${h.name} and everything tracked for it? Expenses already logged in Family Finance are kept.`)) return; hitemsOf(h.id).forEach(i => store.del('hitems', i.id)); data.hprojects.filter(p => p.houseId === h.id).forEach(p => store.put('hprojects', { ...p, houseId: '' })); store.del('houses', h.id); closeSheet(); toast('House deleted'); };
   });
 }
 function openRenSheet(h, i) {
@@ -3510,68 +3733,46 @@ function maintDo(d) {
 }
 
 /* ---------------- Sports, Race & Club Hub ---------------- */
-const DISTS = ['10km', '21.1km', '30km', '50km', 'Custom'], RSTAT = [['registered', 'Registered'], ['target', 'Target / Wishlist'], ['completed', 'Completed']], GEAR0 = ['Headlamp', 'Hydration Vest', 'Gels', 'GPS Watch'];
+const DISTS = ['10km', '21.1km', '30km', '50km', 'Custom'], RSTAT = [['registered', 'Registered'], ['pending', 'Registration: Pending'], ['target', 'Target / Wishlist'], ['completed', 'Completed']], RSEL = RSTAT.slice(0, 3), GEAR0 = ['Headlamp', 'Hydration Vest', 'Gels', 'GPS Watch'];
 const raceById = id => data.races.find(r => r.id === id), shoeById = id => data.shoes.find(s => s.id === id);
 const raceDays = r => daysTo(r.date), shoePct = s => (+s.max ? (+s.km || 0) / +s.max * 100 : 0);
 const raceDist = r => r.dist === 'Custom' ? (r.customDist ? r.customDist + 'km' : 'Custom') : r.dist;
-function sportAlerts() {
-  const out = []; data.races.filter(r => r.status !== 'completed' && r.date).forEach(r => { const n = raceDays(r); if (n >= 0 && n <= 30) out.push({ lvl: n <= 7 ? 'red' : 'amber', text: `${r.name}: ${n === 0 ? 'race today' : n === 1 ? 'race tomorrow' : `race in ${n} days`}` }); });
-  data.shoes.filter(s => !s.retired && shoePct(s) >= 80).forEach(s => out.push({ lvl: shoePct(s) >= 100 ? 'red' : 'amber', text: `${s.model}: ${Math.round(shoePct(s))}% of lifespan used` })); return out;
-}
-function viewSports() {
-  const t = ui.sportTab, tabs = [['run', '🏃 Running'], ['pkl', '🏓 Pickleball']];
-  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🏅 Sports &amp; Race Hub</h2></div><div class="seg">${tabs.map(([k, l]) => `<button type="button" data-act="sportTab" data-t="${k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  const al = sportAlerts(); if (al.length) h += `<div class="rounded-3xl border p-4 border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30"><div class="flex items-center gap-2 font-semibold text-sm"><i data-lucide="triangle-alert" class="w-5 h-5 text-amber-600"></i>${al.length} due soon</div><ul class="mt-2 space-y-1.5">${al.map(a => `<li class="text-sm">${esc(a.text)}</li>`).join('')}</ul></div>`;
-  return h + (t === 'run' ? viewRun() : viewPkl());
-}
-function viewRun() {
-  const races = data.races.slice().sort((a, b) => (a.status === 'completed') - (b.status === 'completed') || (a.status === 'completed' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date))), act = data.shoes.filter(s => !s.retired), ret = data.shoes.filter(s => s.retired);
-  let h = `<div><div class="flex items-center justify-between mb-2"><h3 class="sec !mb-0">Upcoming Races</h3><button data-act="addRace" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>Race</button></div>
-    ${races.length ? races.map(raceCard).join('') : '<div class="card text-center text-sm text-slate-500 py-6">No races yet — add a half-marathon, trail run or 10K you are targeting.</div>'}</div>
-    <div><div class="flex items-center justify-between mb-2"><h3 class="sec !mb-0">Running Shoes</h3><button data-act="addShoe" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>Shoe</button></div>`;
-  h += act.length ? act.map(shoeCard).join('') : `<div class="card text-center py-6"><p class="text-sm text-slate-500">Track mileage and know when to rotate or replace your shoes.</p><button data-act="quickShoes" class="btn-primary w-full mt-3">Quick add: Salomon Speedcross 3 + Road shoes</button></div>`;
-  if (ret.length) h += `<h3 class="sec mt-3">Retired shoes</h3>${ret.map(shoeCard).join('')}`; return h + '</div>';
-}
-function raceCard(r) {
-  const n = r.date ? raceDays(r) : null, done = r.status === 'completed', lvl = done ? 'none' : n == null ? 'none' : n < 0 ? 'red' : n <= 14 ? 'amber' : 'green', gear = r.gear || [], open = !!ui.gearOpen[r.id];
-  const badge = done ? 'Completed' : n == null ? '' : n < 0 ? `${-n} days ago` : n === 0 ? 'Race day!' : `In ${n} days`;
-  return `<div class="card space-y-2"><div class="flex items-center gap-2"><button data-act="editRace" data-id="${r.id}" class="flex-1 min-w-0 text-left"><div class="font-bold truncate" data-nt>${esc(r.name)}</div><div class="text-xs text-slate-500 truncate">${r.date ? esc(fmtDateY(r.date)) : ''}${r.location ? ' · ' : ''}<span data-nt>${esc(r.location || '')}</span></div></button><span class="text-[11px] font-bold rounded-full px-2 py-1 whitespace-nowrap ${LVL[lvl] || LVL.none}">${badge}</span></div>
-    <div class="flex flex-wrap gap-1.5 text-xs"><span class="chip">${esc(raceDist(r))}</span>${r.target ? `<span class="chip" data-nt>🎯 ${esc(r.target)}</span>` : ''}<span class="chip">${esc((RSTAT.find(x => x[0] === r.status) || RSTAT[0])[1])}</span>${+r.fee ? `<span class="chip">${money(+r.fee)}${r.txId ? ' ✓' : ''}</span>` : ''}</div>
-    <button data-act="gearToggle" data-id="${r.id}" class="w-full flex items-center justify-between text-sm font-semibold text-slate-600 dark:text-slate-300 py-1"><span>Race Day Gear Checklist (${gear.filter(g => g.d).length}/${gear.length})</span><i data-lucide="${open ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i></button>
-    ${open ? `<div>${gear.map((g, i) => `<button data-act="gearTick" data-id="${r.id}" data-i="${i}" class="w-full flex items-center gap-3 py-1.5 text-left"><span class="w-5 h-5 rounded-md border-2 grid place-items-center ${g.d ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 dark:border-slate-600'}">${g.d ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}</span><span class="text-sm ${g.d ? 'line-through text-slate-400' : ''}">${esc(g.n)}</span></button>`).join('')}<button data-act="gearAdd" data-id="${r.id}" class="text-xs text-teal-600 font-semibold mt-1">+ Add gear</button></div>` : ''}</div>`;
-}
 function shoeCard(s) {
   const p = shoePct(s), lvl = p >= 100 ? 'bg-rose-500' : p >= 80 ? 'bg-amber-500' : 'bg-emerald-500', km = r2(+s.km || 0);
-  return `<div class="card space-y-2 ${s.retired ? 'opacity-70' : ''}"><div class="flex items-center gap-2"><button data-act="editShoe" data-id="${s.id}" class="flex-1 min-w-0 text-left"><div class="font-bold truncate">👟 <span data-nt>${esc(s.model)}</span></div><div class="text-xs text-slate-500">${esc(s.cat === 'trail' ? 'Trail' : 'Road')}${s.purchase ? ' · ' + esc(fmtDateY(s.purchase)) : ''}</div></button><div class="text-right"><div class="font-bold text-sm">${km} / ${+s.max} km</div><div class="text-[11px] font-semibold ${p >= 100 ? 'text-rose-600' : p >= 80 ? 'text-amber-600' : 'text-slate-500'}">${Math.round(p)}%${p >= 100 ? ' · Replace' : p >= 80 ? ' · Rotate soon' : ''}</div></div></div>
+  return `<div class="card space-y-2 ${s.retired ? 'opacity-70' : ''}"><div class="flex items-center gap-2"><button data-act="editShoe" data-id="${s.id}" class="flex-1 min-w-0 text-left"><div class="font-bold truncate">👟 <span data-nt>${esc(s.model)}</span> ${ownBadge(s)}</div><div class="text-xs text-slate-500">${esc(s.cat === 'trail' ? 'Trail' : 'Road')}${s.purchase ? ' · ' + esc(fmtDateY(s.purchase)) : ''}</div></button><div class="text-right"><div class="font-bold text-sm">${km} / ${+s.max} km</div><div class="text-[11px] font-semibold ${p >= 100 ? 'text-rose-600' : p >= 80 ? 'text-amber-600' : 'text-slate-500'}">${Math.round(p)}%${p >= 100 ? ' · Replace' : p >= 80 ? ' · Rotate soon' : ''}</div></div></div>
     <div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full ${lvl} transition-all" style="width:${Math.min(100, p)}%"></div></div>
     ${s.retired ? '' : `<div class="flex gap-1.5">${[5, 10, 21.1].map(k => `<button data-act="shoeKm" data-id="${s.id}" data-km="${k}" class="flex-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold py-2 active:scale-95 transition">+${k} km</button>`).join('')}<button data-act="shoeKm" data-id="${s.id}" data-km="" class="flex-1 rounded-xl bg-teal-600 text-white text-xs font-bold py-2 active:scale-95 transition">+ Log Run km</button></div>${(s.runs || []).length ? `<button data-act="shoeUndo" data-id="${s.id}" class="text-[11px] text-slate-500 underline">Undo last run (${(s.runs[s.runs.length - 1] || {}).km} km)</button>` : ''}`}</div>`;
 }
-function openRaceSheet(r) {
-  const edit = !!r; r = r || { dist: '21.1km', status: 'registered' }; let dist = r.dist, status = r.status;
+function openRaceSheet(r, opt) {
+  const edit = !!r, past = !!(opt && opt.past); r = r || { dist: '21.1km', status: 'registered' }; let dist = r.dist, status = r.status === 'completed' ? (r.prevSt || 'registered') : r.status, owner = ownOf(r), terrain = terr(r);
   const body = `<form id="rcForm" class="space-y-4"><div><label class="lbl">Event name</label><input id="rcName" class="input" maxlength="80" placeholder="e.g. Penang Half Marathon" value="${esc(r.name || '')}"></div>
     <div class="grid grid-cols-2 gap-3"><div><label class="lbl">Date</label><input id="rcDate" type="date" class="input" value="${r.date || ''}"></div><div><label class="lbl">Location</label><input id="rcLoc" class="input" maxlength="60" value="${esc(r.location || '')}"></div></div>
+    <div><label class="lbl">Runner</label>${ownSeg('rcOwn', owner)}</div>
+    <div><label class="lbl">Terrain</label>${SEGH('rcTer', [['road', 'Road'], ['trail', 'Trail']], terrain)}</div>
     <div><label class="lbl">Distance</label><div id="rcDist" class="flex flex-wrap gap-1.5"></div><input id="rcCust" class="input mt-2 hidden" inputmode="decimal" placeholder="km" value="${esc(r.customDist || '')}"></div>
+    <div><label class="lbl">Elevation Gain (+m, optional)</label><input id="rcElev" class="input" inputmode="decimal" placeholder="e.g. 1200" value="${+r.elev ? r.elev : ''}"></div>
     <div><label class="lbl">Target time / pace</label><input id="rcTgt" class="input" maxlength="30" placeholder="e.g. 2:05:00 or 5:55/km" value="${esc(r.target || '')}"></div>
-    <div><label class="lbl">Registration status</label>${SEGH('rcSt', RSTAT, status)}</div>
+    <div><label class="lbl">Registration status</label>${SEGH('rcSt', RSEL, status)}</div>
     <div><label class="lbl">Entry fee</label><input id="rcFee" class="input" inputmode="decimal" placeholder="0.00" value="${+r.fee ? r.fee : ''}"></div>
-    <div id="rcLogBox" class="space-y-3"><label class="flex items-center gap-2 text-sm"><input id="rcLog" type="checkbox" ${edit ? '' : 'checked'} class="w-5 h-5 accent-teal-600"> Log entry fee as an expense (Sports &amp; Hobbies)</label><div id="rcPay">${payHtml('Paid with')}</div></div>
+    <div id="rcLogBox" class="space-y-3"><label class="flex items-center gap-2 text-sm"><input id="rcLog" type="checkbox" ${edit || past ? '' : 'checked'} class="w-5 h-5 accent-teal-600"> Log entry fee as an expense (Sports &amp; Hobbies)</label><div id="rcPay">${payHtml('Paid with')}</div></div>
     <div class="flex gap-2">${edit ? '<button type="button" id="rcDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Changes' : 'Add Race'}</button></div></form>`;
-  openSheet(edit ? 'Edit Race' : 'New Race', body, root => {
+  openSheet(edit ? 'Edit Race' : past ? 'Log Past Race' : 'New Race', body, root => {
     const q = x => root.querySelector(x), st = { bucket: lastPay().bucket, source: lastPay().source }; payBind(root, st);
-    const sync = () => { q('#rcDist').innerHTML = DISTS.map(d => `<button type="button" data-d="${d}" class="chip ${d === dist ? 'chip-on' : ''}">${d}</button>`).join(''); q('#rcCust').classList.toggle('hidden', dist !== 'Custom'); q('#rcLogBox').classList.toggle('hidden', !(parseAmt(q('#rcFee').value) > 0) || status === 'target' || !!r.txId); };
-    q('#rcDist').onclick = e => { const b = e.target.closest('[data-d]'); if (b) { dist = b.dataset.d; sync(); } }; segBind(root, 'rcSt', () => status, v => { status = v; sync(); }); q('#rcFee').oninput = sync; sync();
+    const sync = () => { q('#rcDist').innerHTML = DISTS.map(d => `<button type="button" data-d="${d}" class="chip ${d === dist ? 'chip-on' : ''}">${d === 'Custom' ? 'Custom km' : d}</button>`).join(''); q('#rcCust').classList.toggle('hidden', dist !== 'Custom'); q('#rcLogBox').classList.toggle('hidden', !(parseAmt(q('#rcFee').value) > 0) || status === 'target' || !!r.txId); };
+    q('#rcDist').onclick = e => { const b = e.target.closest('[data-d]'); if (b) { dist = b.dataset.d; sync(); } }; segBind(root, 'rcSt', () => status, v => { status = v; sync(); }); segBind(root, 'rcOwn', () => owner, v => owner = v); segBind(root, 'rcTer', () => terrain, v => terrain = v); q('#rcFee').oninput = sync; sync();
     q('#rcForm').onsubmit = e => { e.preventDefault(); const name = q('#rcName').value.trim(); if (!name) return toast('Name the event', 'error'); if (!q('#rcDate').value) return toast('Set the date', 'error');
-      const fee = parseAmt(q('#rcFee').value) || 0, id = edit ? r.id : uid(), rec = { ...(edit ? r : {}), id, name, date: q('#rcDate').value, location: q('#rcLoc').value.trim(), dist, customDist: dist === 'Custom' ? q('#rcCust').value.trim() : '', target: q('#rcTgt').value.trim(), status, fee, gear: r.gear || GEAR0.map(n => ({ n, d: false })), createdAt: edit ? r.createdAt || Date.now() : Date.now() };
+      const fee = parseAmt(q('#rcFee').value) || 0, id = edit ? r.id : uid(), rec = { ...(edit ? r : {}), id, name, date: q('#rcDate').value, location: q('#rcLoc').value.trim(), dist, customDist: dist === 'Custom' ? q('#rcCust').value.trim() : '', target: q('#rcTgt').value.trim(), status: (edit && r.status === 'completed') ? 'completed' : status, prevSt: status, owner, terrain, elev: parseAmt(q('#rcElev').value) || 0, fee, gear: r.gear || GEAR0.map(n => ({ n, d: false })), createdAt: edit ? r.createdAt || Date.now() : Date.now() };
       const ex = r.txId ? data.tx.find(t => t.id === r.txId) : null, mk = () => { const sa = acct(st.source); ensureType('expense', 'Sports & Hobbies'); const tx = { ...(ex || {}), id: ex ? ex.id : uid(), type: 'expense', amount: fee, category: canonType('expense', 'Sports & Hobbies'), note: `Race Entry: ${name}`, nt: { k: 'race', i: id }, date: ex ? ex.date : todayStr(), bucket: ex ? ex.bucket : (sa ? sa.kind : st.bucket), source: ex ? ex.source : st.source, loggedBy: ex ? ex.loggedBy : me, createdAt: ex ? ex.createdAt || Date.now() : Date.now(), updatedAt: Date.now(), updatedBy: me }; saveTx(tx); return tx; };
       if (ex) { if (fee > 0) { rec.txId = mk().id; } else { store.del('tx', ex.id); delete rec.txId; } }
       else if (fee > 0 && q('#rcLog').checked && status !== 'target') { if (!st.source) return toast('Pick the account you paid with', 'error'); rec.txId = mk().id; }
-      store.put('races', rec); closeSheet(); toast(rec.txId && !ex ? `Logged · ${money(fee)} added to Family Finance` : 'Saved', 'success'); };
+      store.put('races', rec); closeSheet(); if (past && !edit) setTimeout(() => openOutcomeSheet(rec), 350); toast(rec.txId && !ex ? `Logged · ${money(fee)} added to Family Finance` : 'Saved', 'success'); };
     const d = q('#rcDel'); if (d) d.onclick = () => { if (!confirm(`Delete ${r.name}? Expenses already logged in Family Finance are kept.`)) return; store.del('races', r.id); closeSheet(); toast('Log deleted'); };
   });
 }
 function openShoeSheet(s) {
-  const edit = !!s; s = s || { cat: 'road', max: 800, km: 0 }; let cat = s.cat, mx = [600, 800].includes(+s.max) ? String(s.max) : 'custom';
+  const edit = !!s; s = s || { cat: 'road', max: 800, km: 0 }; let owner = ownOf(s), cat = s.cat, mx = [600, 800].includes(+s.max) ? String(s.max) : 'custom';
   const body = `<form id="shForm2" class="space-y-4"><div><label class="lbl">Shoe model</label><input id="shM" class="input" maxlength="60" placeholder="e.g. Salomon Speedcross 3" value="${esc(s.model || '')}"></div>
+    <div><label class="lbl">Owner</label>${ownSeg('shOwn', owner)}</div>
     <div><label class="lbl">Category</label>${SEGH('shCat', [['road', 'Road'], ['trail', 'Trail']], cat)}</div>
     <div class="grid grid-cols-2 gap-3"><div><label class="lbl">Purchase date</label><input id="shPur" type="date" class="input" value="${s.purchase || ''}"></div><div><label class="lbl">Purchase cost</label><input id="shCost" class="input" inputmode="decimal" placeholder="Optional" value="${+s.cost ? s.cost : ''}"></div></div>
     <div><label class="lbl">Current mileage (km)</label><input id="shKm" class="input" inputmode="decimal" value="${s.km || 0}"></div>
@@ -3582,9 +3783,9 @@ function openShoeSheet(s) {
   openSheet(edit ? 'Edit Shoe' : 'New Shoe', body, root => {
     const q = x => root.querySelector(x), st = { bucket: lastPay().bucket, source: lastPay().source }; payBind(root, st);
     const sync = () => { q('#shMaxC').classList.toggle('hidden', mx !== 'custom'); q('#shLogBox').classList.toggle('hidden', !(parseAmt(q('#shCost').value) > 0) || !!s.txId); q('#shPay').classList.toggle('hidden', !q('#shLog').checked); };
-    segBind(root, 'shCat', () => cat, v => cat = v); segBind(root, 'shMax', () => mx, v => { mx = v; sync(); }); q('#shCost').oninput = sync; q('#shLog').onchange = sync; sync();
+    segBind(root, 'shCat', () => cat, v => cat = v); segBind(root, 'shOwn', () => owner, v => owner = v); segBind(root, 'shMax', () => mx, v => { mx = v; sync(); }); q('#shCost').oninput = sync; q('#shLog').onchange = sync; sync();
     q('#shForm2').onsubmit = e => { e.preventDefault(); const model = q('#shM').value.trim(); if (!model) return toast('Name the shoe', 'error'); const max = mx === 'custom' ? parseAmt(q('#shMaxC').value) : +mx; if (!(max > 0)) return toast('Set the lifespan target', 'error');
-      const cost = parseAmt(q('#shCost').value) || 0, id = edit ? s.id : uid(), rec = { ...(edit ? s : {}), id, model, cat, purchase: q('#shPur').value, cost, km: parseAmt(q('#shKm').value) || 0, max, retired: edit ? q('#shRet').checked : false, runs: s.runs || [], createdAt: edit ? s.createdAt || Date.now() : Date.now() };
+      const cost = parseAmt(q('#shCost').value) || 0, id = edit ? s.id : uid(), rec = { ...(edit ? s : {}), id, model, owner, cat, purchase: q('#shPur').value, cost, km: parseAmt(q('#shKm').value) || 0, max, retired: edit ? q('#shRet').checked : false, runs: s.runs || [], createdAt: edit ? s.createdAt || Date.now() : Date.now() };
       let logged = null; if (cost > 0 && !s.txId && q('#shLog').checked) { if (!st.source) return toast('Pick the account you paid with', 'error'); const sa = acct(st.source); ensureType('expense', 'Sports & Hobbies'); logged = { id: uid(), type: 'expense', amount: cost, category: canonType('expense', 'Sports & Hobbies'), note: `Running Shoes: ${model}`, nt: { k: 'shoe', i: id }, date: q('#shPur').value || todayStr(), bucket: sa ? sa.kind : st.bucket, source: st.source, loggedBy: me, createdAt: Date.now(), updatedAt: Date.now(), updatedBy: me }; saveTx(logged); rec.txId = logged.id; }
       store.put('shoes', rec); closeSheet(); doneToast(logged); };
     const d = q('#shDel'); if (d) d.onclick = () => { if (!confirm(`Delete ${s.model}? Expenses already logged in Family Finance are kept.`)) return; store.del('shoes', s.id); closeSheet(); toast('Log deleted'); };
@@ -3592,31 +3793,428 @@ function openShoeSheet(s) {
 }
 function addShoeKm(s, km) { if (!(km > 0)) return; const runs = (s.runs || []).concat([{ d: todayStr(), km, by: me }]).slice(-30); store.put('shoes', { ...s, km: r2((+s.km || 0) + km), runs }); const np = shoePct({ ...s, km: (+s.km || 0) + km }); toast(np >= 100 ? `${s.model}: time to replace` : `+${km} km logged`, np >= 100 ? 'warn' : 'success'); }
 function viewPkl() {
-  const L = data.pkl.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')), y = String(new Date().getFullYear()), mo = todayStr().slice(0, 7), net = r => r2((+r.gross || 0) - (+r.reimb || 0)), sum = (f, k) => r2(L.filter(f).reduce((s, r) => s + k(r), 0));
+  const L = data.pkl.filter(ownVis).sort((a, b) => (b.date || '').localeCompare(a.date || '')), y = String(new Date().getFullYear()), mo = todayStr().slice(0, 7), net = r => r2((+r.gross || 0) - (+r.reimb || 0)), sum = (f, k) => r2(L.filter(f).reduce((s, r) => s + k(r), 0));
   let h = `<div class="flex items-center justify-between"><h3 class="sec !mb-0">Sessions &amp; Gear</h3><button data-act="addPkl" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>Session</button></div>
     <div class="grid grid-cols-2 gap-2"><div class="card !p-3"><div class="text-[11px] text-slate-500">Net personal cost · this month</div><div class="font-extrabold text-lg">${money(sum(r => String(r.date).startsWith(mo), net))}</div></div><div class="card !p-3"><div class="text-[11px] text-slate-500">Net personal cost · ${y}</div><div class="font-extrabold text-lg">${money(sum(r => String(r.date).startsWith(y), net))}</div></div></div>`;
   if (!L.length) return h + `<div class="card text-center py-8"><div class="text-4xl">🏓</div><p class="text-sm text-slate-500 mt-3">Log court bookings, tournaments and gear. Collect from players and only your net cost hits Sports &amp; Hobbies.</p></div>`;
-  return h + `<div class="card !py-2">${L.map(r => `<button data-act="editPkl" data-id="${r.id}" class="w-full flex items-center gap-3 py-2.5 border-t border-slate-100 dark:border-slate-800 first:border-0 text-left"><div class="flex-1 min-w-0"><div class="font-medium truncate" data-nt>${esc(r.venue)}</div><div class="text-xs text-slate-500">${esc(fmtDateY(r.date))} · Paid ${money(+r.gross)}${+r.reimb ? ` · Collected ${money(+r.reimb)}` : ''}</div></div><div class="text-right"><div class="text-[11px] text-slate-500">Net</div><div class="font-bold">${money(net(r))}</div></div></button>`).join('')}</div>`;
+  return h + `<div class="card !py-2">${L.map(r => `<button data-act="editPkl" data-id="${r.id}" class="w-full flex items-center gap-3 py-2.5 border-t border-slate-100 dark:border-slate-800 first:border-0 text-left"><div class="flex-1 min-w-0"><div class="font-medium truncate"><span data-nt>${esc(r.venue)}</span> ${ownBadge(r)}</div><div class="text-xs text-slate-500">${esc(fmtDateY(r.date))} · Paid ${money(+r.gross)}${+r.reimb ? ` · Collected ${money(+r.reimb)}` : ''}</div></div><div class="text-right"><div class="text-[11px] text-slate-500">Net</div><div class="font-bold">${money(net(r))}</div></div></button>`).join('')}</div>`;
 }
 function openPklSheet(r) {
-  const edit = !!r; r = r || {}; const lp = lastPay(), ex = r.txId ? data.tx.find(t => t.id === r.txId) : null, st = { bucket: ex ? ex.bucket : lp.bucket, source: ex ? ex.source : lp.source };
+  const edit = !!r; r = r || {}; let owner = ownOf(r); const lp = lastPay(), ex = r.txId ? data.tx.find(t => t.id === r.txId) : null, st = { bucket: ex ? ex.bucket : lp.bucket, source: ex ? ex.source : lp.source };
   const venues = [...new Set(['Splendid Pickle KL', ...data.pkl.map(x => x.venue)])].slice(0, 6);
   const body = `<form id="pkForm" class="space-y-4"><div><label class="lbl">Venue / Event / Item</label><input id="pkVen" class="input" maxlength="80" placeholder="e.g. Splendid Pickle KL court, balls, paddle grip" value="${esc(r.venue || '')}"><div class="flex flex-wrap gap-1.5 mt-2">${venues.map(v => `<button type="button" data-v="${esc(v)}" class="chip"><span data-nt>${esc(v)}</span></button>`).join('')}</div></div>
+    <div><label class="lbl">Owner</label>${ownSeg('pkOwn', owner)}</div>
     <div><label class="lbl">Date</label><input id="pkDate" type="date" class="input" value="${r.date || todayStr()}"></div>
     <div class="grid grid-cols-2 gap-3"><div><label class="lbl">Gross amount paid</label><input id="pkGross" class="input" inputmode="decimal" placeholder="0.00" value="${+r.gross ? r.gross : ''}"></div><div><label class="lbl">Player reimbursement collected</label><input id="pkReimb" class="input" inputmode="decimal" placeholder="0.00" value="${+r.reimb ? r.reimb : ''}"></div></div>
     <div class="rounded-2xl bg-teal-50 dark:bg-teal-500/10 p-3 flex items-center justify-between"><span class="text-sm font-semibold">Net Personal Cost</span><b id="pkNet" class="text-lg"></b></div>
     ${payHtml('Paid with')}<p class="hint">Only your net cost is logged to Family Finance under Sports &amp; Hobbies.</p>
     <div class="flex gap-2">${edit ? '<button type="button" id="pkDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Changes' : 'Save & Log Expense'}</button></div></form>`;
   openSheet(edit ? 'Edit Session' : 'New Session', body, root => {
-    const q = x => root.querySelector(x); payBind(root, st); const calc = () => { const n = r2(Math.max(0, (parseAmt(q('#pkGross').value) || 0) - (parseAmt(q('#pkReimb').value) || 0))); q('#pkNet').textContent = money(n); return n; };
+    const q = x => root.querySelector(x); payBind(root, st); segBind(root, 'pkOwn', () => owner, v => owner = v); const calc = () => { const n = r2(Math.max(0, (parseAmt(q('#pkGross').value) || 0) - (parseAmt(q('#pkReimb').value) || 0))); q('#pkNet').textContent = money(n); return n; };
     q('#pkGross').oninput = calc; q('#pkReimb').oninput = calc; calc(); root.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { q('#pkVen').value = b.dataset.v; });
     q('#pkForm').onsubmit = e => { e.preventDefault(); const venue = q('#pkVen').value.trim(); if (!venue) return toast('Enter the venue or event', 'error'); const gross = parseAmt(q('#pkGross').value) || 0, reimb = parseAmt(q('#pkReimb').value) || 0; if (!(gross > 0)) return toast('Enter an amount', 'error'); const net = calc();
-      const id = edit ? r.id : uid(), rec = { ...(edit ? r : {}), id, venue, date: q('#pkDate').value || todayStr(), gross, reimb, createdAt: edit ? r.createdAt || Date.now() : Date.now() }; let logged = null;
+      const id = edit ? r.id : uid(), rec = { ...(edit ? r : {}), id, venue, owner, date: q('#pkDate').value || todayStr(), gross, reimb, createdAt: edit ? r.createdAt || Date.now() : Date.now() }; let logged = null;
       if (net > 0) { if (!st.source) return toast('Pick the account you paid with', 'error'); const sa = acct(st.source); ensureType('expense', 'Sports & Hobbies'); logged = { ...(ex || {}), id: ex ? ex.id : uid(), type: 'expense', amount: net, category: canonType('expense', 'Sports & Hobbies'), note: `Pickleball: ${venue}`, nt: { k: 'pkl', i: id }, date: rec.date, bucket: sa ? sa.kind : st.bucket, source: st.source, loggedBy: ex ? ex.loggedBy : me, createdAt: ex ? ex.createdAt || Date.now() : Date.now(), updatedAt: Date.now(), updatedBy: me }; saveTx(logged); rec.txId = logged.id; }
       else if (ex) { store.del('tx', ex.id); delete rec.txId; }
       store.put('pkl', rec); closeSheet(); doneToast(logged); };
     const d = q('#pkDel'); if (d) d.onclick = () => { if (!confirm('Delete this log and its linked expense?')) return; if (r.txId) store.del('tx', r.txId); store.del('pkl', r.id); closeSheet(); toast('Log deleted'); };
   });
+}
+
+/* =====================================================================
+   v3: Family alerts banner · Projects & Renovation · Academic & Study ·
+   Sports upgrade (owners, outcomes, PRs, .ics) · Full-suite backup
+   ===================================================================== */
+const lget = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
+const lset = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+/* ---------- owner tags + per-device filter / mute (localStorage only) ---------- */
+const SPK = 'fft_sport_filter', SPM = 'fft_sport_mute_other';
+const sportFilter = () => { const v = lget(SPK, 'all'); return v === 'husband' || v === 'wife' ? v : 'all'; };
+const sportMute = () => lget(SPM, '0') === '1';
+const ownOf = x => x && (x.owner === 'wife' || x.owner === 'shared') ? x.owner : 'husband';
+const ownL = o => o === 'shared' ? 'Shared' : nm(o);
+const ownVis = x => { const f = sportFilter(), o = ownOf(x); return f === 'all' || o === f || o === 'shared'; };
+const ownMuted = x => sportMute() && !!me && ownOf(x) === (me === 'husband' ? 'wife' : 'husband');
+const OWN_CLS = { husband: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300', wife: 'bg-pink-50 text-pink-700 dark:bg-pink-500/10 dark:text-pink-300', shared: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' };
+const ownBadge = x => `<span class="text-[10px] font-bold rounded-full px-1.5 py-0.5 align-middle ${OWN_CLS[ownOf(x)]}">${esc(ownL(ownOf(x)))}</span>`;
+const ownSeg = (id, cur) => SEGH(id, [['husband', esc(nm('husband'))], ['wife', esc(nm('wife'))], ['shared', 'Shared']], cur);
+
+/* ---------- race helpers ---------- */
+const OUTM = { completed: ['Completed', 'green'], dnf: ['DNF', 'amber'], dns: ['DNS', 'none'] };
+const raceOut = r => r.out || (r.status === 'completed' ? 'completed' : '');
+const terr = r => r.terrain === 'trail' ? 'trail' : 'road';
+const terrL = t => t === 'trail' ? 'Trail' : 'Road';
+const distKm = r => parseFloat(r.dist === 'Custom' ? r.customDist : r.dist) || 0;
+const parseHMS = s => { const p = String(s || '').trim().split(':').map(x => parseFloat(x)); if (!p.length || p.some(isNaN) || p.some(x => x < 0)) return 0; return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : 0; };
+const tgtSec = t => /\//.test(t || '') ? 0 : parseHMS(t);
+const fmtHMS = sec => { sec = Math.round(sec); return `${Math.floor(sec / 3600)}:${pad(Math.floor(sec % 3600 / 60))}:${pad(sec % 60)}`; };
+const fmtPace = (sec, km) => { if (!(sec > 0 && km > 0)) return ''; const p = Math.round(sec / km); return `${Math.floor(p / 60)}:${pad(p % 60)}/km`; };
+const fmtDelta = d => { const a = Math.abs(Math.round(d)), m = Math.floor(a / 60), s = a % 60; return `${d < 0 ? '-' : '+'}${m ? m + 'm ' : ''}${s}s`; };
+const elevL = n => `+${Number(n).toLocaleString('en-US')}m`;
+function raceChips(r) {
+  return `<span class="chip">${esc(raceDist(r))}</span><span class="chip">${terrL(terr(r))}</span>${+r.elev ? `<span class="chip" data-nt>⛰ ${elevL(r.elev)} EG</span>` : ''}${r.target ? `<span class="chip" data-nt>🎯 ${esc(r.target)}</span>` : ''}${ownBadge(r)}`;
+}
+function sportAlerts() {
+  const out = [];
+  data.races.filter(r => !raceOut(r) && r.date && !ownMuted(r)).forEach(r => { const n = raceDays(r); if (n >= 0 && n <= 30) out.push({ lvl: n <= 7 ? 'red' : 'amber', text: `${r.name}: ${n === 0 ? 'race today' : n === 1 ? 'race tomorrow' : `race in ${n} days`}` }); });
+  data.shoes.filter(s => !s.retired && shoePct(s) >= 80 && !ownMuted(s)).forEach(s => out.push({ lvl: shoePct(s) >= 100 ? 'red' : 'amber', text: `${s.model}: ${Math.round(shoePct(s))}% of lifespan used` }));
+  return out;
+}
+function sportRaceAlerts() {
+  const out = [];
+  data.races.filter(r => r.date && !raceOut(r) && !ownMuted(r)).forEach(r => {
+    const n = raceDays(r); if (n < 0) return; const lvl = n <= 7 ? 'red' : 'amber', nm_ = `<span data-nt>${esc(r.name)}</span>`;
+    if (r.status === 'pending') out.push({ lvl, n, node: `${nm_} · <span>Registration: Pending</span>` });
+    else if (r.status !== 'target' && n <= 14) out.push({ lvl, n, node: `${nm_} · <span>${n === 0 ? 'Race today' : n === 1 ? 'Race tomorrow' : `Race in ${n} days`}</span>` });
+  });
+  return out;
+}
+function gearBlock(r, dark) {
+  const gear = r.gear || [], open = !!ui.gearOpen[r.id];
+  return `<button data-act="gearToggle" data-id="${r.id}" class="w-full flex items-center justify-between text-sm font-semibold ${dark ? 'text-white' : 'text-slate-600 dark:text-slate-300'} py-1"><span>Race Day Gear Checklist</span><span class="flex items-center gap-1.5"><span class="text-xs font-bold opacity-80">${gear.filter(g => g.d).length}/${gear.length} ready</span><i data-lucide="${open ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i></span></button>`
+    + (open ? `<div>${gear.map((g, i) => `<button data-act="gearTick" data-id="${r.id}" data-i="${i}" class="w-full flex items-center gap-3 py-1.5 text-left"><span class="w-5 h-5 rounded-md border-2 grid place-items-center ${g.d ? 'bg-teal-600 border-teal-600 text-white' : dark ? 'border-white/60' : 'border-slate-300 dark:border-slate-600'}">${g.d ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}</span><span class="text-sm ${g.d ? 'line-through opacity-60' : ''}" data-nt>${esc(g.n)}</span></button>`).join('')}<button data-act="gearAdd" data-id="${r.id}" class="text-xs font-semibold mt-1 ${dark ? 'text-teal-100' : 'text-teal-600'}">+ Add gear</button></div>` : '');
+}
+function raceBtns(r, up, dark) {
+  const b = dark ? 'bg-white/15 text-white' : 'bg-slate-100 dark:bg-slate-800';
+  return `<div class="flex gap-1.5">${up ? `<button data-act="raceIcs" data-id="${r.id}" class="flex-1 rounded-xl ${b} text-xs font-bold py-2 active:scale-95 transition">+ Add to Calendar</button>` : ''}<button data-act="raceOut" data-id="${r.id}" class="flex-1 rounded-xl ${dark ? 'bg-white text-teal-800' : 'bg-teal-600 text-white'} text-xs font-bold py-2 active:scale-95 transition">Log Outcome / Update Status</button></div>`;
+}
+function raceHero(r) {
+  const n = raceDays(r), lab = n === 0 ? 'Today!' : n <= 7 ? 'Race Week!' : `In ${n} Days`;
+  return `<div class="rounded-3xl p-4 text-white bg-gradient-to-br from-teal-600 to-emerald-800 space-y-3 shadow-lg">
+    <div class="flex items-start gap-3"><div class="flex-1 min-w-0"><div class="text-[11px] font-bold uppercase tracking-wide opacity-80">Next Up</div>
+      <button data-act="editRace" data-id="${r.id}" class="text-left max-w-full"><div class="text-lg font-extrabold leading-tight break-words" data-nt>${esc(r.name)}</div></button>
+      <div class="text-xs opacity-90"><span data-nt>${esc(fmtDateY(r.date))}</span>${r.location ? ' · ' : ''}<span data-nt>${esc(r.location || '')}</span></div></div>
+      <div class="text-right shrink-0"><div class="text-3xl font-extrabold leading-none" data-nt>${n === 0 ? '🏁' : n}</div><div class="text-[11px] font-bold mt-1">${lab}</div></div></div>
+    <div class="flex flex-wrap gap-1.5 text-xs [&_.chip]:!bg-white/15 [&_.chip]:!text-white [&_.chip]:!border-white/20">${raceChips(r)}</div>
+    ${+r.elev ? `<div class="text-xs opacity-90"><span>Elevation</span>: <b data-nt>${elevL(r.elev)}</b></div>` : ''}
+    <div class="rounded-2xl bg-white/10 px-3">${gearBlock(r, true)}</div>${raceBtns(r, true, true)}</div>`;
+}
+function raceCard(r) {
+  const o = raceOut(r), n = r.date ? raceDays(r) : null, up = !o && n != null && n >= 0, lvl = o ? OUTM[o][1] : n == null ? 'none' : n < 0 ? 'red' : n <= 14 ? 'amber' : 'green';
+  const badge = o ? OUTM[o][0] : n == null ? '' : n < 0 ? `${-n} days ago` : n === 0 ? 'Race day!' : `In ${n} days`, km = +r.actKm || distKm(r), shoe = r.shoeId && shoeById(r.shoeId);
+  const det = o && o !== 'dns' ? [r.fin ? '⏱ ' + r.fin : '', r.finSec && km ? fmtPace(r.finSec, km) : '', +r.actKm ? r.actKm + 'km' : '', +r.actElev ? '⛰ ' + elevL(r.actElev) : '', shoe ? '👟 ' + shoe.model : ''].filter(Boolean) : [];
+  return `<div class="card space-y-2"><div class="flex items-center gap-2"><button data-act="editRace" data-id="${r.id}" class="flex-1 min-w-0 text-left"><div class="font-bold truncate" data-nt>${esc(r.name)}</div><div class="text-xs text-slate-500 truncate">${r.date ? `<span data-nt>${esc(fmtDateY(r.date))}</span>` : ''}${r.location ? ' · ' : ''}<span data-nt>${esc(r.location || '')}</span></div></button><span class="text-[11px] font-bold rounded-full px-2 py-1 whitespace-nowrap ${LVL[lvl] || LVL.none}">${badge}</span></div>
+    <div class="flex flex-wrap gap-1.5 text-xs">${raceChips(r)}${o ? '' : `<span class="chip">${esc((RSTAT.find(x => x[0] === (r.status === 'completed' ? 'registered' : r.status)) || RSTAT[0])[1])}</span>`}${+r.fee ? `<span class="chip">${money(+r.fee)}${r.txId ? ' ✓' : ''}</span>` : ''}</div>
+    ${det.length ? `<div class="text-sm font-semibold" data-nt>${det.map(esc).join(' · ')}</div>` : ''}${r.feel ? `<p class="text-xs text-slate-500 whitespace-pre-line" data-nt>${esc(r.feel)}</p>` : ''}
+    ${o ? '' : gearBlock(r, false)}${raceBtns(r, up, false)}</div>`;
+}
+function prPanel() {
+  const B = {}; data.races.filter(r => ownVis(r) && raceOut(r) === 'completed').forEach(r => { const key = terr(r) + '|' + raceDist(r); (B[key] = B[key] || { t: terr(r), d: raceDist(r), km: distKm(r), a: [] }).a.push(r); });
+  return Object.values(B).sort((x, y) => (x.t === y.t ? 0 : x.t === 'road' ? -1 : 1) || x.km - y.km).map(b => {
+    const a = b.a.slice().sort((p, q) => p.date.localeCompare(q.date)), timed = a.filter(r => r.finSec > 0), pr = timed.length ? timed.reduce((m, r) => r.finSec < m.finSec ? r : m, timed[0]) : null; let prev = null;
+    const rows = a.map((r, i) => { const d = r.finSec > 0 && prev != null ? r.finSec - prev : null; if (r.finSec > 0) prev = r.finSec; const el = +r.actElev || +r.elev;
+      return `<div class="flex items-center gap-2 py-1.5 border-t border-slate-100 dark:border-slate-800 first:border-0 text-sm"><span class="text-xs text-slate-500 w-[76px] shrink-0">Attempt #${i + 1}</span><span class="font-semibold" data-nt>${r.finSec > 0 ? fmtHMS(r.finSec) : '—'}</span>${d != null ? `<span class="text-[11px] font-bold rounded-full px-1.5 py-0.5 ${d < 0 ? LVL.green : d > 0 ? LVL.red : LVL.none}" data-nt>${fmtDelta(d)}</span>` : ''}${r === pr ? '<span class="text-[11px] font-extrabold text-amber-600">🏆 PR</span>' : ''}<span class="flex-1 min-w-0 text-right text-[11px] text-slate-500 truncate" data-nt>${esc(fmtDateY(r.date))}${el ? ' · ' + elevL(el) + ' EG' : ''}</span></div>`; }).join('');
+    const up = data.races.filter(r => ownVis(r) && !raceOut(r) && r.date >= todayStr() && terr(r) === b.t && raceDist(r) === b.d && tgtSec(r.target) > 0).sort((p, q) => p.date.localeCompare(q.date))[0];
+    let nt = up ? { v: up.target, s: false } : null; if (!nt && pr) { const s = Math.floor(pr.finSec * 0.97 / 60) * 60; if (s > 0 && s < pr.finSec) nt = { v: fmtHMS(s), s: true }; }
+    const pe = pr && (+pr.actElev || +pr.elev);
+    return `<div class="card"><div class="flex items-center justify-between gap-2"><div class="font-bold"><span>${terrL(b.t)}</span> • <span data-nt>${esc(b.d)}</span></div>${pr ? `<div class="text-right"><div class="text-sm font-extrabold text-amber-600" data-nt>🏆 PR ${fmtHMS(pr.finSec)}</div><div class="text-[11px] text-slate-500" data-nt>${esc(fmtDateY(pr.date))}${pe ? ' · ' + elevL(pe) + ' EG' : ''}</div></div>` : ''}</div>
+      <div class="mt-2">${rows}</div>${nt ? `<div class="text-xs mt-2"><b>Next Target</b>: <span data-nt>${esc(nt.v)}</span>${nt.s ? ' <span class="text-slate-500">(suggested)</span>' : ''}</div>` : ''}</div>`;
+  }).join('');
+}
+function viewSports() {
+  const t = ui.sportTab, f = sportFilter(), tabs = [['run', '🏃 Running'], ['pkl', '🏓 Pickleball']];
+  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🏅 Sports &amp; Race Hub</h2></div><div class="seg">${tabs.map(([k, l]) => `<button type="button" data-act="sportTab" data-t="${k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="seg">${[['all', 'All'], ['husband', esc(nm('husband'))], ['wife', esc(nm('wife'))]].map(([k, l]) => `<button type="button" data-act="sportF" data-f="${k}" class="${f === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <label class="flex items-start gap-2 text-xs text-slate-500 px-1"><input type="checkbox" data-act="sportMute" ${sportMute() ? 'checked' : ''} class="w-4 h-4 mt-0.5 accent-teal-600 shrink-0"><span>Mute Other Spouse's Sports from Today's Family Alerts</span></label>`;
+  const al = sportAlerts(); if (al.length) h += `<div class="rounded-3xl border p-4 border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30"><div class="flex items-center gap-2 font-semibold text-sm"><i data-lucide="triangle-alert" class="w-5 h-5 text-amber-600"></i>${al.length} due soon</div><ul class="mt-2 space-y-1.5">${al.map(a => `<li class="text-sm">${esc(a.text)}</li>`).join('')}</ul></div>`;
+  return h + (t === 'run' ? viewRun() : viewPkl());
+}
+function viewRun() {
+  const R = data.races.filter(ownVis), td = todayStr(), up = R.filter(r => !raceOut(r)).sort((a, b) => (a.date || '').localeCompare(b.date || '')), hist = R.filter(r => raceOut(r)).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const wait = up.filter(r => (r.date || '') < td), coming = up.filter(r => (r.date || '') >= td), nx = coming.find(r => r.status !== 'target') || coming[0], rest = coming.filter(r => r !== nx);
+  let h = `<div><div class="flex items-center justify-between mb-2"><h3 class="sec !mb-0">Upcoming Races</h3><button data-act="addRace" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>Race</button></div>`;
+  if (!R.length) h += '<div class="card text-center text-sm text-slate-500 py-6">No races yet — add a half-marathon, trail run or 10K you are targeting.</div>';
+  if (nx) h += `<div class="mb-3">${raceHero(nx)}</div>`;
+  const mons = []; rest.forEach(r => { const k = r.date.slice(0, 7); let g = mons.find(x => x[0] === k); if (!g) mons.push(g = [k, []]); g[1].push(r); });
+  mons.forEach(([k, a]) => { h += `<h4 class="text-xs font-bold text-slate-500 uppercase tracking-wide mt-3 mb-1.5" data-nt>${esc(monthLabel(k))}</h4>${a.map(raceCard).join('')}`; });
+  if (wait.length) h += `<h4 class="text-xs font-bold text-slate-500 uppercase tracking-wide mt-3 mb-1.5">Awaiting Result</h4>${wait.map(raceCard).join('')}`;
+  h += `</div><div><div class="flex items-center justify-between mb-2"><h3 class="sec !mb-0">Race History &amp; PRs</h3><button data-act="addPast" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>Past race</button></div>${prPanel()}${hist.length ? hist.map(raceCard).join('') : '<p class="text-sm text-slate-400 px-1">No finished races yet.</p>'}</div>`;
+  const act = data.shoes.filter(s => !s.retired && ownVis(s)), ret = data.shoes.filter(s => s.retired && ownVis(s));
+  h += `<div><div class="flex items-center justify-between mb-2"><h3 class="sec !mb-0">Running Shoes</h3><button data-act="addShoe" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>Shoe</button></div>`;
+  h += !data.shoes.length ? `<div class="card text-center py-6"><p class="text-sm text-slate-500">Track mileage and know when to rotate or replace your shoes.</p><button data-act="quickShoes" class="btn-primary w-full mt-3">Quick add: Salomon Speedcross 3 + Road shoes</button></div>` : act.map(shoeCard).join('');
+  if (ret.length) h += `<h3 class="sec mt-3">Retired shoes</h3>${ret.map(shoeCard).join('')}`; return h + '</div>';
+}
+function raceIcs(r) {
+  const e = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'), nx = new Date(r.date + 'T00:00:00'); nx.setDate(nx.getDate() + 1);
+  const desc = ['Terrain: ' + terrL(terr(r)), 'Distance: ' + raceDist(r), +r.elev ? 'Elevation gain: ' + elevL(r.elev) : '', r.target ? 'Target: ' + r.target : '', 'Runner: ' + (ownOf(r) === 'shared' ? 'Shared' : nm(ownOf(r)))].filter(Boolean).join('\n');
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Family Finance Tracker//Race//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', `UID:race-${r.id}@family-finance-tracker`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')}`,
+    `DTSTART;VALUE=DATE:${r.date.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${ymd(nx).replace(/-/g, '')}`, `SUMMARY:${e(r.name)}`, r.location ? `LOCATION:${e(r.location)}` : '', `DESCRIPTION:${e(desc)}`, 'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', 'DESCRIPTION:Race tomorrow', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean);
+  const blob = new Blob([L.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = (r.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'race') + '.ics'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast('Calendar file downloaded', 'success');
+}
+function openOutcomeSheet(r) {
+  r = raceById(r.id) || r; let st = raceOut(r) || 'completed'; const planned = distKm(r), shoes = data.shoes.filter(s => !s.retired || s.id === r.shoeId);
+  const body = `<form id="ocForm" class="space-y-4"><div class="text-sm"><b data-nt>${esc(r.name)}</b> <span class="text-slate-500" data-nt>· ${esc(fmtDateY(r.date))}</span></div>
+    <div><label class="lbl">Race Outcome</label>${SEGH('ocSt', [['completed', 'Completed'], ['dnf', 'DNF'], ['dns', 'DNS']], st)}<p class="hint">DNF = Did Not Finish · DNS = Did Not Start</p></div>
+    <div id="ocRun" class="space-y-4"><div><label class="lbl">Official Finish Time (HH:MM:SS)</label><input id="ocTime" class="input" inputmode="numeric" maxlength="9" placeholder="e.g. 1:56:40" value="${esc(r.fin || '')}"><div id="ocPace" class="hint"></div></div>
+      <div class="grid grid-cols-2 gap-3"><div><label class="lbl">Actual Distance (km)</label><input id="ocKm" class="input" inputmode="decimal" placeholder="${planned || ''}" value="${+r.actKm ? r.actKm : ''}"></div><div><label class="lbl">Elevation Covered (+m)</label><input id="ocEl" class="input" inputmode="decimal" placeholder="${+r.elev || ''}" value="${+r.actElev ? r.actElev : ''}"></div></div>
+      <div><label class="lbl">Shoe Worn</label><select id="ocShoe" class="input"><option value="">— None —</option>${shoes.map(s => `<option data-nt value="${s.id}" ${s.id === r.shoeId ? 'selected' : ''}>${esc(s.model)}</option>`).join('')}</select><p class="hint">The distance is added to this shoe's mileage.</p></div></div>
+    <div><label class="lbl">How It Felt / Race Experience</label><textarea id="ocNote" rows="3" class="input" maxlength="400" placeholder="e.g. Strong pacing until KM16, cramps on final climb">${esc(r.feel || '')}</textarea></div>
+    <div class="flex gap-2">${raceOut(r) ? '<button type="button" id="ocClr" class="btn-danger" aria-label="Clear outcome"><i data-lucide="rotate-ccw" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">Save Outcome</button></div></form>`;
+  openSheet('Log Outcome / Update Status', body, root => {
+    const q = x => root.querySelector(x), calc = () => { const sec = parseHMS(q('#ocTime').value), km = parseAmt(q('#ocKm').value) || planned; q('#ocPace').innerHTML = sec > 0 && km > 0 ? `<span>Average Pace</span>: <b data-nt>${fmtPace(sec, km)}</b>` : ''; };
+    const sync = () => { q('#ocRun').classList.toggle('hidden', st === 'dns'); calc(); }; segBind(root, 'ocSt', () => st, v => { st = v; sync(); }); ['#ocTime', '#ocKm'].forEach(x => q(x).oninput = calc); sync();
+    const revert = (mod) => { if (r.shoeApplied && r.shoeApplied.id) { const ps = mod[r.shoeApplied.id] || shoeById(r.shoeApplied.id); if (ps) mod[ps.id] = { ...ps, km: Math.max(0, r2((+ps.km || 0) - (+r.shoeApplied.km || 0))), runs: (ps.runs || []).filter(x => x.race !== r.id) }; } };
+    q('#ocForm').onsubmit = e => { e.preventDefault(); const mod = {}; revert(mod); let rec;
+      if (st === 'dns') rec = { ...r, out: 'dns', status: 'completed', fin: '', finSec: 0, actKm: 0, actElev: 0, shoeId: '', shoeApplied: '', feel: q('#ocNote').value.trim() };
+      else { const raw = q('#ocTime').value.trim(), sec = raw ? parseHMS(raw) : 0; if (raw && !(sec > 0)) return toast('Use the time format HH:MM:SS', 'error'); const ak = parseAmt(q('#ocKm').value) || 0, ae = parseAmt(q('#ocEl').value) || 0, sid = q('#ocShoe').value, km = ak || (st === 'completed' ? planned : 0); let ap = '';
+        if (sid && km > 0) { const sh = mod[sid] || shoeById(sid); if (sh) { mod[sid] = { ...sh, km: r2((+sh.km || 0) + km), runs: (sh.runs || []).concat([{ d: r.date || todayStr(), km, by: me, race: r.id }]).slice(-30) }; ap = { id: sid, km }; } }
+        rec = { ...r, out: st, status: 'completed', fin: sec > 0 ? fmtHMS(sec) : '', finSec: sec, actKm: ak, actElev: ae, shoeId: sid, shoeApplied: ap, feel: q('#ocNote').value.trim() }; }
+      Object.values(mod).forEach(s => store.put('shoes', s)); store.put('races', rec); closeSheet(); const ns = rec.shoeId && shoeById(rec.shoeId); toast(ns && mod[ns.id] && shoePct(mod[ns.id]) >= 100 ? `${ns.model}: time to replace` : 'Saved', 'success'); };
+    const c = q('#ocClr'); if (c) c.onclick = () => { if (!confirm('Clear this outcome? Any shoe mileage added from it is removed.')) return; const mod = {}; revert(mod); Object.values(mod).forEach(s => store.put('shoes', s));
+      store.put('races', { ...r, out: '', status: r.prevSt && r.prevSt !== 'completed' ? r.prevSt : 'registered', fin: '', finSec: 0, actKm: 0, actElev: 0, shoeId: '', shoeApplied: '', feel: '' }); closeSheet(); toast('Saved', 'success'); };
+  });
+}
+
+/* ---------- Today's Family Alerts ---------- */
+function familyAlerts() {
+  const out = [], add = (lvl, n, ico, node, go) => out.push({ lvl, n, ico, node, go }), cm = curMonth(), td = todayStr();
+  const dl = n => n < 0 ? `${-n}d overdue` : n === 0 ? 'Due today' : `${n}d left`;
+  [cm, addMonths(cm, 1)].forEach(m => billsFor(m).forEach(({ b, st }) => { if (st.paid || !(st.state === 'overdue' || st.state === 'soon')) return; add(st.days < 0 || st.days <= 1 ? 'red' : 'amber', st.days, '💳', `<span data-nt>${esc(b.title)}</span> · <span>${dl(st.days)}</span>`, { m: 'finance', v: 'bb', t: 'bills' }); }));
+  garageAlerts().forEach(a => add(a.lvl, a.lvl === 'red' ? -1 : 15, '🚘', esc(a.text), { m: 'garage' }));
+  data.houses.forEach(h => houseDues(h).filter(x => x.d.n <= 30 && x.i.cat !== 'warranty').forEach(x => add(x.d.n < 15 ? 'red' : 'amber', x.d.n, '🏠', esc(`${h.name}: ${x.i.kind === 'ren' ? renL(x.i.type) : x.i.name} — ${x.d.text}`), { m: 'home' })));
+  data.kidlogs.filter(l => l.status !== 'paid' && l.dueDate && daysTo(l.dueDate) <= 14).forEach(l => { const k = kidById(l.kidId), s = kidDueState(l); if (k) add(s.lvl === 'red' ? 'red' : 'amber', s.n, '🧒', `<span data-nt>${esc(k.name)}</span> · ${esc(kidTypeL(l.type))}${l.title ? ` <span data-nt>${esc(l.title)}</span>` : ''} · <span>${esc(s.text)}</span>`, { m: 'kids', id: k.id, t: 'p' }); });
+  data.exams.filter(upExam).forEach(e => { const k = kidById(e.kidId), n = daysTo(e.date); if (k && n <= 14) add(n <= 3 ? 'red' : 'amber', n, '🎓', `<span data-nt>${esc(k.name)} · ${esc(e.term)}</span> · <span>${n === 0 ? 'Exam today' : n === 1 ? 'Exam tomorrow' : `Exam in ${n} days`}</span>`, { m: 'kids', id: k.id, t: 'a' }); });
+  sportRaceAlerts().forEach(a => add(a.lvl, a.n, '🏃', a.node, { m: 'sports' }));
+  const rk = { red: 0, amber: 1 }; return out.sort((a, b) => (rk[a.lvl] ?? 2) - (rk[b.lvl] ?? 2) || a.n - b.n);
+}
+function familyBanner() {
+  if (ui.famOff) return ''; const al = familyAlerts(), sh = shopOpenCount(); if (!al.length && !sh) return '';
+  const red = al.some(a => a.lvl === 'red'), open = ui.famOpen !== false, vis = ui.famMore ? al : al.slice(0, 4), more = al.length - 4;
+  const tone = red ? 'border-rose-200 bg-rose-50 dark:bg-rose-500/10 dark:border-rose-500/30' : al.length ? 'border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30' : 'border-teal-200 bg-teal-50 dark:bg-teal-500/10 dark:border-teal-500/30';
+  const pill = a => `<button data-act="famGo" data-m="${a.go.m}"${a.go.v ? ` data-v="${a.go.v}"` : ''}${a.go.t ? ` data-t="${a.go.t}"` : ''}${a.go.id ? ` data-id="${a.go.id}"` : ''} class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-left max-w-full active:scale-95 transition ${LVL[a.lvl] || LVL.none}"><span>${a.ico}</span><span class="min-w-0">${a.node}</span></button>`;
+  return `<div id="famBanner" class="rounded-3xl border ${tone}"><div class="flex items-center gap-1 pr-2">
+    <button data-act="famToggle" class="flex-1 min-w-0 flex items-center gap-2 pl-4 py-3 text-left"><i data-lucide="bell-ring" class="w-5 h-5 shrink-0 ${red ? 'text-rose-600 dark:text-rose-400' : al.length ? 'text-amber-600 dark:text-amber-400' : 'text-teal-600'}"></i><span class="font-semibold text-sm truncate">Today's Family Alerts</span>${al.length ? `<span class="min-w-5 h-5 px-1.5 rounded-full ${red ? 'bg-rose-500' : 'bg-amber-500'} text-white text-[11px] font-bold grid place-items-center">${al.length}</span>` : ''}<i data-lucide="${open ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 shrink-0"></i></button>
+    ${sh ? `<button data-act="famGo" data-m="shop" class="shrink-0 rounded-full bg-white/70 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold px-2.5 py-1.5" aria-label="Shopping List">🛒 ${sh}</button>` : ''}
+    <button data-act="famDismiss" class="ibtn" aria-label="Dismiss"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+    ${open ? `<div class="px-4 pb-3 flex flex-wrap gap-1.5">${al.length ? vis.map(pill).join('') + (more > 0 ? `<button data-act="famMore" class="rounded-full px-2.5 py-1.5 text-xs font-bold bg-white/70 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">${ui.famMore ? 'Show less' : `+${more} more`}</button>` : '') : '<span class="text-sm text-slate-500">All clear — nothing urgent today.</span>'}</div>` : ''}</div>`;
+}
+
+/* ---------- Home projects & renovation ---------- */
+const PST = [['planning', 'Planning'], ['progress', 'In Progress'], ['done', 'Completed']], PKIND = [['mat', 'Material / Hardware'], ['lab', 'Contractor / Labor']];
+const PST_CLS = { planning: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300', progress: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300', done: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300' };
+const projById = id => data.hprojects.find(p => p.id === id), pItems = p => p.items || [];
+const pSpent = p => r2(pItems(p).filter(i => i.st === 'done').reduce((s, i) => s + (+i.act || 0), 0)), pPend = p => r2(pItems(p).filter(i => i.st !== 'done').reduce((s, i) => s + (+i.est || 0), 0));
+function viewProjects() {
+  if (!data.hprojects.length) return `<div class="card text-center py-8"><div class="text-4xl">🛠️ 🏠</div><p class="text-sm text-slate-500 mt-3">Plan renovations and DIY jobs with a budget cap, a materials and contractor checklist, and 1-tap expense logging into Family Finance.</p>
+    <button data-act="quickProj" class="btn-primary w-full mt-4">Quick add: Mezzanine Loft + Guest Room &amp; Bike Cabinet + 2nd House Touch-Up</button><button data-act="addProj" class="btn-ghost w-full mt-2">Add a project manually</button></div>`;
+  const rk = { progress: 0, planning: 1, done: 2 };
+  return data.hprojects.slice().sort((a, b) => (rk[a.status] ?? 1) - (rk[b.status] ?? 1) || (a.createdAt || 0) - (b.createdAt || 0)).map(projCard).join('');
+}
+function projCard(p) {
+  const it = pItems(p), done = it.filter(i => i.st === 'done').length, spent = pSpent(p), cap = +p.budget || 0, pct = cap ? spent / cap * 100 : 0, bar = pct > 100 ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500', h = houseById(p.houseId), open = ui.pOpen[p.id] !== false;
+  const row = i => { const d = i.st === 'done'; return `<div class="py-2 border-t border-slate-100 dark:border-slate-800 first:border-0"><div class="flex items-center gap-2"><button data-act="editPItem" data-p="${p.id}" data-id="${i.id}" class="flex-1 min-w-0 text-left"><div class="font-medium text-sm truncate ${d ? 'line-through text-slate-400' : ''}">${i.kind === 'lab' ? '👷' : '🧱'} <span data-nt>${esc(i.name)}</span></div>
+      <div class="text-xs text-slate-500 truncate"><span>${i.kind === 'lab' ? 'Contractor / Labor' : 'Material / Hardware'}</span>${i.vendor ? ` · <span data-nt>${esc(i.vendor)}</span>` : ''} · <span>Est.</span> <span data-nt>${money(+i.est || 0)}</span>${d ? ` · <span>Paid</span> <span data-nt>${money(+i.act || 0)}</span>` : ''}</div></button>
+      <span class="text-[11px] font-bold rounded-full px-2 py-1 whitespace-nowrap ${d ? LVL.green : LVL.none}">${d ? 'Purchased / Done' : 'To Buy / Pending'}</span></div>
+      ${d ? `<button data-act="pUndo" data-p="${p.id}" data-id="${i.id}" class="mt-1 text-[11px] text-slate-500 underline">Undo (remove linked expense)</button>` : `<button data-act="pDone" data-p="${p.id}" data-id="${i.id}" class="mt-2 w-full rounded-xl bg-teal-600 text-white text-xs font-semibold py-2 active:scale-95 transition">Mark Purchased / Done</button>`}</div>`; };
+  const ord = it.slice().sort((a, b) => (a.st === 'done') - (b.st === 'done') || (a.createdAt || 0) - (b.createdAt || 0));
+  return `<div class="card space-y-3"><div class="flex items-center gap-2"><div class="w-11 h-11 rounded-2xl bg-amber-100 dark:bg-amber-500/15 grid place-items-center text-xl shrink-0">🛠️</div>
+    <button data-act="editProj" data-id="${p.id}" class="flex-1 min-w-0 text-left"><div class="font-bold truncate" data-nt>${esc(p.title)}</div><div class="flex flex-wrap items-center gap-1.5 mt-0.5">${h ? `<span class="text-[11px] text-slate-500" data-nt>🏠 ${esc(h.name)}</span>` : ''}<span class="text-[11px] font-bold rounded-full px-2 py-0.5 ${PST_CLS[p.status] || PST_CLS.planning}">${esc((PST.find(x => x[0] === p.status) || PST[0])[1])}</span></div></button>
+    <button data-act="projToggle" data-id="${p.id}" class="ibtn" aria-label="Expand"><i data-lucide="${open ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i></button></div>
+    <div class="flex items-center justify-between text-sm"><span class="text-slate-500">Progress</span><b data-nt>${done} / ${it.length} tasks done</b></div>
+    <div class="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-teal-500" style="width:${it.length ? done / it.length * 100 : 0}%"></div></div>
+    <div><div class="flex items-center justify-between text-sm"><span class="text-slate-500">Spent</span><span><b>${money(spent)}</b>${cap ? ` <span class="text-slate-500">/ ${money(cap)}</span>` : ''}</span></div>
+      ${cap ? `<div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden mt-1.5"><div class="h-full ${bar} transition-all" style="width:${Math.min(100, pct)}%"></div></div><div class="flex items-center justify-between text-[11px] mt-1 font-semibold ${pct > 100 ? 'text-rose-600' : pct >= 80 ? 'text-amber-600' : 'text-slate-500'}"><span data-nt>${Math.round(pct)}%</span><span>${pct > 100 ? 'Over budget by' : 'Left'} <span data-nt>${money(Math.abs(cap - spent))}</span></span></div>` : '<div class="text-[11px] text-slate-400 mt-1">No budget cap set</div>'}
+      ${pPend(p) > 0 ? `<div class="text-[11px] text-slate-500 mt-1">Pending items (est.) <span data-nt>${money(pPend(p))}</span></div>` : ''}</div>
+    ${open ? `<div><div class="flex items-center justify-between mb-1"><h3 class="sec !mb-0">Tasks &amp; Shopping Checklist</h3><button data-act="addPItem" data-p="${p.id}" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>Item</button></div>${ord.length ? ord.map(row).join('') : '<p class="text-sm text-slate-400 py-2">Nothing on the list yet.</p>'}</div>` : ''}</div>`;
+}
+function saveProj(p, patch) { store.put('hprojects', { ...p, ...patch, updatedAt: Date.now(), updatedBy: me }); }
+function autoStatus(items, cur) { const n = items.length, d = items.filter(i => i.st === 'done').length; return n && d === n ? 'done' : d > 0 && cur === 'planning' ? 'progress' : cur === 'done' && d < n ? 'progress' : cur; }
+function openProjSheet(p) {
+  const edit = !!p; p = p || { status: 'planning', houseId: (data.houses[0] || {}).id || '' }; let st = p.status;
+  const body = `<form id="pjForm" class="space-y-4"><div><label class="lbl">Project title</label><input id="pjName" class="input" maxlength="80" placeholder="e.g. Serenia Anisa – Mezzanine Loft" value="${esc(p.title || '')}"></div>
+    <div><label class="lbl">House</label><select id="pjHouse" class="input"><option value="">— None —</option>${data.houses.map(h => `<option data-nt value="${h.id}" ${h.id === p.houseId ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}</select></div>
+    <div><label class="lbl">Status</label>${SEGH('pjSt', PST, st)}</div>
+    <div><label class="lbl">Target Budget Cap</label><input id="pjBud" class="input" inputmode="decimal" placeholder="0.00" value="${+p.budget ? p.budget : ''}"></div>
+    <div class="flex gap-2">${edit ? '<button type="button" id="pjDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Changes' : 'Add Project'}</button></div></form>`;
+  openSheet(edit ? 'Edit Project' : 'New Project', body, root => {
+    const q = x => root.querySelector(x); segBind(root, 'pjSt', () => st, v => st = v);
+    q('#pjForm').onsubmit = e => { e.preventDefault(); const title = q('#pjName').value.trim(); if (!title) return toast('Name the project', 'error');
+      store.put('hprojects', { ...(edit ? p : {}), id: edit ? p.id : uid(), title, houseId: q('#pjHouse').value, status: st, budget: parseAmt(q('#pjBud').value) || 0, items: p.items || [], createdAt: edit ? p.createdAt || Date.now() : Date.now(), updatedAt: Date.now(), updatedBy: me }); closeSheet(); toast('Saved', 'success'); };
+    const d = q('#pjDel'); if (d) d.onclick = () => { if (!confirm(`Delete ${p.title} and its checklist? Expenses already logged in Family Finance are kept.`)) return; store.del('hprojects', p.id); closeSheet(); toast('Project deleted'); };
+  });
+}
+function openPItemSheet(p, i) {
+  const edit = !!i; i = i || { kind: 'mat', st: 'pending' }; let kind = i.kind, done = i.st === 'done';
+  const body = `<form id="piForm" class="space-y-4"><div class="text-sm text-slate-500">🛠️ <b class="text-slate-900 dark:text-white" data-nt>${esc(p.title)}</b></div>
+    <div><label class="lbl">Type</label>${SEGH('piKind', PKIND, kind)}</div>
+    <div><label class="lbl">Item</label><input id="piName" class="input" maxlength="80" placeholder="e.g. Plywood 18mm / Tiler labour" value="${esc(i.name || '')}"></div>
+    <div class="grid ${done ? 'grid-cols-1' : 'grid-cols-2'} gap-3"><div><label class="lbl">Estimated Cost</label><input id="piEst" class="input" inputmode="decimal" placeholder="0.00" value="${+i.est ? i.est : ''}"></div>${done ? '' : `<div><label class="lbl">Actual Paid Cost</label><input id="piAct" class="input" inputmode="decimal" placeholder="Optional" value="${+i.act ? i.act : ''}"></div>`}</div>
+    <div><label class="lbl">Vendor / Shop note</label><input id="piVen" class="input" maxlength="80" placeholder="e.g. Hardware shop, contractor name" value="${esc(i.vendor || '')}"></div>
+    <div class="flex gap-2">${edit ? '<button type="button" id="piDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Changes' : 'Add Item'}</button></div></form>`;
+  openSheet(edit ? 'Edit Item' : 'New Item', body, root => {
+    const q = x => root.querySelector(x); segBind(root, 'piKind', () => kind, v => kind = v);
+    q('#piForm').onsubmit = e => { e.preventDefault(); const name = q('#piName').value.trim(); if (!name) return toast('Enter the item', 'error');
+      const rec = { ...(edit ? i : {}), id: edit ? i.id : uid(), kind, name, est: parseAmt(q('#piEst').value) || 0, act: done ? i.act : (parseAmt(q('#piAct').value) || 0), vendor: q('#piVen').value.trim(), st: i.st || 'pending', createdAt: edit ? i.createdAt || Date.now() : Date.now() };
+      const items = edit ? pItems(p).map(x => x.id === i.id ? rec : x) : pItems(p).concat([rec]); saveProj(p, { items, status: autoStatus(items, p.status) }); closeSheet(); toast('Saved', 'success'); };
+    const d = q('#piDel'); if (d) d.onclick = () => { if (!confirm('Delete this item? Its expense in Family Finance (if any) is kept.')) return; const items = pItems(p).filter(x => x.id !== i.id); saveProj(p, { items, status: autoStatus(items, p.status) }); closeSheet(); toast('Item deleted'); };
+  });
+}
+function pDone(d) {
+  const p = projById(d.p), i = p && pItems(p).find(x => x.id === d.id); if (!p || !i) return; const h = houseById(p.houseId);
+  openExpenseSheet({ title: 'Confirm Purchase / Payment', info: `🛠️ <b class="text-slate-900 dark:text-white" data-nt>${esc(p.title)}</b>${h ? ` · <span data-nt>${esc(h.name)}</span>` : ''} · <span data-nt>${esc(i.name)}</span>`, amount: +i.act || +i.est || '', category: 'Home Renovation', note: `${p.title} - ${i.name}`, nt: { k: 'proj', p: p.id, i: i.id }, cta: 'Mark Purchased & Log Expense',
+    onDone: tx => { const fresh = projById(p.id) || p, items = pItems(fresh).map(x => x.id === i.id ? { ...x, st: 'done', act: tx ? tx.amount : x.act, txId: tx ? tx.id : '', doneDate: tx ? tx.date : todayStr() } : x); saveProj(fresh, { items, status: autoStatus(items, fresh.status) }); doneToast(tx); } });
+}
+function pUndo(d) {
+  const p = projById(d.p), i = p && pItems(p).find(x => x.id === d.id); if (!p || !i) return; if (!confirm('Mark this item as pending again and delete its linked expense?')) return;
+  if (i.txId) store.del('tx', i.txId); const items = pItems(p).map(x => x.id === i.id ? { ...x, st: 'pending', txId: '', doneDate: '' } : x); saveProj(p, { items, status: autoStatus(items, p.status) }); toast('Saved', 'success');
+}
+function quickProj() {
+  const t = Date.now(), hs = data.houses, ser = hs.find(h => /serenia/i.test(h.name)) || hs[0], sec = hs.find(h => /2nd|second/i.test(h.name) || h.htype === 'secondary') || hs[1] || hs[0];
+  [['Serenia Anisa – Mezzanine Loft', ser], ['Serenia Anisa – Guest Room & Bike Cabinet', ser], ['2nd House Touch-Up', sec]].forEach(([title, h], i) => store.put('hprojects', { id: uid(), title, houseId: h ? h.id : '', status: 'planning', budget: 0, items: [], createdAt: t + i, updatedBy: me })); toast('Saved', 'success');
+}
+
+/* ---------- Kids: Academic & Study ---------- */
+const TERMS = ['Ujian Sumatif 1', 'Mid-Term / Pertengahan Tahun', 'Ujian Sumatif 2', 'Final / UASA', 'KAFA / UPKK'], SUBJ = ['Bahasa Melayu', 'English', 'Matematik', 'Sains', 'Pendidikan Islam', 'Bahasa Arab', 'Sejarah', 'Pendidikan Seni'];
+const gradeOf = p => p === '' || p == null || isNaN(+p) ? '' : +p >= 80 ? 'A' : +p >= 65 ? 'B' : +p >= 50 ? 'C' : +p >= 40 ? 'D' : 'E';
+const GCLS = { A: LVL.green, B: 'bg-sky-50 text-sky-800 dark:bg-sky-500/10 dark:text-sky-300', C: LVL.amber, D: 'bg-orange-50 text-orange-800 dark:bg-orange-500/10 dark:text-orange-300', E: LVL.red };
+const exOf = id => data.exams.filter(e => e.kidId === id).sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.createdAt || 0) - (b.createdAt || 0));
+const scored = e => (e.subjects || []).filter(s => s.s !== '' && s.s != null && !isNaN(+s.s));
+const exAvg = e => { const a = scored(e); return a.length ? r2(a.reduce((t, s) => t + +s.s, 0) / a.length) : null; };
+const upExam = e => !!e.date && e.date >= todayStr() && !scored(e).length;
+const dBadge = d => d == null ? '' : `<span class="text-[11px] font-bold rounded-full px-2 py-0.5 whitespace-nowrap ${d >= 0 ? LVL.green : 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'}" data-nt>${d >= 0 ? '▲ +' : '▼ -'}${Math.abs(d)}%</span>`;
+const qOf = id => data.quizzes.filter(q => q.kidId === id).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+const wkKey = d => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return ymd(x); };
+const prevWk = w => { const x = new Date(w + 'T00:00:00'); x.setDate(x.getDate() - 7); return ymd(x); };
+function studyStats(k) {
+  const goal = +k.goal || 0, cnt = {}; qOf(k.id).forEach(q => { if (q.date) { const w = wkKey(q.date); cnt[w] = (cnt[w] || 0) + 1; } });
+  const cur = wkKey(todayStr()), n = cnt[cur] || 0; let streak = 0;
+  if (goal) { let w = cur; if (n < goal) w = prevWk(w); while ((cnt[w] || 0) >= goal && streak < 520) { streak++; w = prevWk(w); } }
+  return { goal, n, streak };
+}
+function kidTabs(k) { const t = ui.kTab[k.id] || 'p'; return `<div class="seg">${[['p', 'Profile'], ['a', 'Academic & Study']].map(([v, l]) => `<button type="button" data-act="kidTab" data-id="${k.id}" data-t="${v}" class="${t === v ? 'on' : ''}">${l}</button>`).join('')}</div>`; }
+function kidCard(k) {
+  if ((ui.kTab[k.id] || 'p') !== 'a') return kidCardProfile(k); const age = kidAge(k);
+  return `<div class="card space-y-3"><div class="flex items-center gap-3"><div class="w-11 h-11 rounded-2xl bg-teal-100 dark:bg-teal-500/15 grid place-items-center text-xl">🧒</div>
+    <div class="flex-1 min-w-0"><div class="font-bold truncate" data-nt>${esc(k.name)}</div><div class="text-xs text-slate-500">${age != null ? `<span>Age ${age}</span>` : ''}${age != null && k.school ? ' · ' : ''}<span data-nt>${esc(k.school || '')}</span></div></div>
+    <button data-act="editKid" data-id="${k.id}" class="ibtn" aria-label="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button></div>${kidTabs(k)}${acadPanel(k)}</div>`;
+}
+function examCard(k, e, prev) {
+  const up = upExam(e), avg = exAvg(e), n = daysTo(e.date), pa = prev ? exAvg(prev) : null, d = avg != null && pa != null ? r2(avg - pa) : null, g = gradeOf(avg);
+  return `<div class="rounded-2xl border border-slate-100 dark:border-slate-800 p-3 space-y-2"><div class="flex items-start gap-2"><button data-act="editExam" data-id="${e.id}" class="flex-1 min-w-0 text-left"><div class="font-bold text-sm" data-nt>${esc(e.term)}</div><div class="text-xs text-slate-500" data-nt>${esc(fmtDateY(e.date))}</div></button>
+    ${up ? `<span class="text-[11px] font-bold rounded-full px-2 py-1 ${LVL.amber}">${n === 0 ? 'Exam today' : n === 1 ? 'Exam tomorrow' : `Exam in ${n} days`}</span>` : avg != null ? `<div class="text-right shrink-0"><div class="flex items-center justify-end gap-1.5"><span class="text-lg font-extrabold" data-nt>${avg}%</span><span class="text-[11px] font-extrabold rounded-md px-1.5 py-0.5 ${GCLS[g]}" data-nt>${g}</span></div><div class="mt-0.5"><span class="text-[10px] text-slate-500 mr-1">Average</span>${dBadge(d)}</div></div>` : '<span class="text-[11px] text-slate-400">No scores yet</span>'}</div>
+    ${(e.subjects || []).map(s => { const has = s.s !== '' && s.s != null && !isNaN(+s.s), ps = prev && (prev.subjects || []).find(x => x.n === s.n && x.s !== '' && x.s != null), sd = has && ps ? r2(+s.s - +ps.s) : null;
+      return `<div class="flex items-center gap-2 text-sm"><span class="flex-1 min-w-0 truncate" data-nt>${esc(s.n)}</span>${s.tp ? `<span class="text-[10px] font-bold rounded px-1.5 py-0.5 bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300" data-nt>${esc(s.tp)}</span>` : ''}${sd != null ? dBadge(sd) : ''}<span class="font-semibold w-11 text-right" data-nt>${has ? s.s + '%' : '—'}</span><span class="text-[11px] font-extrabold rounded-md w-6 text-center py-0.5 ${has ? GCLS[gradeOf(s.s)] : ''}" data-nt>${has ? gradeOf(s.s) : ''}</span></div>${s.note ? `<div class="text-xs text-slate-500 -mt-1 pl-1" data-nt>↳ ${esc(s.note)}</div>` : ''}`; }).join('')}
+    ${e.remarks ? `<div class="text-xs rounded-xl bg-slate-50 dark:bg-slate-800/60 p-2" data-nt>💬 ${esc(e.remarks)}</div>` : ''}</div>`;
+}
+function trendPanel(k) {
+  const ex = exOf(k.id).filter(e => scored(e).length), M = {}; ex.forEach(e => scored(e).forEach(s => (M[s.n] = M[s.n] || []).push(+s.s)));
+  const rows = Object.entries(M).filter(([, a]) => a.length >= 2).map(([n, a]) => { const t = a.slice(-5); return `<div class="flex items-center gap-2 py-1.5 border-t border-slate-100 dark:border-slate-800 first:border-0"><span class="flex-1 min-w-0 truncate text-sm" data-nt>${esc(n)}</span><span class="text-xs text-slate-500" data-nt>${t.map(x => Math.round(x)).join(' → ')}</span>${dBadge(r2(a[a.length - 1] - a[a.length - 2]))}</div>`; }).join('');
+  return rows ? `<div><h3 class="sec">Subject Trend</h3>${rows}</div>` : '';
+}
+function acadPanel(k) {
+  const ex = exOf(k.id), st = studyStats(k), q = qOf(k.id), all = !!ui.kAll['q' + k.id], shown = all ? q : q.slice(0, 5), pct = st.goal ? Math.min(100, st.n / st.goal * 100) : 0;
+  const ordered = ex.slice().reverse(), scoredEx = ex.filter(e => scored(e).length), prevOf = e => { const i = scoredEx.indexOf(e); return i > 0 ? scoredEx[i - 1] : null; };
+  return `<div class="rounded-2xl bg-teal-50 dark:bg-teal-500/10 p-3 space-y-2"><div class="flex items-center justify-between"><h3 class="sec !mb-0">Weekly Study Goal</h3><button data-act="studyGoal" data-id="${k.id}" class="text-teal-700 dark:text-teal-300 text-xs font-semibold">${st.goal ? 'Change' : 'Set goal'}</button></div>
+    ${st.goal ? `<div class="flex items-end justify-between"><div><span class="text-2xl font-extrabold" data-nt>${st.n} / ${st.goal}</span> <span class="text-xs text-slate-500">this week</span></div><div class="text-sm font-bold ${st.streak ? 'text-orange-600' : 'text-slate-400'}"><span data-nt>🔥 ${st.streak}</span> <span>${st.streak === 1 ? 'week streak' : 'weeks streak'}</span></div></div>
+      <div class="h-2.5 rounded-full bg-white/70 dark:bg-slate-800 overflow-hidden"><div class="h-full ${st.n >= st.goal ? 'bg-emerald-500' : 'bg-teal-500'} transition-all" style="width:${pct}%"></div></div>` : '<p class="text-xs text-slate-500">Set a weekly target, e.g. 5 practice quizzes or revision sessions per week.</p>'}
+    <div class="flex gap-2"><button data-act="studyRev" data-id="${k.id}" class="flex-1 rounded-xl bg-teal-600 text-white text-xs font-bold py-2.5 active:scale-95 transition">+ Log Revision Session</button><button data-act="addQuiz" data-id="${k.id}" class="flex-1 rounded-xl bg-white dark:bg-slate-800 text-xs font-bold py-2.5 active:scale-95 transition">+ Log Quiz</button></div></div>
+    <div><div class="flex items-center justify-between mb-1"><h3 class="sec !mb-0">Exam Results</h3><button data-act="addExam" data-id="${k.id}" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>Exam</button></div>
+      ${ordered.length ? `<div class="space-y-2">${ordered.map(e => examCard(k, e, prevOf(e))).join('')}</div>` : '<p class="text-sm text-slate-400 py-2">No exams logged yet.</p>'}</div>${trendPanel(k)}
+    <div><h3 class="sec">Practice Quiz &amp; Study Log</h3>${shown.length ? shown.map(x => x.kind === 'rev' ? `<button data-act="editQuiz" data-id="${x.id}" class="w-full flex items-center gap-2 py-2 border-t border-slate-100 dark:border-slate-800 first:border-0 text-left"><span class="flex-1 text-sm">📘 <span>Revision session</span>${x.subject ? ` <span class="text-slate-500" data-nt>· ${esc(x.subject)}</span>` : ''}</span><span class="text-xs text-slate-500" data-nt>${esc(fmtDateY(x.date))}</span></button>`
+      : `<button data-act="editQuiz" data-id="${x.id}" class="w-full flex items-center gap-2 py-2 border-t border-slate-100 dark:border-slate-800 first:border-0 text-left"><span class="flex-1 min-w-0"><span class="block text-sm font-medium truncate" data-nt>📝 ${esc(x.title || 'Quiz')}${x.subject ? ' · ' + esc(x.subject) : ''}</span><span class="block text-xs text-slate-500" data-nt>${esc(fmtDateY(x.date))}</span></span><span class="text-xs font-bold rounded-full px-2 py-1 ${GCLS[gradeOf(x.pct)] || LVL.none}" data-nt>${x.c}/${x.t} · ${x.pct}%</span></button>`).join('') : '<p class="text-sm text-slate-400 py-2">No quizzes or revision sessions yet.</p>'}
+      ${q.length > 5 ? `<button data-act="kidQAll" data-id="${k.id}" class="text-xs text-teal-600 font-semibold mt-1">${all ? 'Show less' : `Show all (${q.length})`}</button>` : ''}</div>`;
+}
+function openExamSheet(k, e) {
+  const edit = !!e; e = e || { date: todayStr(), subjects: [] }; let rows = (e.subjects || []).map(s => ({ n: s.n || '', s: s.s == null ? '' : String(s.s), tp: s.tp || '', note: s.note || '' }));
+  const body = `<form id="xmForm" class="space-y-4"><div class="text-sm">🧒 <b data-nt>${esc(k.name)}</b></div>
+    <div><label class="lbl">Term / Exam</label><div id="xmTerms" class="flex flex-wrap gap-1.5">${TERMS.map(t => `<button type="button" data-t="${esc(t)}" class="chip"><span data-nt>${esc(t)}</span></button>`).join('')}</div><input id="xmTerm" class="input mt-2" maxlength="60" placeholder="Or type another exam name" value="${esc(e.term || '')}"></div>
+    <div><label class="lbl">Date</label><input id="xmDate" type="date" class="input" value="${e.date || todayStr()}"><p class="hint">A future date saves it as an upcoming exam and shows it in Today's Family Alerts.</p></div>
+    <div><label class="lbl">Subjects &amp; Scores</label><div id="xmChips" class="flex flex-wrap gap-1.5"></div><div id="xmRows" class="space-y-2 mt-3"></div><button type="button" id="xmAdd" class="mt-2 text-teal-600 dark:text-teal-400 text-sm font-semibold">+ Custom subject</button></div>
+    <div><label class="lbl">Teacher Remarks</label><textarea id="xmRem" rows="2" class="input" maxlength="300" placeholder="Optional">${esc(e.remarks || '')}</textarea></div>
+    <div class="flex gap-2">${edit ? '<button type="button" id="xmDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Changes' : 'Save Exam'}</button></div></form>`;
+  openSheet(edit ? 'Edit Exam' : 'New Exam', body, root => {
+    const q = x => root.querySelector(x), has = n => rows.some(r => r.n === n);
+    const chips = () => { q('#xmChips').innerHTML = SUBJ.map(n => `<button type="button" data-n="${esc(n)}" class="chip ${has(n) ? 'chip-on' : ''}"><span data-nt>${esc(n)}</span></button>`).join(''); q('#xmTerms').querySelectorAll('[data-t]').forEach(b => b.classList.toggle('chip-on', b.dataset.t === q('#xmTerm').value.trim())); };
+    const draw = () => { q('#xmRows').innerHTML = rows.map((r, i) => `<div data-i="${i}" class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-2.5 space-y-2"><div class="flex items-center gap-2"><input data-f="n" class="input !py-2 flex-1 min-w-0" maxlength="40" placeholder="Subject" value="${esc(r.n)}"><div class="relative w-24 shrink-0"><input data-f="s" class="input !py-2 !pr-7" inputmode="decimal" placeholder="0–100" value="${esc(r.s)}"><span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">%</span></div><span data-g class="w-7 text-center text-xs font-extrabold rounded-lg py-1 ${GCLS[gradeOf(r.s)] || ''}">${gradeOf(r.s)}</span><button type="button" data-rm class="ibtn" aria-label="Remove"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <div class="flex gap-2"><select data-f="tp" class="input !py-2 w-24 shrink-0"><option value="">PBD —</option>${[1, 2, 3, 4, 5, 6].map(n => `<option value="TP${n}" ${r.tp === 'TP' + n ? 'selected' : ''}>TP${n}</option>`).join('')}</select><input data-f="note" class="input !py-2 flex-1 min-w-0" maxlength="120" placeholder="Focus notes (optional)" value="${esc(r.note)}"></div></div>`).join(''); chips(); icons(); };
+    draw();
+    q('#xmTerms').onclick = ev => { const b = ev.target.closest('[data-t]'); if (b) { q('#xmTerm').value = b.dataset.t; chips(); } }; q('#xmTerm').oninput = chips;
+    q('#xmChips').onclick = ev => { const b = ev.target.closest('[data-n]'); if (!b) return; const n = b.dataset.n, i = rows.findIndex(r => r.n === n); if (i >= 0) rows.splice(i, 1); else rows.push({ n, s: '', tp: '', note: '' }); draw(); };
+    q('#xmAdd').onclick = () => { rows.push({ n: '', s: '', tp: '', note: '' }); draw(); const L = q('#xmRows').querySelectorAll('[data-f="n"]'); if (L.length) L[L.length - 1].focus(); };
+    const upd = ev => { const t = ev.target, row = t.closest('[data-i]'), f = t.dataset.f; if (!row || !f) return; rows[+row.dataset.i][f] = t.value; if (f === 's') { const g = row.querySelector('[data-g]'), gr = gradeOf(t.value.replace(',', '.')); g.textContent = gr; g.className = 'w-7 text-center text-xs font-extrabold rounded-lg py-1 ' + (GCLS[gr] || ''); } if (f === 'n') chips(); };
+    q('#xmRows').oninput = upd; q('#xmRows').onchange = upd; q('#xmRows').onclick = ev => { const b = ev.target.closest('[data-rm]'); if (b) { rows.splice(+b.closest('[data-i]').dataset.i, 1); draw(); } };
+    q('#xmForm').onsubmit = ev => { ev.preventDefault(); const term = q('#xmTerm').value.trim(), date = q('#xmDate').value; if (!term) return toast('Pick or type the exam name', 'error'); if (!date) return toast('Set the exam date', 'error'); const subs = [];
+      for (const r of rows) { const n = r.n.trim(), raw = String(r.s).trim().replace(',', '.'); if (!n && !raw) continue; if (!n) return toast('Name the subject', 'error'); let s = ''; if (raw !== '') { s = parseFloat(raw); if (!isFinite(s) || s < 0 || s > 100) return toast('Scores must be between 0 and 100', 'error'); s = r2(s); } subs.push({ n, s, tp: r.tp, note: r.note.trim() }); }
+      store.put('exams', { ...(edit ? e : {}), id: edit ? e.id : uid(), kidId: k.id, term, date, remarks: q('#xmRem').value.trim(), subjects: subs, createdAt: edit ? e.createdAt || Date.now() : Date.now(), updatedBy: me }); closeSheet(); toast('Saved', 'success'); };
+    const d = q('#xmDel'); if (d) d.onclick = () => { if (!confirm('Delete this exam and its scores?')) return; store.del('exams', e.id); closeSheet(); toast('Exam deleted'); };
+  });
+}
+function openQuizSheet(k, x) {
+  const edit = !!x; x = x || { date: todayStr(), kind: 'quiz' };
+  const body = `<form id="qzForm" class="space-y-4"><div class="text-sm">🧒 <b data-nt>${esc(k.name)}</b></div>
+    <div><label class="lbl">Quiz Title / Topic</label><input id="qzTitle" class="input" maxlength="80" placeholder="e.g. Fractions worksheet" value="${esc(x.title || '')}"></div>
+    <div><label class="lbl">Subject</label><div id="qzSubj" class="flex flex-wrap gap-1.5">${SUBJ.map(n => `<button type="button" data-n="${esc(n)}" class="chip"><span data-nt>${esc(n)}</span></button>`).join('')}</div><input id="qzSub" class="input mt-2" maxlength="40" placeholder="Or type a subject" value="${esc(x.subject || '')}"></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl">Correct</label><input id="qzC" class="input" inputmode="numeric" placeholder="0" value="${x.c ?? ''}"></div><div><label class="lbl">Total</label><input id="qzT" class="input" inputmode="numeric" placeholder="10" value="${x.t ?? ''}"></div></div>
+    <div class="rounded-2xl bg-teal-50 dark:bg-teal-500/10 p-3 flex items-center justify-between"><span class="text-sm font-semibold">Score</span><b id="qzPct" class="text-lg" data-nt></b></div>
+    <div><label class="lbl">Date</label><input id="qzDate" type="date" class="input" value="${x.date || todayStr()}"></div>
+    <div class="flex gap-2">${edit ? '<button type="button" id="qzDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Changes' : 'Save Quiz'}</button></div></form>`;
+  openSheet(edit ? 'Edit Quiz' : 'Log Quiz / Practice Session', body, root => {
+    const q = y => root.querySelector(y), calc = () => { const c = parseAmt(q('#qzC').value), t = parseAmt(q('#qzT').value); q('#qzPct').textContent = t > 0 && c >= 0 ? r2(c / t * 100) + '%' : '—'; };
+    q('#qzC').oninput = calc; q('#qzT').oninput = calc; calc(); q('#qzSubj').onclick = ev => { const b = ev.target.closest('[data-n]'); if (b) { q('#qzSub').value = b.dataset.n; q('#qzSubj').querySelectorAll('.chip').forEach(c => c.classList.toggle('chip-on', c === b)); } };
+    q('#qzForm').onsubmit = ev => { ev.preventDefault(); const c = parseAmt(q('#qzC').value), t = parseAmt(q('#qzT').value); if (!(t > 0)) return toast('Enter the total number of questions', 'error'); if (!(c >= 0) || c > t) return toast('Correct answers cannot be more than the total', 'error');
+      store.put('quizzes', { ...(edit ? x : {}), id: edit ? x.id : uid(), kidId: k.id, kind: 'quiz', title: q('#qzTitle').value.trim(), subject: q('#qzSub').value.trim(), c, t, pct: r2(c / t * 100), date: q('#qzDate').value || todayStr(), by: edit ? x.by || me : me, createdAt: edit ? x.createdAt || Date.now() : Date.now() }); closeSheet(); toast('Saved', 'success'); };
+    const d = q('#qzDel'); if (d) d.onclick = () => { if (!confirm('Delete this quiz?')) return; store.del('quizzes', x.id); closeSheet(); toast('Log deleted'); };
+  });
+}
+function openGoalSheet(k) {
+  let v = +k.goal || 0; const body = `<form id="glForm" class="space-y-4"><div class="text-sm">🧒 <b data-nt>${esc(k.name)}</b></div><div><label class="lbl">Practice quizzes or revision sessions per week</label><div id="glChips" class="flex flex-wrap gap-1.5">${[3, 5, 7, 10].map(n => `<button type="button" data-n="${n}" class="chip"><span data-nt>${n}</span></button>`).join('')}</div><input id="glNum" class="input mt-2" inputmode="numeric" placeholder="Custom number" value="${v || ''}"></div>
+    <div class="flex gap-2">${v ? '<button type="button" id="glClr" class="btn-danger" aria-label="Remove goal"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">Save Goal</button></div></form>`;
+  openSheet('Weekly Study Goal', body, root => { const q = y => root.querySelector(y), sync = () => root.querySelectorAll('#glChips .chip').forEach(c => c.classList.toggle('chip-on', c.dataset.n === q('#glNum').value.trim())); sync();
+    q('#glChips').onclick = ev => { const b = ev.target.closest('[data-n]'); if (b) { q('#glNum').value = b.dataset.n; sync(); } }; q('#glNum').oninput = sync;
+    q('#glForm').onsubmit = ev => { ev.preventDefault(); const n = Math.round(parseAmt(q('#glNum').value)); if (!(n >= 1 && n <= 50)) return toast('Enter a number from 1 to 50', 'error'); store.put('kids', { ...k, goal: n }); closeSheet(); toast('Saved', 'success'); };
+    const c = q('#glClr'); if (c) c.onclick = () => { store.put('kids', { ...k, goal: 0 }); closeSheet(); toast('Saved', 'success'); }; });
+}
+function studyRev(d) {
+  const k = kidById(d.id); if (!k) return; store.put('quizzes', { id: uid(), kidId: k.id, kind: 'rev', title: '', subject: '', date: todayStr(), by: me, createdAt: Date.now() });
+  const st = studyStats(k), n = st.n + 1; toast(st.goal && n === st.goal ? 'Weekly goal reached! 🎉' : st.goal ? `Revision logged · ${n} / ${st.goal} this week` : 'Revision session logged', 'success');
+}
+
+/* ---------- Full-suite backup & restore ---------- */
+const BK = [['transactions', 'tx', 'Transactions'], ['recurringBills', 'bills', 'Recurring bills'], ['savingsGoals', 'goals', 'Savings goals'], ['goalContributions', 'contribs', 'Goal contributions'], ['accounts', 'accounts', 'Accounts'],
+  ['vehicles', 'vehicles', 'Vehicles'], ['vehicleLogs', 'vlogs', 'Vehicle logs'], ['kids', 'kids', 'Kids profiles'], ['kidFees', 'kidlogs', 'School & activity items'], ['examResults', 'exams', 'Exam results'], ['quizLogs', 'quizzes', 'Quiz & study logs'], ['shoppingList', 'shop', 'Shopping items'],
+  ['properties', 'houses', 'Properties'], ['homeMaintenance', 'hitems', 'Renewals & maintenance'], ['homeProjects', 'hprojects', 'Renovation projects'], ['sportsRaces', 'races', 'Races'], ['runningShoes', 'shoes', 'Running shoes'], ['pickleballLogs', 'pkl', 'Pickleball logs']];
+const BK_GROUPS = [['Family Finance', ['tx', 'bills', 'goals', 'contribs', 'accounts']], ['Vehicle Garage', ['vehicles', 'vlogs']], ['Kids & Family', ['kids', 'kidlogs', 'exams', 'quizzes']], ['Shared Shopping List', ['shop']], ['Home & Property Hub', ['houses', 'hitems', 'hprojects']], ['Sports & Race Hub', ['races', 'shoes', 'pkl']]];
+function buildBackup() {
+  const o = { app: 'family-finance-tracker', version: 2, exportedAt: new Date().toISOString() };
+  BK.forEach(([ek, c]) => o[ek] = data[c]);
+  const s = S(); o.budgets = s.budgets || {}; o.customCategories = { expenseTypes: s.expenseTypes || [], incomeTypes: s.incomeTypes || [], nowSources: s.nowSources || [], laterSources: s.laterSources || [] };
+  o.appSettings = { language: lang, privacyMasked: !!masked, names: s.names, currency: s.currency, lowBal: s.lowBal, openBal: s.openBal, sportsFilter: sportFilter(), sportsMuteOther: sportMute() };
+  return o;
+}
+function parseBackup(raw) {
+  let o; try { o = JSON.parse(raw); } catch (e) { throw new Error('That file is not valid JSON'); }
+  if (!o || typeof o !== 'object' || Array.isArray(o) || (o.app && o.app !== 'family-finance-tracker')) throw new Error('That file is not a Family Finance backup');
+  if ((+o.version || 1) > 2) throw new Error('This backup was made by a newer version of the app');
+  const cols = {}; let total = 0, skipped = 0, found = 0;
+  BK.forEach(([ek, c]) => { const a = o[ek] !== undefined ? o[ek] : o[c]; if (a === undefined) return; found++; if (!Array.isArray(a)) throw new Error(`"${ek}" must be a list`); const ok = a.filter(x => x && typeof x === 'object' && !Array.isArray(x) && (typeof x.id === 'string' || typeof x.id === 'number') && String(x.id)); skipped += a.length - ok.length; cols[c] = ok; total += ok.length; });
+  const s1 = o.settings && typeof o.settings === 'object' ? o.settings : {}, cc = o.customCategories && typeof o.customCategories === 'object' ? o.customCategories : {}, ap = o.appSettings && typeof o.appSettings === 'object' ? o.appSettings : {};
+  const list = (a, b) => (Array.isArray(a) ? a : Array.isArray(b) ? b : undefined), strs = a => a && a.filter(x => typeof x === 'string' && x.trim());
+  const budgets = o.budgets !== undefined ? o.budgets : s1.budgets; if (budgets !== undefined && (!budgets || typeof budgets !== 'object' || Array.isArray(budgets))) throw new Error('"budgets" is not valid');
+  const st = { names: ap.names || s1.names, currency: ap.currency || s1.currency, lowBal: ap.lowBal !== undefined ? ap.lowBal : s1.lowBal, openBal: ap.openBal !== undefined ? ap.openBal : s1.openBal, budgets, expenseTypes: strs(list(cc.expenseTypes, s1.expenseTypes)), incomeTypes: strs(list(cc.incomeTypes, s1.incomeTypes)), nowSources: strs(list(cc.nowSources, s1.nowSources)), laterSources: strs(list(cc.laterSources, s1.laterSources)) };
+  const nCat = ['expenseTypes', 'incomeTypes', 'nowSources', 'laterSources'].reduce((t, k) => t + (st[k] ? st[k].length : 0), 0), nBud = budgets ? Object.keys(budgets).length : 0;
+  if (!found && !nBud && !nCat && !Object.keys(ap).length) throw new Error('No app data was found in that file');
+  if (!total && !nBud && !nCat) throw new Error('That backup is empty');
+  return { cols, st, ap, total, skipped, nBud, nCat, version: +o.version || 1 };
+}
+function openRestoreSheet(p) {
+  const row = (label, n, cur) => `<div class="flex items-center justify-between py-1.5 border-t border-slate-100 dark:border-slate-800 first:border-0 text-sm"><span class="flex-1 min-w-0 truncate">${label}</span><span class="w-16 text-right font-bold" data-nt>${n}</span><span class="w-16 text-right text-slate-500" data-nt>${cur}</span></div>`, lab = Object.fromEntries(BK.map(b => [b[1], b[2]]));
+  const grp = BK_GROUPS.map(([g, cs]) => `<div><h3 class="sec">${g}</h3>${cs.map(c => row(lab[c], (p.cols[c] || []).length, data[c].length)).join('')}${g === 'Family Finance' ? row('Budgets', p.nBud, Object.keys(S().budgets || {}).length) + row('Custom categories & sources', p.nCat, '') : ''}</div>`).join('');
+  const lg = p.ap.language === 'bm' ? 'BM' : p.ap.language === 'en' ? 'EN' : '—';
+  const body = `<div class="space-y-4"><p class="text-sm text-slate-500">Check what is inside this backup before restoring.</p><div class="flex items-center justify-between text-[11px] font-bold text-slate-500"><span>Module</span><span class="flex"><span class="w-16 text-right">In backup</span><span class="w-16 text-right">In app now</span></span></div>${grp}
+    <div><h3 class="sec">App settings</h3><div class="flex items-center justify-between py-1.5 text-sm"><span>Language</span><b data-nt>${lg}</b></div><div class="flex items-center justify-between py-1.5 text-sm border-t border-slate-100 dark:border-slate-800"><span>Privacy mask</span><b>${p.ap.privacyMasked === true ? 'Hidden' : p.ap.privacyMasked === false ? 'Shown' : '—'}</b></div></div>
+    ${p.skipped ? `<p class="text-xs text-amber-600">${p.skipped} invalid entries without an ID will be skipped.</p>` : ''}
+    <p class="hint">Items with the same ID are overwritten. Nothing in the app is deleted and PINs are not changed.</p>
+    <div class="flex gap-2"><button id="rsNo" class="btn-ghost flex-1">Cancel</button><button id="rsGo" class="btn-primary flex-1">Restore Now</button></div></div>`;
+  openSheet('Restore Backup', body, root => { root.querySelector('#rsNo').onclick = closeSheet; root.querySelector('#rsGo').onclick = () => { try { restoreBackup(p); } catch (e) { toast('That file is not a valid backup', 'error'); return; } closeSheet(); toast(`Backup restored · ${p.total} items`, 'success'); }; });
+}
+function restoreBackup(p) {
+  const o = { settings: {} }; Object.entries(p.cols).forEach(([c, a]) => o[c] = a);
+  ['names', 'currency', 'lowBal', 'openBal', 'budgets', 'expenseTypes', 'incomeTypes', 'nowSources', 'laterSources'].forEach(k => { if (p.st[k] !== undefined) o.settings[k] = p.st[k]; });
+  importData(o, false); const ap = p.ap;
+  if (ap.sportsFilter === 'all' || ap.sportsFilter === 'husband' || ap.sportsFilter === 'wife') lset(SPK, ap.sportsFilter); if (typeof ap.sportsMuteOther === 'boolean') lset(SPM, ap.sportsMuteOther ? '1' : '0');
+  if (typeof ap.privacyMasked === 'boolean') masked = ap.privacyMasked; if ((ap.language === 'bm' || ap.language === 'en') && ap.language !== lang) setLang(ap.language); else render();
 }
 
 function viewGarage() {
@@ -3784,7 +4382,7 @@ function openVLogSheet(v, l, preset = {}) {
 
 /* ---- Backup ---- */
 function exportJSON() {
-  const o = { app: 'family-finance-tracker', version: 1, exportedAt: new Date().toISOString(), settings: data.settings, tx: data.tx, bills: data.bills, goals: data.goals, contribs: data.contribs, accounts: data.accounts, vehicles: data.vehicles, vlogs: data.vlogs };
+  const o = buildBackup();
   const name = `family-finance-backup-${todayStr()}.json`, blob = new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' });
   const dl = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast('Backup downloaded', 'success'); };
   try {
@@ -3914,6 +4512,15 @@ const ACT = {
   addRen(d) { const h = houseById(d.id); if (h) openRenSheet(h, null); }, editRen(d) { const i = data.hitems.find(x => x.id === d.id), h = i && houseById(i.houseId); if (h) openRenSheet(h, i); },
   addMaint(d) { const h = houseById(d.id); if (h) openMaintSheet(h, null); }, editMaint(d) { const i = data.hitems.find(x => x.id === d.id), h = i && houseById(i.houseId); if (h) openMaintSheet(h, i); },
   sportTab(d) { ui.sportTab = d.t; render(); },
+  sportF(d) { lset(SPK, d.f); render(); }, sportMute() { lset(SPM, sportMute() ? '0' : '1'); render(); },
+  raceIcs(d) { const r = raceById(d.id); if (r) raceIcs(r); }, raceOut(d) { const r = raceById(d.id); if (r) openOutcomeSheet(r); }, addPast() { openRaceSheet(null, { past: true }); },
+  famGo(d) { ui.module = d.m; if (d.m === 'finance') { ui.view = d.v || 'dash'; if (d.t) ui.bbTab = d.t; } if (d.m === 'kids' && d.id) ui.kTab[d.id] = d.t || 'p'; if (d.m === 'sports') ui.sportTab = 'run'; if (d.m === 'home') ui.homeTab = 'houses'; render(); window.scrollTo(0, 0); },
+  famToggle() { ui.famOpen = ui.famOpen === false; render(); }, famMore() { ui.famMore = !ui.famMore; render(); }, famDismiss() { ui.famOff = true; render(); },
+  homeTab(d) { ui.homeTab = d.t; render(); }, addProj() { openProjSheet(null); }, editProj(d) { const p = projById(d.id); if (p) openProjSheet(p); }, projToggle(d) { ui.pOpen[d.id] = ui.pOpen[d.id] === false; render(); }, quickProj() { quickProj(); },
+  addPItem(d) { const p = projById(d.p); if (p) openPItemSheet(p, null); }, editPItem(d) { const p = projById(d.p), i = p && pItems(p).find(x => x.id === d.id); if (i) openPItemSheet(p, i); }, pDone(d) { pDone(d); }, pUndo(d) { pUndo(d); },
+  kidTab(d) { ui.kTab[d.id] = d.t; render(); }, addExam(d) { const k = kidById(d.id); if (k) openExamSheet(k, null); }, editExam(d) { const e = data.exams.find(x => x.id === d.id), k = e && kidById(e.kidId); if (k) openExamSheet(k, e); },
+  addQuiz(d) { const k = kidById(d.id); if (k) openQuizSheet(k, null); }, editQuiz(d) { const x = data.quizzes.find(y => y.id === d.id), k = x && kidById(x.kidId); if (!k) return; if (x.kind === 'rev') { if (confirm('Delete this revision session?')) { store.del('quizzes', x.id); toast('Log deleted'); } } else openQuizSheet(k, x); },
+  studyRev(d) { studyRev(d); }, studyGoal(d) { const k = kidById(d.id); if (k) openGoalSheet(k); }, kidQAll(d) { ui['kAll']['q' + d.id] = !ui.kAll['q' + d.id]; render(); },
   addRace() { openRaceSheet(null); }, editRace(d) { const r = raceById(d.id); if (r) openRaceSheet(r); },
   gearToggle(d) { ui.gearOpen[d.id] = !ui.gearOpen[d.id]; render(); },
   gearTick(d) { const r = raceById(d.id); if (!r) return; const g = (r.gear || []).map((x, i) => i === +d.i ? { ...x, d: !x.d } : x); store.put('races', { ...r, gear: g }); },
