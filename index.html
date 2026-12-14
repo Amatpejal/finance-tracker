@@ -1051,7 +1051,8 @@ const BM = {
 "That file is not a Family Finance backup": "Fail itu bukan sandaran Kewangan Keluarga",
 "This backup was made by a newer version of the app": "Sandaran ini dibuat oleh versi apl yang lebih baharu",
 "No app data was found in that file": "Tiada data apl ditemui dalam fail itu",
-"That backup is empty": "Sandaran itu kosong"
+"That backup is empty": "Sandaran itu kosong",
+"Export / Email Report": "Eksport / E-mel Laporan"
 };
 const RX_SRC = [
 [
@@ -3303,50 +3304,6 @@ function shareOrDownload(blob, name) {
   dl();
 }
 function reportSlug(tf) { const [f, t] = period(tf); return tf === 'month' ? ui.month : f === t ? f : f + '_to_' + t; }
-function openReportSheet() {
-  let tf = ui.tf;
-  const tabs = { today: 'Today', week: 'This Week', month: monthShort(ui.month) };
-  const body = `<div class="space-y-4">
-    <div class="seg" id="rTf">${Object.keys(tabs).map(k => `<button type="button" data-k="${k}">${tabs[k]}</button>`).join('')}</div>
-    <div><label class="lbl">Preview</label><pre id="rPrev" class="rounded-2xl bg-slate-50 dark:bg-slate-800 p-3 text-xs whitespace-pre-wrap font-sans max-h-60 overflow-y-auto leading-relaxed"></pre>
-      <p class="hint">${masked ? 'Amounts are hidden in this preview. Emails and exports always contain the real amounts.' : 'Emails and exports contain the real amounts.'}</p></div>
-    <div><label class="lbl">Email to</label><input id="rEmail" type="email" inputmode="email" autocapitalize="off" autocomplete="email" class="input" placeholder="you@example.com, spouse@example.com" value="${esc(localStorage.getItem(EMAILKEY) || '')}"></div>
-    <button id="rMail" class="btn-primary w-full !py-3.5"><i data-lucide="mail" class="w-5 h-5"></i>Send by Email</button>
-    <div class="grid grid-cols-2 gap-2">
-      <button id="rShare" class="btn-ghost"><i data-lucide="share-2" class="w-4 h-4"></i>Share text</button>
-      <button id="rCopy" class="btn-ghost"><i data-lucide="copy" class="w-4 h-4"></i>Copy text</button>
-      <button id="rCsv" class="btn-ghost"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i>CSV file</button>
-      <button id="rPdf" class="btn-ghost"><i data-lucide="printer" class="w-4 h-4"></i>Print / PDF</button></div>
-    <p class="hint">Email opens your mail app with the summary filled in. To attach the full transaction list, tap CSV file or Print / PDF and pick your email app from the share or save menu.</p></div>`;
-  openSheet('Export / Email Summary', body, root => {
-    const q = x => root.querySelector(x);
-    const sync = () => { root.querySelectorAll('#rTf button').forEach(b => b.classList.toggle('on', b.dataset.k === tf)); q('#rPrev').textContent = reportText(tf, false); };
-    root.querySelectorAll('#rTf button').forEach(b => b.onclick = () => { tf = b.dataset.k; sync(); });
-    sync();
-    const subject = () => `${T('Family Finance Summary')} – ${T(periodLabel(tf))}`;
-    q('#rMail').onclick = () => {
-      const to = q('#rEmail').value.trim();
-      if (to && !/^[^\s@]+@[^\s@]+\.[^\s@]+(\s*,\s*[^\s@]+@[^\s@]+\.[^\s@]+)*$/.test(to)) return toast('Check the email address', 'error');
-      localStorage.setItem(EMAILKEY, to);
-      let text = reportText(tf, true);
-      if (text.length > 1900) text = text.slice(0, 1850) + '\n…\n(Trimmed — use CSV or PDF for the full report.)';
-      location.href = `mailto:${to.split(/\s*,\s*/).map(encodeURIComponent).join(',')}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(text)}`;
-    };
-    q('#rShare').onclick = () => {
-      const text = reportText(tf, true);
-      if (navigator.share) navigator.share({ title: subject(), text }).catch(() => {});
-      else copyText(text, 'Summary copied');
-    };
-    q('#rCopy').onclick = () => copyText(reportText(tf, true), 'Summary copied');
-    q('#rCsv').onclick = () => shareOrDownload(new Blob([reportCSV(tf)], { type: 'text/csv' }), `family-finance-${reportSlug(tf)}.csv`);
-    q('#rPdf').onclick = () => {
-      const pa = $('#printArea'), oldTitle = document.title;
-      pa.innerHTML = reportHTML(tf);
-      document.title = `family-finance-${reportSlug(tf)}`;          // default PDF file name
-      setTimeout(() => { window.print(); setTimeout(() => { document.title = oldTitle; pa.innerHTML = ''; }, 800); }, 60);
-    };
-  });
-}
 
 /* =====================================================================
    Vehicle Garage
@@ -3402,7 +3359,7 @@ const kidAlertCount = () => data.kidlogs.filter(l => l.status !== 'paid' && l.du
 const mkMask = v => masked ? '••••••' : esc(v);
 
 function viewKids() {
-  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">👨‍👩‍👧 Kids &amp; Family</h2><button data-act="addKid" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>Child</button></div>`;
+  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">👨‍👩‍👧 Kids &amp; Family</h2><button data-act="reportOpen" data-r="status" class="ibtn ml-auto mr-1" aria-label="Export / Email Report"><i data-lucide="file-text" class="w-5 h-5"></i></button><button data-act="addKid" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>Child</button></div>`;
   if (!data.kids.length) return h + `<div class="card text-center py-8"><div class="text-4xl">🧒 🧒</div><p class="text-sm text-slate-500 mt-3">Keep school, sizes, allergies and fees for each child in one place. Paying an item also logs it as an expense in Family Finance.</p>
     <button data-act="quickKids" class="btn-primary w-full mt-4">Quick add: Hanan (Std 5) + Hanis (Std 2)</button><button data-act="addKid" class="btn-ghost w-full mt-2">Add a child manually</button></div>`;
   return h + data.kids.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).map(kidCard).join('');
@@ -3636,7 +3593,7 @@ function linkNote(t) {
 }
 function viewHome() {
   const t = ui.homeTab, tabs = [['houses', 'Houses'], ['proj', 'Projects & Renovation']];
-  return `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🏠 Home &amp; Property Hub</h2><button data-act="${t === 'proj' ? 'addProj' : 'addHouse'}" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>${t === 'proj' ? 'Project' : 'House'}</button></div>
+  return `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🏠 Home &amp; Property Hub</h2><button data-act="reportOpen" data-r="status" class="ibtn ml-auto mr-1" aria-label="Export / Email Report"><i data-lucide="file-text" class="w-5 h-5"></i></button><button data-act="${t === 'proj' ? 'addProj' : 'addHouse'}" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>${t === 'proj' ? 'Project' : 'House'}</button></div>
   <div class="seg">${tabs.map(([k, l]) => `<button type="button" data-act="homeTab" data-t="${k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</div>${t === 'proj' ? viewProjects() : viewHomeBody()}`;
 }
 function viewHomeBody() {
@@ -3914,7 +3871,7 @@ function prPanel() {
 }
 function viewSports() {
   const t = ui.sportTab, f = sportFilter(), tabs = [['run', '🏃 Running'], ['pkl', '🏓 Pickleball']];
-  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🏅 Sports &amp; Race Hub</h2></div><div class="seg">${tabs.map(([k, l]) => `<button type="button" data-act="sportTab" data-t="${k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🏅 Sports &amp; Race Hub</h2><button data-act="reportOpen" data-r="sports" class="ibtn ml-auto mr-1" aria-label="Export / Email Report"><i data-lucide="file-text" class="w-5 h-5"></i></button></div><div class="seg">${tabs.map(([k, l]) => `<button type="button" data-act="sportTab" data-t="${k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="seg">${[['all', 'All'], ['husband', esc(nm('husband'))], ['wife', esc(nm('wife'))]].map(([k, l]) => `<button type="button" data-act="sportF" data-f="${k}" class="${f === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <label class="flex items-start gap-2 text-xs text-slate-500 px-1"><input type="checkbox" data-act="sportMute" ${sportMute() ? 'checked' : ''} class="w-4 h-4 mt-0.5 accent-teal-600 shrink-0"><span>Mute Other Spouse's Sports from Today's Family Alerts</span></label>`;
   const al = sportAlerts(); if (al.length) h += `<div class="rounded-3xl border p-4 border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30"><div class="flex items-center gap-2 font-semibold text-sm"><i data-lucide="triangle-alert" class="w-5 h-5 text-amber-600"></i>${al.length} due soon</div><ul class="mt-2 space-y-1.5">${al.map(a => `<li class="text-sm">${esc(a.text)}</li>`).join('')}</ul></div>`;
@@ -4217,9 +4174,168 @@ function restoreBackup(p) {
   if (typeof ap.privacyMasked === 'boolean') masked = ap.privacyMasked; if ((ap.language === 'bm' || ap.language === 'en') && ap.language !== lang) setLang(ap.language); else render();
 }
 
+/* =====================================================================
+   v4: Unified Export / Email Report (Finance · Sports & Race · Home, Vehicle & Kids)
+   ===================================================================== */
+const X = (en, bm) => lang === 'bm' ? bm : en;
+const M = n => ({ t: money(+n || 0), n: r2(+n || 0) });
+const ct = c => c && typeof c === 'object' ? c.t : (c == null ? '' : String(c));
+const cn = c => c && typeof c === 'object' ? c.n : (c == null ? '' : c);
+const RTYPES = [['fin', 'Family Finance Report', 'Laporan Kewangan Keluarga'], ['sports', 'Sports & Race Report', 'Laporan Sukan & Larian'], ['status', 'Home, Vehicle & Kids Status Report', 'Laporan Status Rumah, Kenderaan & Anak']];
+const RTITLE = { fin: () => X('Family Finance Summary', 'Ringkasan Kewangan Keluarga'), sports: () => X('Sports & Race Report', 'Laporan Sukan & Larian'), status: () => X('Home, Vehicle & Kids Status Report', 'Laporan Status Rumah, Kenderaan & Anak') };
+const TFK = [['date', 'Specific Date', 'Tarikh Tertentu'], ['week', 'Specific Week', 'Minggu Tertentu'], ['month', 'Month & Year', 'Bulan & Tahun'], ['year', 'Full Year', 'Setahun Penuh'], ['range', 'Custom Range', 'Julat Tersuai'], ['all', 'All-Time', 'Sepanjang Masa']];
+const monIdx = d => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
+function tfResolve(f, rt) {
+  const td = todayStr(); let from, to, label, short;
+  if (f.k === 'date') { from = to = f.date || td; label = short = fmtDateY(from); }
+  else if (f.k === 'week') { const m = monIdx(f.date || td), e = new Date(m); e.setDate(e.getDate() + 6); from = ymd(m); to = ymd(e); label = `${X('Week', 'Minggu')} · ${fmtDate(from)} – ${fmtDateY(to)}`; short = `${fmtDate(from)} – ${fmtDateY(to)}`; }
+  else if (f.k === 'month') { const mm = `${f.y}-${pad(f.m)}`; from = mm + '-01'; to = mm + '-' + pad(daysInMonth(mm)); label = short = monthLabel(mm); }
+  else if (f.k === 'year') { from = `${f.y}-01-01`; to = `${f.y}-12-31`; label = X(`Full Year ${f.y}`, `Setahun Penuh ${f.y}`); short = rt === 'sports' ? X(`${f.y} Season`, `Musim ${f.y}`) : label; }
+  else if (f.k === 'range') { from = f.from || td; to = f.to || td; if (from > to) [from, to] = [to, from]; label = short = `${fmtDateY(from)} → ${fmtDateY(to)}`; }
+  else { from = '0000-01-01'; to = '9999-12-31'; label = short = X('All-Time', 'Sepanjang Masa'); }
+  return { k: f.k, from, to, label, short };
+}
+const inTf = (tf, d) => !!d && d >= tf.from && d <= tf.to;
+const dueX = n => n < 0 ? X(`Overdue ${-n}d`, `Lewat ${-n} hari`) : n === 0 ? X('Due today', 'Genap tempoh hari ini') : X(`In ${n} days`, `Dalam ${n} hari`);
+const expX = d => { if (!d) return '—'; const n = daysTo(d); return `${fmtDateY(d)} · ${n < 0 ? X(`Expired ${-n}d ago`, `Tamat ${-n} hari lalu`) : n === 0 ? X('Expires today', 'Tamat hari ini') : X(`${n}d left`, `${n} hari lagi`)}`; };
+const trendX = d => d == null ? '—' : `${d >= 0 ? '▲ +' : '▼ -'}${Math.abs(d)}%`;
+const outX = o => o === 'completed' ? X('Completed', 'Tamat') : o === 'dnf' ? 'DNF' : o === 'dns' ? 'DNS' : '';
+
+/* ---------- Report 1: Family Finance ---------- */
+function repFin(tf) {
+  const list = txIn(tf.from, tf.to), s = sums(list), wb = walletBalances(), lb = cardBalances(), S_ = [];
+  S_.push({ h: X('Summary', 'Ringkasan'), kv: [[X('Selected Period', 'Tempoh Dipilih'), tf.label], [X('Total Income (+)', 'Jumlah Pendapatan (+)'), M(s.inc)], [X('Total Expenses (-)', 'Jumlah Perbelanjaan (-)'), M(s.exp)], [X('Net Cash Flow', 'Aliran Tunai Bersih'), M(s.inc - s.exp)],
+    [X('Current My Money Balances', 'Baki Wang Saya Semasa'), M(wb.total)], [X('Pay Later Outstanding', 'Baki Bayar Kemudian Tertunggak'), M(lb.total)]] });
+  S_.push({ h: X('Account Balances (now)', 'Baki Akaun (kini)'), head: [X('Account', 'Akaun'), X('Type', 'Jenis'), X('Balance', 'Baki')], rows: Object.entries(wb.by).map(([k, v]) => [T(k), 'My Money', M(v)]).concat(Object.entries(lb.by).map(([k, v]) => [T(k), 'Pay Later', M(v.bal)])).map(r => [r[0], r[1] === 'My Money' ? X('My Money', 'Wang Saya') : X('Pay Later', 'Bayar Kemudian'), r[2]]) });
+  const cats = {}; list.forEach(t => { if (t.type === 'expense') cats[t.category] = (cats[t.category] || 0) + (+t.amount || 0); });
+  const bud = tf.k === 'month' ? S().budgets : {};
+  S_.push({ h: X('Spending by Category', 'Perbelanjaan Mengikut Kategori'), head: [X('Category', 'Kategori'), X('Share', 'Kongsi'), tf.k === 'month' ? X('Budget', 'Belanjawan') : '', tf.k === 'month' ? X('Budget Used', 'Belanjawan Digunakan') : '', X('Amount (RM)', 'Jumlah (RM)')].filter(Boolean),
+    rows: Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([c, v]) => { const l = +bud[c] || 0, r = [catL(c), pctOf(v, s.exp) + '%']; if (tf.k === 'month') { r.push(l > 0 ? M(l) : '—', l > 0 ? pctOf(v, l) + '%' + (v >= l ? ' ⚠' : '') : '—'); } r.push(M(v)); return r; }) });
+  S_.push({ h: X('Itemized Ledger', 'Lejar Terperinci') + ` (${list.length})`, head: [X('Date', 'Tarikh'), X('Category', 'Kategori'), X('Account / Source', 'Akaun / Sumber'), X('Note', 'Nota'), X('Amount (RM)', 'Jumlah (RM)')],
+    rows: list.slice().reverse().map(t => [t.date, t.type === 'cardpay' || t.type === 'transfer' ? txKind(t) : catL(t.category), txSrcText(t) || '', txNote(t) || '', M(t.type === 'income' ? +t.amount : t.type === 'expense' ? -(+t.amount) : +t.amount)]) });
+  return S_;
+}
+
+/* ---------- Report 2: Sports & Race ---------- */
+function repSports(tf) {
+  const RR = data.races.filter(ownVis).filter(r => inTf(tf, r.date)).sort((a, b) => a.date.localeCompare(b.date)), pk = data.pkl.filter(ownVis).filter(r => inTf(tf, r.date)).sort((a, b) => a.date.localeCompare(b.date)), S_ = [];
+  const cnt = { completed: 0, dnf: 0, dns: 0 }; let km = 0, el = 0, fee = 0;
+  RR.forEach(r => { const o = raceOut(r); if (o) cnt[o]++; if (o === 'completed' || o === 'dnf') { km += +r.actKm || (o === 'completed' ? distKm(r) : 0); el += +r.actElev || (o === 'completed' ? +r.elev || 0 : 0); } if (r.status !== 'target' && +r.fee > 0) fee += +r.fee; });
+  const fl = sportFilter(), flL = fl === 'all' ? X('All', 'Semua') : nm(fl);
+  S_.push({ h: X('Career / Season Overview', 'Gambaran Kerjaya / Musim'), kv: [[X('Selected Period', 'Tempoh Dipilih'), tf.label], [X('Owner Filter', 'Penapis Pemilik'), flL], [X('Total Races', 'Jumlah Larian'), `${cnt.completed + cnt.dnf + cnt.dns} (${X('Completed', 'Tamat')} ${cnt.completed} · DNF ${cnt.dnf} · DNS ${cnt.dns})`], [X('Total Race Distance', 'Jumlah Jarak Larian'), r2(km) + ' km'], [X('Total Elevation Gain', 'Jumlah Pertambahan Ketinggian'), elevL(Math.round(el))], [X('Total Race Entry Spend', 'Jumlah Yuran Penyertaan'), M(fee)]] });
+  const B = {}; RR.filter(r => raceOut(r) === 'completed' && r.finSec > 0).forEach(r => { const key = terr(r) + '|' + raceDist(r); (B[key] = B[key] || { t: terr(r), d: raceDist(r), km: distKm(r), best: r }); if (r.finSec < B[key].best.finSec) B[key].best = r; });
+  S_.push({ h: X('Personal Records (PRs)', 'Rekod Peribadi (PR)'), head: [X('Category', 'Kategori'), X('Fastest Time', 'Masa Terpantas'), X('Avg Pace', 'Purata Kadar Lari'), X('Elevation', 'Ketinggian'), X('Date', 'Tarikh')],
+    rows: Object.values(B).sort((a, b) => (a.t === b.t ? 0 : a.t === 'road' ? -1 : 1) || a.km - b.km).map(b => { const r = b.best, k = +r.actKm || distKm(r), e = +r.actElev || +r.elev; return [`${X(terrL(b.t), b.t === 'trail' ? 'Denai' : 'Jalan Raya')} ${b.d}`, '🏆 ' + fmtHMS(r.finSec), fmtPace(r.finSec, k) || '—', e ? elevL(e) : '—', r.date]; }) });
+  S_.push({ h: X('Chronological Race Log', 'Log Larian Mengikut Kronologi'), head: [X('Date', 'Tarikh'), X('Event', 'Acara'), X('Owner', 'Pemilik'), X('Terrain', 'Rupa Bumi'), X('Distance', 'Jarak'), X('Elevation', 'Ketinggian'), X('Status', 'Status'), X('Time', 'Masa'), X('Pace', 'Kadar Lari'), X('Shoe', 'Kasut'), X('Notes', 'Nota')],
+    rows: RR.map(r => { const o = raceOut(r), k = +r.actKm || distKm(r), sh = r.shoeId && shoeById(r.shoeId), e = +r.actElev || +r.elev; return [r.date, r.name, ownL(ownOf(r)) === 'Shared' ? X('Shared', 'Bersama') : nm(ownOf(r)), X(terrL(terr(r)), terr(r) === 'trail' ? 'Denai' : 'Jalan Raya'), raceDist(r), e ? elevL(e) : '—', o ? outX(o) : (r.status === 'pending' ? X('Registration: Pending', 'Pendaftaran: Belum Selesai') : r.status === 'target' ? X('Target', 'Sasaran') : X('Upcoming', 'Akan Datang')), r.fin || '—', r.finSec ? fmtPace(r.finSec, k) : '—', sh ? sh.model : '—', r.feel || '']; }) });
+  S_.push({ h: X('Running Shoe Mileage Snapshot (now)', 'Gambaran Jarak Kasut Lari (kini)'), head: [X('Shoe', 'Kasut'), X('Terrain', 'Rupa Bumi'), X('Mileage', 'Jarak'), X('Lifespan', 'Jangka Hayat'), X('Status', 'Status')],
+    rows: data.shoes.filter(ownVis).map(s => { const p = shoePct(s); return [s.model, X(s.cat === 'trail' ? 'Trail' : 'Road', s.cat === 'trail' ? 'Denai' : 'Jalan Raya'), `${r2(+s.km || 0)} / ${+s.max} km`, Math.round(p) + '%', s.retired ? X('Retired', 'Bersara') : p >= 80 ? X('Replace Soon', 'Tukar Tidak Lama Lagi') : X('Active', 'Aktif')]; }) });
+  const g = r2(pk.reduce((t, r) => t + (+r.gross || 0), 0)), c = r2(pk.reduce((t, r) => t + (+r.reimb || 0), 0));
+  S_.push({ h: X('Pickleball Club & Session Summary', 'Ringkasan Kelab & Sesi Pickleball'), kv: [[X('Total Sessions Logged', 'Jumlah Sesi Direkod'), String(pk.length)], [X('Gross Court / Gear Spend', 'Jumlah Kasar Kos Gelanggang / Peralatan'), M(g)], [X('Player Collections', 'Kutipan Pemain'), M(c)], [X('Net Personal Cost', 'Kos Peribadi Bersih'), M(g - c)]],
+    head: [X('Date', 'Tarikh'), X('Venue / Item', 'Tempat / Item'), X('Owner', 'Pemilik'), X('Paid (RM)', 'Dibayar (RM)'), X('Collected (RM)', 'Dikutip (RM)'), X('Net (RM)', 'Bersih (RM)')],
+    rows: pk.map(r => [r.date, r.venue, ownOf(r) === 'shared' ? X('Shared', 'Bersama') : nm(ownOf(r)), M(+r.gross || 0), M(+r.reimb || 0), M((+r.gross || 0) - (+r.reimb || 0))]) });
+  return S_;
+}
+
+/* ---------- Report 3: Home, Vehicle & Kids status ---------- */
+function repStatus(tf) {
+  const S_ = [], H = id => (houseById(id) || {}).name || '—';
+  const ut = data.tx.filter(t => t.type === 'expense' && t.nt && t.nt.k === 'util' && inTf(tf, t.date)), U = {}; ut.forEach(t => { const k = t.nt.h + '|' + t.nt.p; U[k] = (U[k] || 0) + (+t.amount || 0); });
+  S_.push({ h: X('Home & Property · Utility Spend', 'Rumah & Hartanah · Perbelanjaan Utiliti') + ` · ${tf.label}`, head: [X('House', 'Rumah'), X('Utility', 'Utiliti'), X('Spent (RM)', 'Dibelanjakan (RM)')], rows: Object.entries(U).map(([k, v]) => { const [h, p] = k.split('|'); return [H(h), provL(p), M(v)]; }).sort((a, b) => a[0].localeCompare(b[0])) });
+  const ren = []; data.houses.forEach(h => hitemsOf(h.id).filter(i => i.kind === 'ren').forEach(i => { const d = i.due ? daysTo(i.due) : null; ren.push([h.name, renL(i.type), i.due ? fmtDateY(i.due) : '—', d == null ? '—' : dueX(d), +i.amount ? M(+i.amount) : '—', d]); }));
+  S_.push({ h: X('Annual Property Renewals', 'Pembaharuan Hartanah Tahunan'), head: [X('House', 'Rumah'), X('Item', 'Item'), X('Due', 'Tarikh Akhir'), X('Status', 'Status'), X('Usual Amount', 'Jumlah Biasa')], rows: ren.sort((a, b) => (a[5] ?? 9e9) - (b[5] ?? 9e9)).map(r => r.slice(0, 5)) });
+  S_.push({ h: X('Home Projects & Renovation', 'Projek & Ubah Suai Rumah'), head: [X('Project', 'Projek'), X('House', 'Rumah'), X('Status', 'Status'), X('Tasks Done', 'Tugasan Selesai'), X('Budget Cap (RM)', 'Had Belanjawan (RM)'), X('Spent (RM)', 'Dibelanjakan (RM)')],
+    rows: data.hprojects.map(p => [p.title, p.houseId ? H(p.houseId) : '—', X((PST.find(x => x[0] === p.status) || PST[0])[1], ({ planning: 'Perancangan', progress: 'Sedang Dijalankan', done: 'Tamat' })[p.status] || 'Perancangan'), `${pItems(p).filter(i => i.st === 'done').length} / ${pItems(p).length}`, +p.budget ? M(+p.budget) : '—', M(pSpent(p))]) });
+  const mt = []; data.houses.forEach(h => hitemsOf(h.id).filter(i => i.kind === 'maint').forEach(i => { if (i.cat === 'defect' && i.status !== 'resolved') mt.push([h.name, X('Open defect', 'Kerosakan belum selesai'), i.name, '—', 1]); else if (i.cat === 'routine' && i.due) { const d = daysTo(i.due); mt.push([h.name, X('Service / maintenance', 'Servis / penyelenggaraan'), i.name, `${fmtDateY(i.due)} · ${dueX(d)}`, 2 + Math.max(d, -1e5) / 1e6]); } }));
+  S_.push({ h: X('Open Maintenance / Defect Tickets & Upcoming Services', 'Tiket Penyelenggaraan / Kerosakan & Servis Akan Datang'), head: [X('House', 'Rumah'), X('Type', 'Jenis'), X('Item', 'Item'), X('Due', 'Tarikh')], rows: mt.sort((a, b) => a[4] - b[4]).map(r => r.slice(0, 4)) });
+  S_.push({ h: X('Vehicle Garage Status', 'Status Garaj Kenderaan'), head: [X('Vehicle', 'Kenderaan'), X('Odometer', 'Odometer'), X('Road Tax', 'Cukai Jalan'), X('Insurance', 'Insurans'), X('Maintenance Spend (RM)', 'Perbelanjaan Penyelenggaraan (RM)')],
+    rows: data.vehicles.map(v => [v.name, fmtKm(+v.odo || 0), expX(v.roadTaxExpiry), expX(v.insuranceExpiry), M(vlogsOf(v.id).filter(l => inTf(tf, l.date)).reduce((t, l) => t + (+l.cost || 0), 0))]) });
+  const sv = []; data.vehicles.forEach(v => dueItems(v).forEach(i => sv.push([v.name, partL(i.l.item), i.remKm != null ? (i.remKm < 0 ? X(`${fmtKm(-i.remKm)} overdue`, `${fmtKm(-i.remKm)} lewat`) : X(`${fmtKm(i.remKm)} left`, `${fmtKm(i.remKm)} lagi`)) : '—', i.l.nextDate ? `${fmtDateY(i.l.nextDate)} · ${dueX(i.days)}` : '—', i.lvl === 'red' ? X('Overdue', 'Lewat') : i.lvl === 'amber' ? X('Due soon', 'Hampir tiba') : 'OK'])));
+  S_.push({ h: X('Upcoming Service Intervals', 'Selang Servis Akan Datang'), head: [X('Vehicle', 'Kenderaan'), X('Item', 'Item'), X('Distance', 'Jarak'), X('Date', 'Tarikh'), X('Status', 'Status')], rows: sv });
+  const ex = [], sb = [], qz = [], fe = []; let paidT = 0, upT = 0;
+  data.kids.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).forEach(k => {
+    const sc = exOf(k.id).filter(e => scored(e).length), e = sc[sc.length - 1], pv = sc[sc.length - 2];
+    if (e) { const a = exAvg(e), d = pv ? r2(a - exAvg(pv)) : null; ex.push([k.name, e.term, e.date, a + '%', gradeOf(a), trendX(d)]); scored(e).forEach(s => { const ps = pv && (pv.subjects || []).find(x => x.n === s.n && x.s !== '' && x.s != null); sb.push([k.name, e.term, s.n, s.s + '%', gradeOf(s.s), s.tp || '—', ps ? trendX(r2(+s.s - +ps.s)) : '—']); }); }
+    const q = qOf(k.id).filter(x => inTf(tf, x.date)), qs = q.filter(x => x.kind !== 'rev' && x.t > 0), st = studyStats(k);
+    qz.push([k.name, String(q.length), qs.length ? r2(qs.reduce((t, x) => t + (+x.pct || 0), 0) / qs.length) + '%' : '—', st.goal ? `${st.n} / ${st.goal}` : '—', st.goal ? String(st.streak) : '—']);
+    klogsOf(k.id).forEach(l => { const amt = +l.amount || 0; if (l.status === 'paid') { if (inTf(tf, l.paidDate || l.date)) { paidT += amt; fe.push([k.name, kidTypeL(l.type) + (l.title ? ' · ' + l.title : ''), X('Paid', 'Dibayar'), l.paidDate || l.date, M(amt)]); } } else { upT += amt; fe.push([k.name, kidTypeL(l.type) + (l.title ? ' · ' + l.title : ''), X('Upcoming', 'Akan Datang'), l.dueDate || '—', M(amt)]); } });
+  });
+  S_.push({ h: X('Kids · Latest Exam Results', 'Anak · Keputusan Peperiksaan Terkini'), head: [X('Child', 'Anak'), X('Exam', 'Peperiksaan'), X('Date', 'Tarikh'), X('Average', 'Purata'), X('Grade', 'Gred'), X('Trend', 'Trend')], rows: ex });
+  S_.push({ h: X('Kids · Subject Breakdown', 'Anak · Pecahan Subjek'), head: [X('Child', 'Anak'), X('Exam', 'Peperiksaan'), X('Subject', 'Subjek'), X('Score', 'Markah'), X('Grade', 'Gred'), 'PBD TP', X('Trend', 'Trend')], rows: sb });
+  S_.push({ h: X('Kids · Practice Quizzes & Weekly Study Goal', 'Anak · Kuiz Latihan & Sasaran Ulang Kaji Mingguan') + ` · ${tf.label}`, head: [X('Child', 'Anak'), X('Sessions in Period', 'Sesi Dalam Tempoh'), X('Avg Quiz %', 'Purata Kuiz %'), X('This Week vs Goal', 'Minggu Ini vs Sasaran'), X('Streak (weeks)', 'Berturut-turut (minggu)')], rows: qz });
+  S_.push({ h: X('Kids · School & Activity Fees', 'Anak · Yuran Sekolah & Aktiviti'), kv: [[X('Paid in Period', 'Dibayar Dalam Tempoh'), M(paidT)], [X('Upcoming / Unpaid', 'Akan Datang / Belum Dibayar'), M(upT)]], head: [X('Child', 'Anak'), X('Item', 'Item'), X('Status', 'Status'), X('Date', 'Tarikh'), X('Amount (RM)', 'Jumlah (RM)')], rows: fe });
+  return S_;
+}
+
+/* ---------- build + render ---------- */
+function repBuild(rt, tf, real) {
+  return withAmounts(real, () => {
+    const secs = (rt === 'fin' ? repFin : rt === 'sports' ? repSports : repStatus)(tf);
+    return { title: RTITLE[rt](), sub: `${X('Period', 'Tempoh')}: ${tf.label} · ${X('Generated', 'Dijana')} ${fmtDateY(todayStr())} ${X('by', 'oleh')} ${nm(me)}`, secs: secs.filter(s => (s.kv && s.kv.length) || (s.rows && s.rows.length) || s.head && !s.rows) };
+  });
+}
+function repText(R, max) {
+  const L = [R.title.toUpperCase(), R.sub, ''];
+  R.secs.forEach(s => { L.push(s.h.toUpperCase()); (s.kv || []).forEach(([k, v]) => L.push(`${k}: ${ct(v)}`)); if (s.rows && s.rows.length) { s.rows.slice(0, max).forEach(r => L.push('• ' + r.map(ct).filter(x => x !== '').join(' · '))); if (s.rows.length > max) L.push(X(`… ${s.rows.length - max} more (see CSV / PDF)`, `… ${s.rows.length - max} lagi (lihat CSV / PDF)`)); } L.push(''); });
+  L.push(`${X('Family Finance Tracker', 'Penjejak Kewangan Keluarga')}`); return L.join('\n');
+}
+function repCSV(R) {
+  const safe = v => { v = String(v ?? ''); if (/^[=+\-@\t]/.test(v) && isNaN(+v)) v = "'" + v; return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }, rows = [[R.title], [R.sub], []];
+  R.secs.forEach(s => { rows.push([s.h]); (s.kv || []).forEach(([k, v]) => rows.push([k, cn(v)])); if (s.head && s.rows && s.rows.length) { rows.push(s.head); s.rows.forEach(r => rows.push(r.map(cn))); } rows.push([]); });
+  return '﻿' + rows.map(r => r.map(safe).join(',')).join('\r\n');
+}
+function repHTML(R) {
+  const e = esc, tbl = (h, rows) => `<table><thead><tr>${h.map(x => `<th>${e(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${typeof c === 'object' ? 'r' : ''}">${e(ct(c))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return `<h1>${e(R.title)}</h1><div class="sub">${e(R.sub)}</div>` + R.secs.map(s => `<h2>${e(s.h)}</h2>${s.kv && s.kv.length ? tbl(['', ''], s.kv.map(([k, v]) => [k, typeof v === 'object' ? v : String(v)])).replace(/<thead>.*?<\/thead>/, '') : ''}${s.rows && s.rows.length && s.head ? tbl(s.head, s.rows) : ''}`).join('');
+}
+function repSlug(rt, tf) { return `${rt === 'fin' ? 'family-finance' : rt === 'sports' ? 'sports-race' : 'home-vehicle-kids'}-${tf.k === 'all' ? 'all-time' : tf.from === tf.to ? tf.from : tf.k === 'month' ? tf.from.slice(0, 7) : tf.k === 'year' ? tf.from.slice(0, 4) : tf.from + '_to_' + tf.to}`; }
+function openReportSheet(kind) {
+  const td = todayStr(); let rt = ['fin', 'sports', 'status'].includes(kind) ? kind : 'fin';
+  const f = ui.rep && ui.rep.f ? { ...ui.rep.f } : { k: 'month', date: td, m: +ui.month.slice(5, 7), y: +ui.month.slice(0, 4), from: td.slice(0, 8) + '01', to: td };
+  if (!(ui.rep && ui.rep.f)) { if (ui.tf === 'today' && rt === 'fin') f.k = 'date'; else if (ui.tf === 'week' && rt === 'fin') f.k = 'week'; }
+  const yrs = (() => { const ys = new Set([+td.slice(0, 4) - 1, +td.slice(0, 4), +td.slice(0, 4) + 1, f.y]); data.tx.forEach(t => ys.add(+String(t.date).slice(0, 4))); data.races.forEach(r => r.date && ys.add(+r.date.slice(0, 4))); return [...ys].filter(y => y > 1999 && y < 2100).sort((a, b) => b - a); })();
+  const body = `<div class="space-y-4">
+    <div><label class="lbl">${X('Report Type', 'Jenis Laporan')}</label><div id="rtSel" class="space-y-1.5">${RTYPES.map(([k, e, b]) => `<button type="button" data-k="${k}" class="w-full text-left rounded-2xl border px-3 py-2.5 text-sm font-semibold"><span data-nt>${X(e, b)}</span></button>`).join('')}</div></div>
+    <div><label class="lbl">${X('Timeframe', 'Tempoh Masa')}</label><div id="tfSel" class="flex flex-wrap gap-1.5">${TFK.map(([k, e, b]) => `<button type="button" data-k="${k}" class="chip"><span data-nt>${X(e, b)}</span></button>`).join('')}</div><div id="tfIn" class="mt-3"></div><div id="tfLab" class="text-xs text-slate-500 mt-1"></div></div>
+    <div id="rtOwn" class="hidden"><label class="lbl">${X('Owner Filter', 'Penapis Pemilik')}</label><div class="seg" id="rOwnSeg">${[['all', X('All', 'Semua')], ['husband', esc(nm('husband'))], ['wife', esc(nm('wife'))]].map(([k, l]) => `<button type="button" data-k="${k}" data-nt>${l}</button>`).join('')}</div></div>
+    <div><label class="lbl">${X('Preview', 'Pratonton')}</label><pre id="rPrev" class="rounded-2xl bg-slate-50 dark:bg-slate-800 p-3 text-xs whitespace-pre-wrap font-sans max-h-60 overflow-y-auto leading-relaxed"></pre>
+      <p class="hint" data-nt>${masked ? X('Amounts are hidden in this preview. Emails and exports always contain the real amounts. No account numbers or IDs are included.', 'Jumlah disembunyikan dalam pratonton ini. E-mel dan eksport sentiasa mengandungi jumlah sebenar. Tiada nombor akaun atau ID disertakan.') : X('Emails and exports contain the real amounts. No account numbers or IDs are included.', 'E-mel dan eksport mengandungi jumlah sebenar. Tiada nombor akaun atau ID disertakan.')}</p></div>
+    <div><label class="lbl">${X('Email to', 'E-mel kepada')}</label><input id="rEmail" type="email" inputmode="email" autocapitalize="off" autocomplete="email" class="input" placeholder="you@example.com, spouse@example.com" value="${esc(localStorage.getItem(EMAILKEY) || '')}"></div>
+    <button id="rMail" class="btn-primary w-full !py-3.5"><i data-lucide="mail" class="w-5 h-5"></i><span data-nt>${X('Send via Email', 'Hantar melalui E-mel')}</span></button>
+    <div class="grid grid-cols-3 gap-2"><button id="rCopy" class="btn-ghost !px-2 text-sm"><i data-lucide="copy" class="w-4 h-4"></i><span data-nt>${X('Copy Text', 'Salin Teks')}</span></button><button id="rCsv" class="btn-ghost !px-2 text-sm"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i><span data-nt>CSV</span></button><button id="rPdf" class="btn-ghost !px-2 text-sm"><i data-lucide="printer" class="w-4 h-4"></i><span data-nt>${X('Print / PDF', 'Cetak / PDF')}</span></button></div>
+    <p class="hint" data-nt>${X('Email opens your mail app with the summary filled in (long reports are trimmed). Use CSV or Print / PDF for the full detail.', 'E-mel membuka apl mel anda dengan ringkasan diisi (laporan panjang dipendekkan). Guna CSV atau Cetak / PDF untuk butiran penuh.')}</p></div>`;
+  openSheet(X('Export / Email Report', 'Eksport / E-mel Laporan'), body, root => {
+    const q = x => root.querySelector(x), TF = () => tfResolve(f, rt), prevR = () => repBuild(rt, TF(), false);
+    const mons = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString(LOC(), { month: 'long' }));
+    const drawIn = () => { const h = f.k === 'date' ? `<input id="fDate" type="date" class="input" value="${f.date}">` : f.k === 'week' ? `<input id="fDate" type="date" class="input" value="${f.date}"><p class="hint" data-nt>${X('Pick any day — the Monday to Sunday week is used.', 'Pilih mana-mana hari — minggu Isnin hingga Ahad digunakan.')}</p>`
+        : f.k === 'month' ? `<div class="grid grid-cols-2 gap-2"><select id="fM" class="input">${mons.map((n, i) => `<option data-nt value="${i + 1}" ${+f.m === i + 1 ? 'selected' : ''}>${n}</option>`).join('')}</select><select id="fY" class="input">${yrs.map(y => `<option data-nt ${+f.y === y ? 'selected' : ''}>${y}</option>`).join('')}</select></div>`
+        : f.k === 'year' ? `<select id="fY" class="input">${yrs.map(y => `<option data-nt ${+f.y === y ? 'selected' : ''}>${y}</option>`).join('')}</select>`
+        : f.k === 'range' ? `<div class="grid grid-cols-2 gap-2"><div><label class="lbl">${X('From Date', 'Dari Tarikh')}</label><input id="fFrom" type="date" class="input" value="${f.from}"></div><div><label class="lbl">${X('To Date', 'Hingga Tarikh')}</label><input id="fTo" type="date" class="input" value="${f.to}"></div></div>`
+        : `<p class="text-sm text-slate-500" data-nt>${X('Every recorded entry from day one.', 'Setiap entri yang direkodkan sejak hari pertama.')}</p>`; q('#tfIn').innerHTML = h; };
+    const sync = () => { ui.rep = { f: { ...f } };
+      q('#rtSel').querySelectorAll('button').forEach(b => { const on = b.dataset.k === rt; b.classList.toggle('border-teal-500', on); b.classList.toggle('bg-teal-50', on); b.classList.toggle('dark:bg-teal-500/10', on); b.classList.toggle('border-slate-200', !on); b.classList.toggle('dark:border-slate-700', !on); });
+      q('#tfSel').querySelectorAll('button').forEach(b => b.classList.toggle('chip-on', b.dataset.k === f.k)); q('#rtOwn').classList.toggle('hidden', rt !== 'sports');
+      q('#rOwnSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === sportFilter()));
+      q('#tfLab').textContent = TF().label; q('#rPrev').textContent = repText(prevR(), 12); };
+    q('#rtSel').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { rt = b.dataset.k; sync(); } };
+    q('#tfSel').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { f.k = b.dataset.k; drawIn(); sync(); } };
+    q('#rOwnSeg').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { lset(SPK, b.dataset.k); sync(); } };
+    const rd = () => { const g = id => q('#' + id); if (g('fDate')) f.date = g('fDate').value || td; if (g('fM')) f.m = +g('fM').value; if (g('fY')) f.y = +g('fY').value; if (g('fFrom')) f.from = g('fFrom').value || f.from; if (g('fTo')) f.to = g('fTo').value || f.to; sync(); };
+    q('#tfIn').onchange = rd; q('#tfIn').oninput = e => { if (e.target.type === 'date') rd(); };
+    drawIn(); sync();
+    const subject = () => `${RTITLE[rt]()}${rt === 'status' ? '' : ' – ' + TF().short}`;
+    q('#rMail').onclick = () => { const to = q('#rEmail').value.trim(); if (to && !/^[^\s@]+@[^\s@]+\.[^\s@]+(\s*,\s*[^\s@]+@[^\s@]+\.[^\s@]+)*$/.test(to)) return toast(X('Check the email address', 'Semak alamat e-mel'), 'error');
+      localStorage.setItem(EMAILKEY, to); let text = repText(repBuild(rt, TF(), true), 15); if (text.length > 1900) text = text.slice(0, 1850) + '\n…\n' + X('(Trimmed — use CSV or PDF for the full report.)', '(Dipendekkan — guna CSV atau PDF untuk laporan penuh.)');
+      location.href = `mailto:${to.split(/\s*,\s*/).map(encodeURIComponent).join(',')}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(text)}`; };
+    q('#rCopy').onclick = () => copyText(repText(repBuild(rt, TF(), true), 500), X('Report copied', 'Laporan disalin'));
+    q('#rCsv').onclick = () => shareOrDownload(new Blob([repCSV(repBuild(rt, TF(), true))], { type: 'text/csv' }), `${repSlug(rt, TF())}.csv`);
+    q('#rPdf').onclick = () => { const pa = $('#printArea'), old = document.title; pa.innerHTML = repHTML(repBuild(rt, TF(), true)); document.title = repSlug(rt, TF()); setTimeout(() => { window.print(); setTimeout(() => { document.title = old; pa.innerHTML = ''; }, 800); }, 60); };
+  });
+}
+
 function viewGarage() {
   const al = garageAlerts(), red = al.some(a => a.lvl === 'red');
-  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🚘 Vehicle Garage</h2><button data-act="addVehicle" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>Vehicle</button></div>`;
+  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🚘 Vehicle Garage</h2><button data-act="reportOpen" data-r="status" class="ibtn ml-auto mr-1" aria-label="Export / Email Report"><i data-lucide="file-text" class="w-5 h-5"></i></button><button data-act="addVehicle" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>Vehicle</button></div>`;
   if (al.length) h += `<div class="rounded-3xl border p-4 ${red ? 'border-rose-200 bg-rose-50 dark:bg-rose-500/10 dark:border-rose-500/30' : 'border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30'}">
     <div class="flex items-center gap-2 font-semibold text-sm"><i data-lucide="triangle-alert" class="w-5 h-5 ${red ? 'text-rose-600' : 'text-amber-600'}"></i>${al.length} due soon</div>
     <ul class="mt-2 space-y-1.5">${al.map(a => `<li class="flex gap-2 text-sm"><span class="mt-1.5 w-2 h-2 rounded-full shrink-0 ${a.lvl === 'red' ? 'bg-rose-500' : 'bg-amber-500'}"></span><span>${esc(a.text)}</span></li>`).join('')}</ul></div>`;
@@ -4559,7 +4675,7 @@ const ACT = {
   renew(d) { const v = vById(d.id); if (v) openVLogSheet(v, null, { kind: 'renewal', item: d.item }); },
   editVLog(d) { const l = data.vlogs.find(x => x.id === d.id), v = l && vById(l.vehicleId); if (v) openVLogSheet(v, l); },
   vAll(d) { ui.vAll[d.id] = !ui.vAll[d.id]; render(); },
-  report() { openReportSheet(); },
+  report() { openReportSheet('fin'); }, reportOpen(d) { openReportSheet(d.r); },
   transfer() { openTxSheet(null, { type: 'transfer' }); },
   acctOwner(d) { ui.acctOwner = d.o; render(); },
   ledger(d) { openLedger(d.id); },
