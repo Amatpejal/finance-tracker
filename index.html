@@ -282,6 +282,8 @@ const BM = {
 "Family Hub": "Hab Keluarga",
 "Vehicle Garage": "Garaj Kenderaan",
 "Settings & Sync": "Tetapan & Segerak",
+"Help & Guide": "Panduan & Bantuan",
+"Help": "Bantuan",
 "Language": "Bahasa",
 "Language / Bahasa": "Bahasa / Language",
 "Vehicle": "Kenderaan",
@@ -1809,6 +1811,7 @@ function setLang(l) {
   applyLang();
   if (me) render();
   document.querySelectorAll('.lang-seg [data-l]').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
+  if (document.getElementById('hlpWrap')) helpRefresh();
 }
 ['confirm', 'alert'].forEach(f => { const o = window[f].bind(window); window[f] = m => o(trStr(String(m))); });
 { const o = window.prompt.bind(window); window.prompt = (m, d) => o(trStr(String(m)), d); }
@@ -2251,7 +2254,7 @@ function openDrawer() {
     <aside class="drawer-panel relative w-72 max-w-[82vw] h-full bg-white dark:bg-slate-900 shadow-2xl p-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] flex flex-col">
       <div class="flex items-center gap-3 mb-5"><div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-700 grid place-items-center text-white"><i data-lucide="wallet" class="w-6 h-6"></i></div>
         <div class="min-w-0"><div class="font-extrabold leading-tight">Family Hub</div><div class="text-xs text-slate-500 truncate">${esc(nm(me))} · ${syncStatus === 'synced' ? 'Cloud Synced' : syncStatus === 'local' ? 'Local Mode' : 'Syncing'}</div></div></div>
-      <nav class="space-y-1">${item('module', 'data-m="finance"', 'layout-dashboard', 'Family Finance', ui.module === 'finance')}${item('module', 'data-m="garage"', 'car-front', 'Vehicle Garage', ui.module === 'garage', al.length || '')}${item('module', 'data-m="kids"', 'baby', 'Kids &amp; Family', ui.module === 'kids', kidAlertCount() || '')}${item('module', 'data-m="home"', 'house', 'Home &amp; Property Hub', ui.module === 'home', homeAlerts().length || '')}${item('module', 'data-m="sports"', 'trophy', 'Sports &amp; Race Hub', ui.module === 'sports', sportAlerts().length || '')}${item('module', 'data-m="shop"', 'shopping-cart', 'Shared Shopping List', ui.module === 'shop', shopOpenCount() || '')}${item('drawerSettings', '', 'settings', 'Settings &amp; Sync', false)}</nav>
+      <nav class="space-y-1">${item('module', 'data-m="finance"', 'layout-dashboard', 'Family Finance', ui.module === 'finance')}${item('module', 'data-m="garage"', 'car-front', 'Vehicle Garage', ui.module === 'garage', al.length || '')}${item('module', 'data-m="kids"', 'baby', 'Kids &amp; Family', ui.module === 'kids', kidAlertCount() || '')}${item('module', 'data-m="home"', 'house', 'Home &amp; Property Hub', ui.module === 'home', homeAlerts().length || '')}${item('module', 'data-m="sports"', 'trophy', 'Sports &amp; Race Hub', ui.module === 'sports', sportAlerts().length || '')}${item('module', 'data-m="shop"', 'shopping-cart', 'Shared Shopping List', ui.module === 'shop', shopOpenCount() || '')}${item('help', '', 'circle-help', 'Help &amp; Guide', false)}${item('drawerSettings', '', 'settings', 'Settings &amp; Sync', false)}</nav>
       <div class="mt-auto"><div class="flex items-center justify-between px-3 py-3"><span class="flex items-center gap-3 text-slate-500 font-medium"><i data-lucide="languages" class="w-5 h-5"></i>Language</span>${langPill(false)}</div><button data-act="drawerLock" class="w-full flex items-center gap-3 px-3 py-3 rounded-2xl text-left text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="lock" class="w-5 h-5"></i>Lock / Switch user</button></div></aside></div>`;
   icons();
 }
@@ -2298,7 +2301,7 @@ function monthSwitcher() {
   return `<div class="card !py-1.5 !px-1.5 flex items-center justify-between">
     <button data-act="month" data-d="-1" class="ibtn" aria-label="Previous month"><i data-lucide="chevron-left"></i></button>
     <button data-act="monthNow" class="flex flex-col items-center leading-tight"><span class="font-semibold">${monthLabel(ui.month)}</span>${now ? '' : '<span class="text-[11px] text-teal-600 dark:text-teal-400">Tap to return to this month</span>'}</button>
-    <button data-act="month" data-d="1" class="ibtn" aria-label="Next month"><i data-lucide="chevron-right"></i></button></div>`;
+    <button data-act="month" data-d="1" class="ibtn" aria-label="Next month"><i data-lucide="chevron-right"></i></button>${helpBtn('fin')}</div>`;
 }
 
 /* =====================================================================
@@ -3207,7 +3210,7 @@ function openSettings() {
       <div class="grid grid-cols-2 gap-2 mt-1"><button id="stPin" class="btn-ghost">Change my PIN</button><button id="stReset" class="btn-ghost">Reset ${esc(nm(other))}'s PIN</button></div></section>
     <section><h3 class="sec">Cloud Sync</h3><div class="flex items-center justify-between gap-2">${modeBadge()}<button id="stSync" class="btn-ghost"><i data-lucide="cloud" class="w-4 h-4"></i>Firebase Setup</button></div>
       ${store.mode === 'cloud' && localHasData() ? `<button id="stPush" class="btn-ghost w-full mt-2"><i data-lucide="upload" class="w-4 h-4"></i>Copy this phone's Local Mode data to the cloud</button>` : ''}</section>
-    <section><h3 class="sec">Reports &amp; Backup</h3><button id="stRep" class="btn-ghost w-full mb-2"><i data-lucide="send" class="w-4 h-4"></i>Export / Email Summary</button><div class="grid grid-cols-2 gap-2"><button id="stExp" class="btn-ghost"><i data-lucide="download" class="w-4 h-4"></i>Export JSON</button>
+    <section><div class="flex items-center justify-between"><h3 class="sec">Reports &amp; Backup</h3>${helpBtn('rep')}</div><button id="stRep" class="btn-ghost w-full mb-2"><i data-lucide="send" class="w-4 h-4"></i>Export / Email Summary</button><div class="grid grid-cols-2 gap-2"><button id="stExp" class="btn-ghost"><i data-lucide="download" class="w-4 h-4"></i>Export JSON</button>
       <label class="btn-ghost cursor-pointer"><i data-lucide="upload" class="w-4 h-4"></i>Import JSON<input id="stImp" type="file" accept="application/json,.json" class="hidden"></label></div>
       <label class="flex items-start gap-2 text-xs text-slate-500 mt-2"><input id="stFbInc" type="checkbox" class="w-4 h-4 mt-0.5 accent-teal-600 shrink-0"><span>Include my Firebase config in the backup (private — keep the file safe)</span></label></section>
     <section><h3 class="sec">New Household</h3><button data-act="resetDevice" class="btn-ghost w-full"><i data-lucide="rotate-ccw" class="w-4 h-4"></i>Reset / New Couple Setup</button><p class="hint">Start clean for a different couple. Each household connects only to its own Firebase project.</p></section>
@@ -3468,7 +3471,7 @@ const kidAlertCount = () => data.kidlogs.filter(l => l.status !== 'paid' && l.du
 const mkMask = v => masked ? '••••••' : esc(v);
 
 function viewKids() {
-  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">👨‍👩‍👧 Kids &amp; Family</h2><button data-act="reportOpen" data-r="kids" class="ibtn ml-auto mr-1" aria-label="Export / Email Report"><i data-lucide="file-text" class="w-5 h-5"></i></button><button data-act="addKid" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>Child</button></div>`;
+  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">👨‍👩‍👧 Kids &amp; Family</h2>${helpBtn('kids')}<button data-act="reportOpen" data-r="kids" class="ibtn ml-auto mr-1" aria-label="Export / Email Report"><i data-lucide="file-text" class="w-5 h-5"></i></button><button data-act="addKid" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>Child</button></div>`;
   if (!data.kids.length) return h + `<div class="card text-center py-8"><div class="text-4xl">🧒 🧒</div><p class="text-sm text-slate-500 mt-3">Keep school, sizes, allergies and fees for each child in one place. Paying an item also logs it as an expense in Family Finance.</p>
     <button data-act="quickKids" class="btn-primary w-full mt-4">Quick add: Child 1</button><button data-act="addKid" class="btn-ghost w-full mt-2">Add a child manually</button></div>`;
   return h + data.kids.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).map(kidCard).join('');
@@ -3702,7 +3705,7 @@ function linkNote(t) {
 }
 function viewHome() {
   const t = ui.homeTab, tabs = [['houses', 'Houses'], ['proj', 'Projects & Renovation']];
-  return `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🏠 Home &amp; Property Hub</h2><button data-act="reportOpen" data-r="home" class="ibtn ml-auto mr-1" aria-label="Export / Email Report"><i data-lucide="file-text" class="w-5 h-5"></i></button><button data-act="${t === 'proj' ? 'addProj' : 'addHouse'}" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>${t === 'proj' ? 'Project' : 'House'}</button></div>
+  return `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🏠 Home &amp; Property Hub</h2>${helpBtn('home')}<button data-act="reportOpen" data-r="home" class="ibtn ml-auto mr-1" aria-label="Export / Email Report"><i data-lucide="file-text" class="w-5 h-5"></i></button><button data-act="${t === 'proj' ? 'addProj' : 'addHouse'}" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>${t === 'proj' ? 'Project' : 'House'}</button></div>
   <div class="seg">${tabs.map(([k, l]) => `<button type="button" data-act="homeTab" data-t="${k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</div>${t === 'proj' ? viewProjects() : viewHomeBody()}`;
 }
 function viewHomeBody() {
@@ -3980,7 +3983,7 @@ function prPanel() {
 }
 function viewSports() {
   const t = ui.sportTab, f = sportFilter(), tabs = [['run', '🏃 Running'], ['pkl', '🏓 Pickleball']];
-  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🏅 Sports &amp; Race Hub</h2><button data-act="reportOpen" data-r="sports" class="ibtn ml-auto mr-1" aria-label="Export / Email Report"><i data-lucide="file-text" class="w-5 h-5"></i></button></div><div class="seg">${tabs.map(([k, l]) => `<button type="button" data-act="sportTab" data-t="${k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🏅 Sports &amp; Race Hub</h2>${helpBtn('sports')}<button data-act="reportOpen" data-r="sports" class="ibtn ml-auto mr-1" aria-label="Export / Email Report"><i data-lucide="file-text" class="w-5 h-5"></i></button></div><div class="seg">${tabs.map(([k, l]) => `<button type="button" data-act="sportTab" data-t="${k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="seg">${[['all', 'All'], ['husband', esc(nm('husband'))], ['wife', esc(nm('wife'))]].map(([k, l]) => `<button type="button" data-act="sportF" data-f="${k}" class="${f === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <label class="flex items-start gap-2 text-xs text-slate-500 px-1"><input type="checkbox" data-act="sportMute" ${sportMute() ? 'checked' : ''} class="w-4 h-4 mt-0.5 accent-teal-600 shrink-0"><span>Mute Other Spouse's Sports from Today's Family Alerts</span></label>`;
   const al = sportAlerts(); if (al.length) h += `<div class="rounded-3xl border p-4 border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30"><div class="flex items-center gap-2 font-semibold text-sm"><i data-lucide="triangle-alert" class="w-5 h-5 text-amber-600"></i>${al.length} due soon</div><ul class="mt-2 space-y-1.5">${al.map(a => `<li class="text-sm">${esc(a.text)}</li>`).join('')}</ul></div>`;
@@ -4056,7 +4059,7 @@ function familyBanner() {
   return `<div id="famBanner" class="rounded-3xl border ${tone}"><div class="flex items-center gap-1 pr-2">
     <button data-act="famToggle" class="flex-1 min-w-0 flex items-center gap-2 pl-4 py-3 text-left"><i data-lucide="bell-ring" class="w-5 h-5 shrink-0 ${red ? 'text-rose-600 dark:text-rose-400' : al.length ? 'text-amber-600 dark:text-amber-400' : 'text-teal-600'}"></i><span class="font-semibold text-sm truncate">Today's Family Alerts</span>${al.length ? `<span class="min-w-5 h-5 px-1.5 rounded-full ${red ? 'bg-rose-500' : 'bg-amber-500'} text-white text-[11px] font-bold grid place-items-center">${al.length}</span>` : ''}<i data-lucide="${open ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 shrink-0"></i></button>
     ${sh ? `<button data-act="famGo" data-m="shop" class="shrink-0 rounded-full bg-white/70 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold px-2.5 py-1.5" aria-label="Shopping List">🛒 ${sh}</button>` : ''}
-    <button data-act="famDismiss" class="ibtn" aria-label="Dismiss"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+    ${helpBtn('alerts')}<button data-act="famDismiss" class="ibtn" aria-label="Dismiss"><i data-lucide="x" class="w-4 h-4"></i></button></div>
     ${open ? `<div class="px-4 pb-3 flex flex-wrap gap-1.5">${al.length ? vis.map(pill).join('') + (more > 0 ? `<button data-act="famMore" class="rounded-full px-2.5 py-1.5 text-xs font-bold bg-white/70 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">${ui.famMore ? 'Show less' : `+${more} more`}</button>` : '') : '<span class="text-sm text-slate-500">All clear — nothing urgent today.</span>'}</div>` : ''}</div>`;
 }
 
@@ -4417,7 +4420,8 @@ function openReportSheet(kind) {
     <div><label class="lbl">${X('Email to', 'E-mel kepada')}</label><input id="rEmail" type="email" inputmode="email" autocapitalize="off" autocomplete="email" class="input" placeholder="you@example.com, spouse@example.com" value="${esc(localStorage.getItem(EMAILKEY) || '')}"></div>
     <button id="rMail" class="btn-primary w-full !py-3.5"><i data-lucide="mail" class="w-5 h-5"></i><span data-nt>${X('Send via Email', 'Hantar melalui E-mel')}</span></button>
     <div class="grid grid-cols-3 gap-2"><button id="rCopy" class="btn-ghost !px-2 text-sm"><i data-lucide="copy" class="w-4 h-4"></i><span data-nt>${X('Copy Text', 'Salin Teks')}</span></button><button id="rCsv" class="btn-ghost !px-2 text-sm"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i><span data-nt>CSV</span></button><button id="rPdf" class="btn-ghost !px-2 text-sm"><i data-lucide="printer" class="w-4 h-4"></i><span data-nt>${X('Print / PDF', 'Cetak / PDF')}</span></button></div>
-    <p class="hint" data-nt>${X('Email opens your mail app with the summary filled in (long reports are trimmed). Use CSV or Print / PDF for the full detail.', 'E-mel membuka apl mel anda dengan ringkasan diisi (laporan panjang dipendekkan). Guna CSV atau Cetak / PDF untuk butiran penuh.')}</p></div>`;
+    <p class="hint" data-nt>${X('Email opens your mail app with the summary filled in (long reports are trimmed). Use CSV or Print / PDF for the full detail.', 'E-mel membuka apl mel anda dengan ringkasan diisi (laporan panjang dipendekkan). Guna CSV atau Cetak / PDF untuk butiran penuh.')}</p>
+    <button type="button" data-act="help" data-t="rep" class="text-xs font-semibold text-teal-600 dark:text-teal-400" data-nt>❓ ${X('Help & Guide', 'Panduan & Bantuan')}</button></div>`;
   openSheet(X('Export / Email Report', 'Eksport / E-mel Laporan'), body, root => {
     const q = x => root.querySelector(x), TF = () => tfResolve(f, rt), prevR = () => repBuild(rt, TF(), false);
     const mons = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString(LOC(), { month: 'long' }));
@@ -4641,7 +4645,7 @@ function owedCard() {
     return `<button data-act="splitOpen" data-id="${s.id}" class="w-full text-left py-2 border-t border-slate-100 dark:border-slate-800 first:border-0"><div class="flex items-center justify-between gap-2"><span class="font-medium text-sm truncate" data-nt>${esc(s.title)}</span><span class="text-[11px] font-bold rounded-full px-2 py-0.5 whitespace-nowrap ${SP_CLS[st]}">${st}</span></div>
       <div class="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 mt-1.5 overflow-hidden"><div class="h-full rounded-full bg-teal-500" style="width:${pct}%"></div></div>
       <div class="text-[11px] text-slate-500 mt-1"><span>Collected</span> <span data-nt>${money(col)}</span> / <span data-nt>${money(owed)}</span></div></button>`; };
-  return `<div class="card"><div class="flex items-center justify-between gap-2"><h3 class="font-bold flex items-center gap-2 min-w-0"><i data-lucide="receipt" class="w-5 h-5 shrink-0 text-teal-600"></i><span class="truncate">Owed to Me (Split Bills)</span></h3>${data.splits.length ? '<button data-act="splitList" class="text-xs font-semibold text-teal-600 dark:text-teal-400 shrink-0">View all</button>' : ''}</div>
+  return `<div class="card"><div class="flex items-center justify-between gap-2"><h3 class="font-bold flex items-center gap-2 min-w-0"><i data-lucide="receipt" class="w-5 h-5 shrink-0 text-teal-600"></i><span class="truncate">Owed to Me (Split Bills)</span></h3><span class="flex items-center gap-1 shrink-0">${helpBtn('split')}${data.splits.length ? '<button data-act="splitList" class="text-xs font-semibold text-teal-600 dark:text-teal-400 shrink-0">View all</button>' : ''}</span></div>
     <div class="flex items-end justify-between gap-3 mt-3"><div class="min-w-0"><div class="text-[11px] uppercase tracking-wide font-semibold text-slate-500">Total Pending Receivable</div><div class="text-2xl font-extrabold truncate" data-nt>${money(pend)}</div>
       <div class="text-xs text-slate-500 mt-0.5"><span data-nt>${ppl}</span> <span>${ppl === 1 ? 'person unpaid' : 'people unpaid'}</span></div></div>
       <button data-act="newSplit" class="btn-primary !py-2.5 !px-3 text-sm shrink-0"><i data-lucide="plus" class="w-4 h-4"></i>New Split Bill</button></div>
@@ -4773,9 +4777,132 @@ function openResetSheet() {
   });
 }
 
+/* =====================================================================
+   Help & User Guide (bilingual, searchable, per-module entry points)
+   ===================================================================== */
+const HELP = [
+  { id: 'fin', ico: '💰', c: ['Finance', 'Kewangan'], k: 'wallet dompet cash debit tng ewallet shopeepay credit card spaylater pay later settle transfer top up reconcile budget bajet privacy eye mask income expense pendapatan perbelanjaan',
+    t: ['Finance, Wallets & Privacy', 'Kewangan, Dompet & Privasi'], s: [
+    ['My Money holds your real wallets: Cash, Debit Card, TnG eWallet, ShopeePay and bank accounts. Every income or expense is posted to one of them.', 'My Money mengandungi dompet sebenar anda: Tunai, Kad Debit, TnG eWallet, ShopeePay dan akaun bank. Setiap pendapatan atau perbelanjaan direkod pada salah satunya.'],
+    ['Pay Later covers Credit Card and SPayLater. A purchase is counted as an expense immediately and adds to the amount you owe.', 'Pay Later meliputi Kad Kredit dan SPayLater. Pembelian dikira sebagai perbelanjaan serta-merta dan menambah jumlah hutang anda.'],
+    ['Settle (🔄) moves money from a wallet to the card to pay it off. It is not a second expense.', 'Settle (🔄) memindahkan wang dari dompet ke kad untuk membayarnya. Ia bukan perbelanjaan kali kedua.'],
+    ['Transfer and + Top Up shift money between your own wallets. They are neither income nor expense.', 'Pindah (Transfer) dan + Tambah Nilai (Top Up) memindahkan wang antara dompet anda sendiri. Ia bukan pendapatan atau perbelanjaan.'],
+    ['Use Reconcile when a wallet balance does not match reality; it adjusts the balance to the real figure.', 'Guna Reconcile apabila baki dompet tidak sepadan dengan keadaan sebenar; ia melaras baki kepada angka sebenar.'],
+    ['Budgets & Bills: set monthly budgets per category. You get a warning at 80% and an alert at 100% of the budget.', 'Bajet & Bil: tetapkan bajet bulanan bagi setiap kategori. Anda akan diberi amaran pada 80% dan makluman pada 100% bajet.'],
+    ['Use the month arrows to change month, and the calendar date filter to see a single day.', 'Guna anak panah bulan untuk menukar bulan, dan penapis tarikh kalendar untuk melihat satu hari.'],
+    ['The 👁️ eye in the header hides all amounts. It re-hides automatically when you leave and return to the app.', 'Ikon 👁️ di pengepala menyembunyikan semua jumlah. Ia disembunyikan semula secara automatik apabila anda keluar dan kembali ke apl.'] ] },
+  { id: 'split', ico: '🤝', c: ['Split Bills', 'Kongsi Bil'], k: 'split bill kongsi bil owed to me hutang surplus shortfall offset other income mark paid repayment equally pass-through',
+    t: ['Split Bills & Surplus', 'Kongsi Bil & Lebihan'], s: [
+    ['Open Dashboard → Owed to Me → New Split Bill when you paid for a group.', 'Buka Dashboard → Owed to Me → New Split Bill apabila anda membayar untuk satu kumpulan.'],
+    ['Divide equally by N people, where N = you plus the people who owe you. Amounts can still be edited per person.', 'Bahagi sama rata kepada N orang, N = anda campur orang yang berhutang dengan anda. Jumlah masih boleh diubah bagi setiap orang.'],
+    ['The pass-through entry deducts the wallet that paid, but is excluded from income and expense totals. Only your own share counts as your expense.', 'Rekod pass-through menolak dompet yang membayar, tetapi tidak dimasukkan dalam jumlah pendapatan dan perbelanjaan. Hanya bahagian anda dikira sebagai perbelanjaan.'],
+    ['When someone pays you back, tap Mark Paid and choose the wallet that receives the money. A repayment is not income.', 'Apabila seseorang membayar balik, tekan Mark Paid dan pilih dompet yang menerima wang. Bayaran balik bukan pendapatan.'],
+    ['Surplus (collected more than owed): choose Offset My Expense Share (reduces your share, never below zero) or Record as Other Income.', 'Lebihan (kutipan melebihi hutang): pilih Offset My Expense Share (mengurangkan bahagian anda, tidak kurang dari sifar) atau Record as Other Income.'],
+    ['Shortfall when you close the bill is added to your own share of the expense.', 'Kekurangan apabila anda menutup bil ditambah kepada bahagian perbelanjaan anda sendiri.'],
+    ['Delete Split Bill removes it and recalculates your totals and wallets.', 'Delete Split Bill memadamkannya dan mengira semula jumlah serta dompet anda.'] ] },
+  { id: 'veh', ico: '🚘', c: ['Vehicles', 'Kenderaan'], k: 'vehicle garage kereta motor km/l rm/km full tank tangki penuh fuel refuel minyak petrol odometer liters road tax insurance cukai jalan service renew',
+    t: ['Vehicle Garage, km/L & Full Tank', 'Garaj Kenderaan, km/L & Tangki Penuh'], s: [
+    ['Tap Log Refuel / Expense, or add an expense in a fuel / transport category (e.g. Petrol & Tolls) and pick Link to Vehicle (Optional).', 'Tekan Log Refuel / Expense, atau tambah perbelanjaan dalam kategori minyak / pengangkutan (cth. Petrol & Tolls) dan pilih Link to Vehicle (Optional).'],
+    ['For a refuel, set Sub-type Fuel and fill in Odometer, Liters and whether it was a Full Tank.', 'Untuk isi minyak, pilih Sub-type Fuel dan isi Odometer, Liter serta sama ada Full Tank.'],
+    ['km/L = kilometres between two consecutive full-tank odometer readings ÷ litres filled since the earlier one.', 'km/L = kilometer antara dua bacaan odometer tangki penuh berturutan ÷ liter yang diisi sejak bacaan terdahulu.'],
+    ['RM/km is the fuel cost over that same distance.', 'RM/km ialah kos minyak bagi jarak yang sama.'],
+    ['Your first full tank is only the baseline, so no km/L is shown until the next full tank.', 'Tangki penuh pertama hanya sebagai asas, jadi km/L tidak dipaparkan sehingga tangki penuh seterusnya.'],
+    ['Partial top-ups are marked Partial and their litres are carried into the next full tank calculation.', 'Isi separa ditanda Partial dan liternya dibawa ke dalam pengiraan tangki penuh seterusnya.'],
+    ['Road tax, insurance and service dates show reminders. Use Renew (+1 Year) & Log Expense to renew and record the cost in one tap.', 'Tarikh cukai jalan, insurans dan servis memaparkan peringatan. Guna Renew (+1 Year) & Log Expense untuk memperbaharui dan merekod kos sekali tekan.'] ] },
+  { id: 'alerts', ico: '🔔', c: ['Alerts', 'Makluman'], k: 'alerts today family banner bell overdue bill reminder dismiss mute shopping makluman peringatan',
+    t: ["Today's Family Alerts", 'Makluman Keluarga Hari Ini'], s: [
+    ['The 🔔 banner on the dashboard gathers everything that needs attention across all modules.', 'Sepanduk 🔔 di dashboard mengumpulkan semua perkara yang perlu perhatian dalam semua modul.'],
+    ['Bills: overdue, or due within 5 days (this and next month).', 'Bil: tertunggak, atau akan tamat dalam 5 hari (bulan ini dan depan).'],
+    ['Split bills: ready to settle, or unpaid for more than 14 days.', 'Kongsi bil: sedia diselesaikan, atau belum dibayar lebih 14 hari.'],
+    ['Vehicles: road tax or insurance within 30 days, and services due.', 'Kenderaan: cukai jalan atau insurans dalam 30 hari, dan servis yang perlu dibuat.'],
+    ['Property items within 30 days; kids items and exams within 14 days; races within 14 days or with registration pending.', 'Item hartanah dalam 30 hari; item anak dan peperiksaan dalam 14 hari; perlumbaan dalam 14 hari atau pendaftaran belum selesai.'],
+    ['The 🛒 chip shows how many Shared Shopping List items are still open.', 'Cip 🛒 menunjukkan bilangan item Senarai Beli-belah Kongsi yang belum dibeli.'],
+    ["To mute your spouse's sports alerts, use the mute option in the Sports hub (per device).", 'Untuk senyapkan makluman sukan pasangan, guna pilihan senyap dalam hab Sukan (bagi setiap peranti).'],
+    ['Tap ✕ to dismiss the banner until you reopen the app.', 'Tekan ✕ untuk menutup sepanduk sehingga anda membuka apl semula.'] ] },
+  { id: 'home', ico: '🏠', c: ['Home', 'Rumah'], k: 'home property house utility tnb water iwk unifi wifi management cukai tanah pintu insurance sinking fund warranty defects project renovation renovasi budget cap purchased undo rumah hartanah',
+    t: ['Home & Property + Projects & Renovation', 'Rumah & Hartanah + Projek & Ubah Suai'], s: [
+    ['Add multiple houses. Each one has its own utility vault (TNB, water, IWK, Unifi, Wi-Fi, management).', 'Tambah beberapa rumah. Setiap satu mempunyai peti utiliti sendiri (TNB, air, IWK, Unifi, Wi-Fi, pengurusan).'],
+    ['Pay Bill opens Log Expense so the payment is recorded in Family Finance.', 'Pay Bill membuka Log Expense supaya bayaran direkod dalam Kewangan Keluarga.'],
+    ['Cukai Tanah, Cukai Pintu, insurance and sinking fund renewals: Renew & Log Expense records the cost and moves the due date forward.', 'Pembaharuan Cukai Tanah, Cukai Pintu, insurans dan sinking fund: Renew & Log Expense merekod kos dan menganjak tarikh tamat ke hadapan.'],
+    ['Track maintenance, warranties and defects per house.', 'Jejak penyelenggaraan, waranti dan kecacatan bagi setiap rumah.'],
+    ['Projects tab: create a renovation with a budget cap and a checklist of materials and contractors.', 'Tab Projects: cipta projek ubah suai dengan had bajet dan senarai semak bahan serta kontraktor.'],
+    ['The budget bar is green under 80%, amber from 80%, and red when over budget.', 'Bar bajet hijau di bawah 80%, kuning dari 80%, dan merah apabila melebihi bajet.'],
+    ['Mark Purchased / Done creates a synced expense in the Home Renovation category. Use Undo to reverse it.', 'Mark Purchased / Done mencipta perbelanjaan tersegerak dalam kategori Home Renovation. Guna Undo untuk membatalkannya.'] ] },
+  { id: 'kids', ico: '🧒', c: ['Kids', 'Anak'], k: 'kids children anak exam peperiksaan quiz study goal revision streak grade tp1 tp2 tp3 tp4 tp5 tp6 pbd subject trend',
+    t: ['Kids: Exams, Quizzes & Study Goals', 'Anak: Peperiksaan, Kuiz & Matlamat Belajar'], s: [
+    ['Add an exam with its term, date and subject marks (%). A future date is treated as upcoming and alerts you within 14 days.', 'Tambah peperiksaan dengan penggal, tarikh dan markah subjek (%). Tarikh akan datang dianggap akan berlangsung dan memberi makluman dalam 14 hari.'],
+    ['Grades: A ≥ 80, B ≥ 65, C ≥ 50, D ≥ 40, E < 40.', 'Gred: A ≥ 80, B ≥ 65, C ≥ 50, D ≥ 40, E < 40.'],
+    ['For primary school (PBD), record bands TP1 to TP6.', 'Untuk sekolah rendah (PBD), rekod tahap TP1 hingga TP6.'],
+    ['▲ / ▼ arrows compare a subject with the previous scored exam. Subject Trend shows the pattern over time.', 'Anak panah ▲ / ▼ membandingkan subjek dengan peperiksaan bermarkah sebelumnya. Subject Trend menunjukkan corak dari semasa ke semasa.'],
+    ['Log Quiz: enter Correct / Total to track quiz scores.', 'Log Quiz: masukkan Betul / Jumlah untuk menjejak skor kuiz.'],
+    ['Set a weekly study goal, log revision sessions and keep your streak going.', 'Tetapkan matlamat belajar mingguan, log sesi ulang kaji dan kekalkan streak anda.'] ] },
+  { id: 'sports', ico: '🏅', c: ['Sports', 'Sukan'], k: 'sports race lumba run marathon dnf dns outcome pace shoe mileage kasut pr personal record target ics calendar kalendar pickleball elevation husband wife shared',
+    t: ['Sports & Race Hub', 'Hab Sukan & Perlumbaan'], s: [
+    ['Each race has an owner tag: Husband, Wife or Shared. Each device can filter All / Husband / Wife and mute the other spouse.', 'Setiap perlumbaan mempunyai tag pemilik: Suami, Isteri atau Kongsi. Setiap peranti boleh menapis Semua / Suami / Isteri dan menyenyapkan pasangan.'],
+    ['After a race, tap Log Outcome: Completed, DNF or DNS, finish time (HH:MM:SS), distance, elevation (+m) and the shoe worn. Pace is calculated automatically.', 'Selepas perlumbaan, tekan Log Outcome: Completed, DNF atau DNS, masa tamat (HH:MM:SS), jarak, ketinggian (+m) dan kasut yang dipakai. Kadar (pace) dikira automatik.'],
+    ['Shoe mileage increases automatically with each logged run. It turns amber at 80% and red at 100% of the shoe limit.', 'Jarak kasut bertambah automatik dengan setiap larian. Ia bertukar kuning pada 80% dan merah pada 100% had kasut.'],
+    ['PRs are grouped by terrain and distance, with a Next Target to beat.', 'PR dikumpulkan mengikut permukaan dan jarak, dengan Next Target untuk dikalahkan.'],
+    ['+ Add to Calendar downloads an .ics file with a 1-day reminder.', '+ Add to Calendar memuat turun fail .ics dengan peringatan 1 hari lebih awal.'],
+    ['+ Past race lets you add earlier races so your PRs are complete.', '+ Past race membolehkan anda menambah perlumbaan lepas supaya PR lengkap.'],
+    ['Pickleball tracks the cost of the net and gear.', 'Pickleball menjejak kos jaring dan peralatan.'] ] },
+  { id: 'rep', ico: '📤', c: ['Reports & Backup', 'Laporan & Sandaran'], k: 'report laporan export email csv print pdf ics backup sandaran restore pulih json import firebase household space id couple reset new share link multi-couple setup',
+    t: ['Reports, Backup & Multi-Couple Setup', 'Laporan, Sandaran & Persediaan Berbilang Pasangan'], s: [
+    ['Reports: tap Share / Email on the dashboard, the file icon in each hub, or Settings → Export / Email Summary.', 'Laporan: tekan Share / Email di dashboard, ikon fail dalam setiap hab, atau Tetapan → Export / Email Summary.'],
+    ['Choose a type and a timeframe: Specific Date, Week, Month & Year, Full Year, Custom Range or All-Time.', 'Pilih jenis dan tempoh: Tarikh Tertentu, Minggu, Bulan & Tahun, Setahun Penuh, Julat Tersuai atau Sepanjang Masa.'],
+    ['Output: Email (long reports are trimmed), Copy Text, CSV for full detail, or Print / PDF.', 'Output: E-mel (laporan panjang dipendekkan), Salin Teks, CSV untuk butiran penuh, atau Cetak / PDF.'],
+    ['Backup: Settings → Export JSON saves everything. You can optionally include the Firebase config; keep that file private.', 'Sandaran: Tetapan → Export JSON menyimpan segalanya. Anda boleh sertakan konfigurasi Firebase; jaga fail itu supaya kekal peribadi.'],
+    ['Restore: Import JSON shows a preview, then Restore Now overwrites records with the same IDs. It deletes nothing and PINs are unchanged.', 'Pulih: Import JSON menunjukkan pratonton, kemudian Restore Now menimpa rekod dengan ID yang sama. Tiada apa dipadam dan PIN tidak berubah.'],
+    ['New couple setup: back up first, then Reset / New Couple Setup (type RESET to confirm).', 'Persediaan pasangan baharu: sandar dahulu, kemudian Reset / New Couple Setup (taip RESET untuk sahkan).'],
+    ['Each couple should use their own Firebase project or their own Household Space ID. Use Share Link to invite your spouse.', 'Setiap pasangan patut guna projek Firebase sendiri atau Household Space ID sendiri. Guna Share Link untuk menjemput pasangan.'] ] }
+];
+const HELP_CATS = () => [['all', X('All', 'Semua')]].concat(HELP.map(t => [t.id, t.ico + ' ' + X(t.c[0], t.c[1])]));
+const helpBtn = t => `<button data-act="help" data-t="${t}" class="ibtn shrink-0" aria-label="Help" title="Help"><i data-lucide="circle-help" class="w-5 h-5"></i></button>`;
+function helpTopics() {
+  const q = (ui.helpQ || '').trim().toLowerCase(), L = lang === 'bm' ? 1 : 0, out = [];
+  HELP.forEach(tp => {
+    if (ui.helpCat && ui.helpCat !== 'all' && ui.helpCat !== tp.id) return;
+    if (!q) { out.push({ tp, steps: tp.s }); return; }
+    const head = (tp.t.join(' ') + ' ' + tp.c.join(' ') + ' ' + tp.k).toLowerCase();
+    if (head.includes(q)) { out.push({ tp, steps: tp.s }); return; }
+    const st = tp.s.filter(s => (s[0] + ' ' + s[1]).toLowerCase().includes(q));
+    if (st.length) out.push({ tp, steps: st });
+  });
+  return out.map(o => Object.assign(o, { L }));
+}
+function helpListHtml() {
+  const list = helpTopics(), q = (ui.helpQ || '').trim();
+  if (!list.length) return `<p class="text-sm text-slate-500 text-center py-6">${X('No guide matches your search.', 'Tiada panduan sepadan dengan carian anda.')}</p>`;
+  return list.map(({ tp, steps, L }) => {
+    const open = !!q || !!ui.helpOpen[tp.id];
+    return `<div id="hlp_${tp.id}" class="card !p-0 overflow-hidden mb-2">
+      <button type="button" data-act="helpToggle" data-id="${tp.id}" class="w-full flex items-center gap-3 px-4 py-3 text-left" aria-expanded="${open}"><span class="text-xl">${tp.ico}</span><span class="flex-1 font-bold text-sm">${tp.t[L]}</span><i data-lucide="${open ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-slate-400"></i></button>
+      ${open ? `<ol class="px-4 pb-4 space-y-2 list-decimal list-inside text-sm text-slate-700 dark:text-slate-300">${steps.map(s => `<li>${esc(s[L])}</li>`).join('')}</ol>` : ''}</div>`;
+  }).join('');
+}
+function helpBodyHtml() {
+  return `<div class="space-y-3">
+    <div class="relative"><input id="hlpQ" type="search" class="input" autocomplete="off" placeholder="${X('Search guide...', 'Cari panduan...')}" value="${esc(ui.helpQ || '')}"></div>
+    <div class="flex gap-1.5 overflow-x-auto pb-1">${HELP_CATS().map(([k, n]) => `<button type="button" data-act="helpCat" data-c="${k}" class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold border ${((ui.helpCat || 'all') === k) ? 'bg-teal-600 text-white border-teal-600' : 'border-slate-200 dark:border-slate-700'}">${n}</button>`).join('')}</div>
+    <div id="hlpList">${helpListHtml()}</div></div>`;
+}
+function openHelpSheet(topic) {
+  ui.helpQ = ''; ui.helpCat = 'all'; ui.helpOpen = {};
+  if (topic) ui.helpOpen[topic] = true;
+  openSheet(X('Help & Guide', 'Panduan & Bantuan'), `<div id="hlpWrap" data-nt>${helpBodyHtml()}</div>`);
+  if (topic) setTimeout(() => { const el = document.getElementById('hlp_' + topic); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 320);
+}
+function helpRefresh() {
+  const w = document.getElementById('hlpWrap'); if (!w) return;
+  const hadFocus = document.activeElement && document.activeElement.id === 'hlpQ';
+  w.innerHTML = helpBodyHtml();
+  const h = w.closest('.sheet-panel') && w.closest('.sheet-panel').querySelector('h2'); if (h) h.textContent = X('Help & Guide', 'Panduan & Bantuan');
+  icons();
+  if (hadFocus) { const i = document.getElementById('hlpQ'); if (i) { i.focus(); const n = i.value.length; try { i.setSelectionRange(n, n); } catch (e) {} } }
+}
+
 function viewGarage() {
   const al = garageAlerts(), red = al.some(a => a.lvl === 'red');
-  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🚘 Vehicle Garage</h2><button data-act="reportOpen" data-r="vehicle" class="ibtn ml-auto mr-1" aria-label="Export / Email Report"><i data-lucide="file-text" class="w-5 h-5"></i></button><button data-act="addVehicle" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>Vehicle</button></div>`;
+  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🚘 Vehicle Garage</h2>${helpBtn('veh')}<button data-act="reportOpen" data-r="vehicle" class="ibtn ml-auto mr-1" aria-label="Export / Email Report"><i data-lucide="file-text" class="w-5 h-5"></i></button><button data-act="addVehicle" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>Vehicle</button></div>`;
   if (al.length) h += `<div class="rounded-3xl border p-4 ${red ? 'border-rose-200 bg-rose-50 dark:bg-rose-500/10 dark:border-rose-500/30' : 'border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30'}">
     <div class="flex items-center gap-2 font-semibold text-sm"><i data-lucide="triangle-alert" class="w-5 h-5 ${red ? 'text-rose-600' : 'text-amber-600'}"></i>${al.length} due soon</div>
     <ul class="mt-2 space-y-1.5">${al.map(a => `<li class="flex gap-2 text-sm"><span class="mt-1.5 w-2 h-2 rounded-full shrink-0 ${a.lvl === 'red' ? 'bg-rose-500' : 'bg-amber-500'}"></span><span>${esc(a.text)}</span></li>`).join('')}</ul></div>`;
@@ -5061,6 +5188,9 @@ const ACT = {
   module(d) { ui.module = d.m; closeDrawer(); render(); window.scrollTo(0, 0); },
   drawerSettings() { closeDrawer(); openSettings(); },
   setLang(d) { setLang(d.l); },
+  help(d) { closeDrawer(); openHelpSheet(d.t || null); },
+  helpToggle(d) { ui.helpOpen = ui.helpOpen || {}; ui.helpOpen[d.id] = !ui.helpOpen[d.id]; helpRefresh(); },
+  helpCat(d) { ui.helpCat = d.c; ui.helpOpen = ui.helpOpen || {}; if (d.c !== 'all') ui.helpOpen[d.c] = true; helpRefresh(); },
   quickHouses() { const t = Date.now(); [['House 1', 'primary', 'own']].forEach(([name, htype, occ], i) => store.put('houses', { id: uid(), name, htype, occ, acc: {}, createdAt: t + i, updatedBy: me })); toast('Saved', 'success'); },
   addHouse() { openHouseSheet(null); }, editHouse(d) { const h = houseById(d.id); if (h) openHouseSheet(h); },
   homeCopy(d) { homeCopy(d); }, homePay(d) { homePay(d); }, renRenew(d) { renRenew(d); }, maintDo(d) { maintDo(d); },
@@ -5170,6 +5300,7 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'txSearch') { ui.txSearch = t.value; ui.txLimit = 150; fillTxList(); icons(); }
   else if (t.id === 'txCat') { ui.txCat = t.value; ui.txLimit = 150; fillTxList(); icons(); }
+  else if (t.id === 'hlpQ') { ui.helpQ = t.value; const l = document.getElementById('hlpList'); if (l) { l.innerHTML = helpListHtml(); icons(); } }
   else if (t.id === 'calJump') { if (t.value) pickDate(t.value); }
   else if (t.dataset && t.dataset.combo) refreshCombo(t.dataset.combo);
 });
