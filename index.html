@@ -1842,6 +1842,15 @@ function randomFamilyId() { const a = new Uint8Array(8); crypto.getRandomValues(
 function sessStore() { return localStorage.getItem(LOCKOPENKEY) === '1' ? sessionStorage : localStorage; }
 
 /* ---------------- App state ---------------- */
+/* Privacy mask mode (per device): 'hide' = re-hide as soon as I leave the app (default), '5' / '60' = re-hide only if I was away that many minutes, 'show' = always visible */
+const PRIVKEY = 'fft_privacy_mode', PRIVSTKEY = 'fft_privacy_state';
+const privMode = () => { try { const m = localStorage.getItem(PRIVKEY); return ['hide', '5', '60', 'show'].includes(m) ? m : 'hide'; } catch (e) { return 'hide'; } };
+let privAwayAt = 0;
+function privStartMasked() {
+  const m = privMode(); if (m === 'show') return false; if (m === 'hide') return true;
+  try { const st = JSON.parse(localStorage.getItem(PRIVSTKEY)); if (st && st.v && Date.now() - st.t < (+m) * 60000) return false; } catch (e) {}
+  return true;
+}
 let store = null, ready = false, booted = false, me = null, masked = true, syncStatus = 'local', slowConn = false, deferredPrompt = null;
 let data = { txAll: [], splits: [], tx: [], bills: [], goals: [], contribs: [], accounts: [], vehicles: [], vlogs: [], kids: [], kidlogs: [], shop: [], houses: [], hitems: [], races: [], shoes: [], pkl: [], hprojects: [], exams: [], quizzes: [], settings: clone(DEF) };
 let seedTried = false;
@@ -3220,6 +3229,9 @@ function openSettings() {
     <section><h3 class="sec">Security</h3>
       <label class="flex items-center justify-between gap-3 py-2"><span><span class="block font-medium text-sm">Ask for PIN every time the app opens</span><span class="hint block">Otherwise stays unlocked until you tap the lock icon.</span></span>
         <input id="stLockOpen" type="checkbox" class="w-5 h-5 accent-teal-600 shrink-0" ${lockOpen ? 'checked' : ''}></label>
+      <div class="py-2" data-nt><label class="lbl" for="stPriv">${X('Amount privacy (this device)', 'Privasi jumlah (peranti ini)')}</label>
+        <select id="stPriv" class="input">${[['hide', X('Always hidden — re-hide when I leave the app', 'Sentiasa tersembunyi — sembunyi semula bila saya keluar apl')], ['5', X('Hide if away 5+ minutes', 'Sembunyi jika tiada 5+ minit')], ['60', X('Hide if away 1+ hour', 'Sembunyi jika tiada 1+ jam')], ['show', X('Always visible', 'Sentiasa kelihatan')]].map(([v, n]) => `<option value="${v}" ${privMode() === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        <p class="hint mt-1">${X('The 👁️ button still toggles amounts any time. Hidden is safest; the 1-hour option stays visible while you quickly switch apps.', 'Butang 👁️ masih boleh tukar bila-bila masa. Tersembunyi paling selamat; pilihan 1 jam kekal kelihatan semasa anda tukar apl sebentar.')}</p></div>
       <div class="grid grid-cols-2 gap-2 mt-1"><button id="stPin" class="btn-ghost">Change my PIN</button><button id="stReset" class="btn-ghost">Reset ${esc(nm(other))}'s PIN</button></div></section>
     <section><h3 class="sec">Cloud Sync</h3><div class="flex items-center justify-between gap-2">${modeBadge()}<button id="stSync" class="btn-ghost"><i data-lucide="cloud" class="w-4 h-4"></i>Firebase Setup</button></div>
       ${store.mode === 'cloud' && localHasData() ? `<button id="stPush" class="btn-ghost w-full mt-2"><i data-lucide="upload" class="w-4 h-4"></i>Copy this phone's Local Mode data to the cloud</button>` : ''}</section>
@@ -3248,6 +3260,11 @@ function openSettings() {
       store.setSetting('currency', root.querySelector('#stCur').value.trim() || 'RM');
       store.setSetting('lowBal', { mode: root.querySelector('#stLbM').value, value: parseAmt(root.querySelector('#stLbV').value) || 0 });
       closeSheet(); toast('Settings saved', 'success');
+    };
+    root.querySelector('#stPriv').onchange = e => {
+      try { localStorage.setItem(PRIVKEY, e.target.value); localStorage.removeItem(PRIVSTKEY); } catch (er) {}
+      if (e.target.value === 'show') { masked = false; render(); } else if (e.target.value === 'hide') { masked = true; render(); }
+      toast(X('Privacy setting saved', 'Tetapan privasi disimpan'));
     };
     root.querySelector('#stLockOpen').onchange = e => {
       if (e.target.checked) { localStorage.setItem(LOCKOPENKEY, '1'); localStorage.removeItem(SESSKEY); sessionStorage.setItem(SESSKEY, me); }
@@ -5156,7 +5173,7 @@ async function submitPin() {
   renderLock();
 }
 function login(p) {
-  me = p; masked = true; resetLock();
+  me = p; masked = privStartMasked(); resetLock();
   localStorage.removeItem(SESSKEY); sessionStorage.removeItem(SESSKEY); sessStore().setItem(SESSKEY, p);
   ui.view = 'dash'; ui.module = 'finance'; ui.month = curMonth(); ui.chartSel = 5;
   showApp(); window.scrollTo(0, 0); toast(`Welcome, ${nm(p)}`, 'success');
@@ -5324,7 +5341,12 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Enter') pressKey('ok');
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && me && !masked) { masked = true; render(); }
+  const m = privMode();
+  if (document.hidden) {
+    privAwayAt = Date.now();
+    try { localStorage.setItem(PRIVSTKEY, JSON.stringify({ v: !masked, t: privAwayAt })); } catch (e) {}
+    if (me && !masked && m === 'hide') { masked = true; render(); }
+  } else if (me && !masked && (m === '5' || m === '60') && privAwayAt && Date.now() - privAwayAt >= (+m) * 60000) { masked = true; render(); }
 });
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; if (me) { renderInstallTip(); icons(); } });
 window.addEventListener('appinstalled', () => { deferredPrompt = null; localStorage.setItem(INSTALLKEY, '1'); renderInstallTip(); });
