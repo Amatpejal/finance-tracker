@@ -3548,11 +3548,81 @@ const KIDTYPE_BM = { 'School / PIBG Fee': 'Yuran Sekolah / PIBG', 'Books & Stati
 const kidTypeL = t => lang === 'bm' && KIDTYPE_BM[t] ? KIDTYPE_BM[t] : t;
 const kidById = id => data.kids.find(k => k.id === id);
 const klogsOf = id => data.kidlogs.filter(l => l.kidId === id);
-const kidAge = k => (k.age === '' || k.age == null || isNaN(+k.age)) ? null : +k.age + Math.max(0, new Date().getFullYear() - (+k.ageYear || new Date().getFullYear()));
+/* ---------- v6: MyKid / NRIC auto-birthday, year-based age, sizes, BMI & growth history ---------- */
+const icDigits = s => String(s || '').replace(/\D/g, '');
+function icDob(ic) {
+  const d = icDigits(ic); if (d.length !== 12) return '';
+  const yy = +d.slice(0, 2), mm = +d.slice(2, 4), dd = +d.slice(4, 6), cy = new Date().getFullYear() % 100, y = yy <= cy ? 2000 + yy : 1900 + yy, dt = new Date(y, mm - 1, dd);
+  if (mm < 1 || mm > 12 || dd < 1 || dt.getMonth() !== mm - 1 || dt.getDate() !== dd) return '';
+  return `${y}-${pad(mm)}-${pad(dd)}`;
+}
+const icFmt = ic => { const d = icDigits(ic); return d.length === 12 ? `${d.slice(0, 6)}-${d.slice(6, 8)}-${d.slice(8)}` : String(ic || '').trim(); };
+const icShort = ic => { const d = icDigits(ic); return d.length === 12 ? `${d.slice(0, 6)}-**-****` : ''; };
+const kidDob = k => /^\d{4}-\d{2}-\d{2}$/.test(k.dob || '') ? k.dob : '';
+const dobAge = dob => Math.max(0, new Date().getFullYear() - +String(dob).slice(0, 4));   /* year-based: rises every 1 January */
+const kidAge = k => { const d = kidDob(k); if (d) return dobAge(d); return (k.age === '' || k.age == null || isNaN(+k.age)) ? null : +k.age + Math.max(0, new Date().getFullYear() - (+k.ageYear || new Date().getFullYear())); };
+function kidBday(k) {
+  const d = kidDob(k); if (!d) return null; const m = +d.slice(5, 7), dd = +d.slice(8, 10), y = new Date().getFullYear();
+  const mk = yr => `${yr}-${pad(m)}-${pad(Math.min(dd, new Date(yr, m, 0).getDate()))}`; let t = mk(y); if (t < todayStr()) t = mk(y + 1);
+  return { date: t, n: daysTo(t) };
+}
+const bdayText = n => n === 0 ? X('🎂 Birthday today!', '🎂 Hari jadi hari ini!') : n === 1 ? X('🎂 Birthday tomorrow', '🎂 Hari jadi esok') : X(`🎂 Birthday in ${n} days`, `🎂 Hari jadi dalam ${n} hari`);
+const kidBdayAlerts = () => data.kids.map(k => ({ k, b: kidBday(k) })).filter(x => x.b && x.b.n <= 14);
+function kidSub(k) {
+  const age = kidAge(k), b = kidBday(k);
+  return `${age != null ? `<span data-nt>${X('Age', 'Umur')} ${age}</span>` : ''}${age != null && k.school ? ' · ' : ''}<span data-nt>${esc(k.school || '')}</span>${b && b.n <= 30 ? `<div class="font-semibold text-amber-600 dark:text-amber-400" data-nt>${bdayText(b.n)}</div>` : ''}`;
+}
+const KV = (k, a, b) => { const v = k[a] != null && k[a] !== '' ? k[a] : k[b]; return v == null ? '' : String(v); };
+const kUni = k => KV(k, 'uniformSize', 'uniform'), kSpt = k => KV(k, 'sportswearSize', 'sports'), kShoe = k => KV(k, 'shoeSize', 'shoe');
+const kBmi = (w, h) => (+w > 0 && +h > 0) ? Math.round(+w / ((+h / 100) ** 2) * 10) / 10 : null;
+/* Approximate child BMI-for-age guide (WHO-style thresholds, ages 5–19). Indicative only — not medical advice. */
+const BMI_REF = { low: [[5, 12.8], [8, 13.1], [10, 13.6], [12, 14.5], [14, 15.5], [17, 16.9], [19, 18]], high: [[5, 16.8], [8, 17.6], [10, 18.7], [12, 20.2], [14, 21.9], [17, 24.6], [19, 25.4]], vhigh: [[5, 18.4], [8, 20.4], [10, 22.4], [12, 24.5], [14, 26.6], [17, 30], [19, 30]] };
+const bmiRef = (t, a) => { const L = BMI_REF[t], x = Math.min(19, Math.max(5, a)); for (let i = 1; i < L.length; i++) if (x <= L[i][0]) { const [x0, y0] = L[i - 1], [x1, y1] = L[i]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0); } return L[L.length - 1][1]; };
+function bmiBand(b, age) {
+  if (b == null) return null; const a = age == null ? 10 : age;
+  if (b < bmiRef('low', a)) return { cls: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300', t: X('Low', 'Rendah') };
+  if (b >= bmiRef('vhigh', a)) return { cls: LVL.red, t: X('Very high', 'Sangat tinggi') };
+  if (b >= bmiRef('high', a)) return { cls: LVL.amber, t: X('High', 'Tinggi') };
+  return { cls: LVL.green, t: X('In range', 'Dalam julat') };
+}
+const GTYPES = { uniform: ['👕', 'Uniform', 'Seragam', ''], sportswear: ['🎽', 'Sportswear', 'Pakaian sukan', ''], shoe: ['👟', 'Shoe', 'Kasut', ''], weight: ['⚖️', 'Weight', 'Berat', ' kg'], height: ['📏', 'Height', 'Tinggi', ' cm'] };
+const gtL = t => X(GTYPES[t][1], GTYPES[t][2]);
+function growthSeries(k, kind) {
+  const G = (k.growthHistory || []).slice().sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.ts || 0) - (b.ts || 0)), out = [];
+  G.forEach(g => { if (kind === 'bmi') { if ((g.type === 'weight' || g.type === 'height') && +g.bmiSnapshot > 0) out.push({ d: g.date, v: +g.bmiSnapshot, a: g.ageYears }); } else if (g.type === kind && +g.newValue > 0) out.push({ d: g.date, v: +g.newValue, a: g.ageYears }); });
+  return out;
+}
+function growthChart(P, unit) {
+  const W = 300, H = 132, L = 32, R = 12, T = 14, B = 22, vs = P.map(p => p.v), lo = Math.min(...vs), hi = Math.max(...vs), pad_ = Math.max(0.5, (hi - lo) * 0.2), mn = lo - pad_, mx = hi + pad_;
+  const t0 = new Date(P[0].d).getTime(), t1 = new Date(P[P.length - 1].d).getTime(), X_ = (p, i) => L + (W - L - R) * (t1 > t0 ? (new Date(p.d).getTime() - t0) / (t1 - t0) : i / (P.length - 1)), Y_ = v => T + (H - T - B) * (1 - (v - mn) / (mx - mn));
+  const pts = P.map((p, i) => [X_(p, i), Y_(p.v)]), lab = d => `${monthShort(d.slice(0, 7))} ${d.slice(2, 4)}`;
+  let svg = [0, 0.5, 1].map(f => { const v = mn + (mx - mn) * f, y = Y_(v); return `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" class="stroke-slate-200 dark:stroke-slate-700" stroke-width="1" stroke-dasharray="3 3"/><text x="${L - 4}" y="${y + 3}" text-anchor="end" font-size="8" class="fill-slate-400">${Math.round(v * 10) / 10}</text>`; }).join('');
+  svg += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#0d9488" stroke-width="2" stroke-linejoin="round"/>`;
+  svg += P.map((p, i) => `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="3.5" fill="#0d9488"><title>${esc(fmtDateY(p.d))} · ${p.v}${unit}${p.a != null ? ' · ' + X('Age', 'Umur') + ' ' + p.a : ''}</title></circle>`).join('');
+  svg += `<text x="${pts[0][0]}" y="${H - 6}" font-size="8" text-anchor="start" class="fill-slate-400">${lab(P[0].d)}</text><text x="${pts[pts.length - 1][0]}" y="${H - 6}" font-size="8" text-anchor="end" class="fill-slate-400">${lab(P[P.length - 1].d)}</text>`;
+  svg += `<text x="${pts[pts.length - 1][0]}" y="${pts[pts.length - 1][1] - 7}" font-size="9" font-weight="700" text-anchor="end" class="fill-slate-700 dark:fill-slate-200">${P[P.length - 1].v}${unit}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="w-full" role="img" aria-label="${X('Growth chart', 'Carta tumbesaran')}">${svg}</svg>`;
+}
+function kidGrowthHtml(k) {
+  ui.kGraph = ui.kGraph || {}; ui.kHist = ui.kHist || {};
+  const kind = ui.kGraph[k.id] || 'height', open = !!ui.kHist[k.id], P = growthSeries(k, kind), unit = kind === 'height' ? ' cm' : kind === 'weight' ? ' kg' : '';
+  const G = (k.growthHistory || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.ts || 0) - (a.ts || 0));
+  const tabs = [['height', X('Height (cm)', 'Tinggi (cm)')], ['weight', X('Weight (kg)', 'Berat (kg)')], ['bmi', 'BMI']].map(([t, l]) => `<button type="button" data-act="kGraph" data-id="${k.id}" data-t="${t}" class="${kind === t ? 'on' : ''}">${l}</button>`).join('');
+  return `<div class="space-y-2" data-nt><div class="rounded-2xl border border-slate-200 dark:border-slate-700 p-3"><div class="text-[11px] font-semibold text-slate-500 mb-1.5">📈 ${X('Height, Weight & BMI', 'Tinggi, Berat & BMI')}</div><div class="seg">${tabs}</div>
+      ${P.length >= 2 ? `<div class="mt-2">${growthChart(P, unit)}</div>` : `<p class="text-xs text-slate-500 text-center py-5">${X('Add at least 2 measurements to see the growth chart.', 'Tambah sekurang-kurangnya 2 ukuran untuk melihat carta tumbesaran.')}</p>`}</div>
+    <button type="button" data-act="kHist" data-id="${k.id}" class="w-full flex items-center justify-between text-sm font-semibold py-1"><span>${X('Size & Growth History', 'Sejarah Saiz & Tumbesaran')} (${G.length})</span><i data-lucide="${open ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i></button>
+    ${open ? (G.length ? G.map(g => { const t = GTYPES[g.type] || ['•', g.type, g.type, '']; return `<div class="flex items-center gap-2 py-1.5 border-t border-slate-100 dark:border-slate-800 text-sm"><span>${t[0]}</span><div class="flex-1 min-w-0"><div class="font-medium truncate">${esc(X(t[1], t[2]))}: ${g.oldValue !== '' && g.oldValue != null ? esc(g.oldValue) + t[3] : '—'} → <b>${esc(g.newValue)}${t[3]}</b></div><div class="text-[11px] text-slate-500">${esc(fmtDateY(g.date))}${g.ageYears != null ? ` · ${X('Age', 'Umur')} ${g.ageYears}` : ''}${+g.bmiSnapshot > 0 ? ` · BMI ${g.bmiSnapshot}` : ''}</div></div><button type="button" data-act="kGhDel" data-id="${k.id}" data-g="${g.id}" class="ibtn !w-8 !h-8 text-slate-400" aria-label="Delete">✕</button></div>`; }).join('') : `<p class="text-xs text-slate-500 py-2">${X('No changes recorded yet. Edit sizes, weight or height to start the history.', 'Tiada perubahan direkod lagi. Edit saiz, berat atau tinggi untuk memulakan sejarah.')}</p>`) : ''}</div>`;
+}
+function kidMeasureHtml(k) {
+  const age = kidAge(k), b = kBmi(k.weightKg, k.heightCm), band = bmiBand(b, age), tile = (l, v) => `<div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-2.5 min-w-0"><div class="text-[11px] text-slate-500">${l}</div><div class="font-semibold text-sm truncate" data-nt>${v}</div></div>`;
+  return `<div class="grid grid-cols-3 gap-2" data-nt>${tile(X('Weight', 'Berat'), +k.weightKg > 0 ? esc(k.weightKg) + ' kg' : '—')}${tile(X('Height', 'Tinggi'), +k.heightCm > 0 ? esc(k.heightCm) + ' cm' : '—')}
+    <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-2.5 min-w-0"><div class="text-[11px] text-slate-500">BMI</div><div class="flex items-center gap-1 flex-wrap"><span class="font-semibold text-sm">${b != null ? b : '—'}</span>${band ? `<span class="text-[10px] font-bold rounded-full px-1.5 py-0.5 ${band.cls}">${band.t}</span>` : ''}</div></div>
+    ${band ? `<p class="col-span-3 text-[10px] text-slate-400">${X('Approximate guide for children (age-based). Not medical advice — check with your clinic.', 'Panduan anggaran untuk kanak-kanak (ikut umur). Bukan nasihat perubatan — rujuk klinik anda.')}</p>` : ''}</div>`;
+}
 const kidYtd = id => r2(klogsOf(id).filter(l => l.status === 'paid' && String(l.paidDate || l.date || '').startsWith(String(new Date().getFullYear()))).reduce((s, l) => s + (+l.amount || 0), 0));
 function addMonthsDate(d, k) { const [y, m, dd] = d.split('-').map(Number), last = new Date(y, m - 1 + k + 1, 0).getDate(), x = new Date(y, m - 1 + k, Math.min(dd, last)); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; }
 function kidDueState(l) { if (!l.dueDate) return { lvl: 'none', text: 'No due date', n: 9999 }; const n = daysTo(l.dueDate); return { n, lvl: n < 0 ? 'red' : n <= 14 ? 'amber' : 'green', text: n < 0 ? `${-n}d overdue` : n === 0 ? 'Due today' : `${n}d left` }; }
-const kidAlertCount = () => data.kidlogs.filter(l => l.status !== 'paid' && l.dueDate && daysTo(l.dueDate) <= 14).length + data.exams.filter(e => upExam(e) && daysTo(e.date) <= 14).length;
+const kidAlertCount = () => kidBdayAlerts().length + data.kidlogs.filter(l => l.status !== 'paid' && l.dueDate && daysTo(l.dueDate) <= 14).length + data.exams.filter(e => upExam(e) && daysTo(e.date) <= 14).length;
 const mkMask = v => masked ? '••••••' : esc(v);
 
 function viewKids() {
@@ -3567,13 +3637,15 @@ function kidCardProfile(k) {
   const box = (label, v) => `<div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-2.5 min-w-0"><div class="text-[11px] text-slate-500">${label}</div><div class="font-semibold text-sm truncate" data-nt>${v ? esc(v) : '—'}</div></div>`;
   return `<div class="card space-y-3">
     <div class="flex items-center gap-3"><div class="w-11 h-11 rounded-2xl bg-teal-100 dark:bg-teal-500/15 grid place-items-center text-xl">🧒</div>
-      <div class="flex-1 min-w-0"><div class="font-bold truncate" data-nt>${esc(k.name)}</div><div class="text-xs text-slate-500">${age != null ? `<span>Age ${age}</span>` : ''}${age != null && k.school ? ' · ' : ''}<span data-nt>${esc(k.school || '')}</span></div></div>
+      <div class="flex-1 min-w-0"><div class="font-bold truncate" data-nt>${esc(k.name)}</div><div class="text-xs text-slate-500">${kidSub(k)}</div></div>
       <button data-act="editKid" data-id="${k.id}" class="ibtn" aria-label="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button></div>
     ${kidTabs(k)}
     <div class="grid grid-cols-2 gap-2">
-      <button data-act="copyId" data-id="${k.id}" class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-2.5 text-left col-span-2 active:scale-[.99] transition"><div class="text-[11px] text-slate-500 flex items-center gap-1">MyKid / Student ID <i data-lucide="copy" class="w-3 h-3"></i></div><div class="font-semibold text-sm tracking-wide" data-nt>${k.studentId ? mkMask(k.studentId) : '—'}</div></button>
-      ${box('Uniform', k.uniform)}${box('Sportswear', k.sports)}${box('Shoes', k.shoe)}
+      <button data-act="copyIc" data-id="${k.id}" class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-2.5 text-left active:scale-[.99] transition"><div class="text-[11px] text-slate-500 flex items-center gap-1" data-nt>${X('MyKid / NRIC', 'MyKid / NRIC')} <i data-lucide="copy" class="w-3 h-3"></i></div><div class="font-semibold text-sm tracking-wide" data-nt>${k.icNumber ? mkMask(k.icNumber) : '—'}</div></button>
+      <button data-act="copyId" data-id="${k.id}" class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-2.5 text-left active:scale-[.99] transition"><div class="text-[11px] text-slate-500 flex items-center gap-1">${X('Student ID', 'ID Pelajar')} <i data-lucide="copy" class="w-3 h-3"></i></div><div class="font-semibold text-sm tracking-wide" data-nt>${k.studentId ? mkMask(k.studentId) : '—'}</div></button>
+      ${box(X('Uniform', 'Seragam'), kUni(k))}${box(X('Sportswear', 'Pakaian sukan'), kSpt(k))}${box(X('Shoes', 'Kasut'), kShoe(k))}
       <div class="rounded-2xl bg-rose-50 dark:bg-rose-500/10 p-2.5 col-span-2"><div class="text-[11px] text-rose-700 dark:text-rose-300 font-semibold">Allergies / Medical / Emergency</div><div class="text-sm mt-0.5 whitespace-pre-line" data-nt>${k.notes ? mkMask(k.notes) : '—'}</div></div></div>
+    ${kidMeasureHtml(k)}${kidGrowthHtml(k)}
     <div class="flex items-center justify-between text-sm"><span class="text-slate-500">Spending ${new Date().getFullYear()}</span><b>${money(kidYtd(k.id))}</b></div>
     <div><div class="flex items-center justify-between mb-1"><h3 class="sec !mb-0">Upcoming / Due</h3><button data-act="addKidLog" data-id="${k.id}" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>Add item</button></div>
       ${due.length ? due.map(l => { const s = kidDueState(l); return `<div class="py-2 border-t border-slate-100 dark:border-slate-800 first:border-0"><div class="flex items-center gap-2">
@@ -3588,20 +3660,40 @@ function kidCardProfile(k) {
 function openKidSheet(k) {
   const edit = !!k; k = k || {};
   const f = (id, label, val, ph, extra = '') => `<div><label class="lbl">${label}</label><input id="${id}" class="input" maxlength="80" value="${esc(val == null ? '' : val)}" placeholder="${ph || ''}" ${extra}></div>`;
-  const body = `<form id="kForm" class="space-y-4">
-    ${f('kName', 'Child name', k.name, 'e.g. Hanan', 'autocapitalize="words" required')}
-    <div class="grid grid-cols-2 gap-3">${f('kAge', 'Age', kidAge(k) == null ? '' : kidAge(k), 'e.g. 11', 'inputmode="numeric"')}${f('kSchool', 'School / Class', k.school, 'Standard 5')}</div>
-    ${f('kSid', 'MyKid / Student ID', k.studentId, 'Hidden when amounts are hidden', masked ? 'type="password" autocomplete="off"' : '')}
-    <div class="grid grid-cols-3 gap-2">${f('kUni', 'Uniform size', k.uniform, 'e.g. 12')}${f('kSpt', 'Sportswear size', k.sports, 'e.g. M')}${f('kShoe', 'Shoe size', k.shoe, 'e.g. 36')}</div>
-    <div><label class="lbl">Allergies / Medical / Emergency notes</label><textarea id="kNotes" class="input" rows="3" maxlength="400" placeholder="Allergies, medication, emergency contact…">${esc(k.notes || '')}</textarea></div>
-    <div class="flex gap-2">${edit ? '<button type="button" id="kDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Changes' : 'Add Child'}</button></div></form>`;
-  openSheet(edit ? 'Edit Child' : 'New Child', body, root => {
-    const q = x => root.querySelector(x);
+  const dob0 = kidDob(k), age0 = kidAge(k), b0 = kBmi(k.weightKg, k.heightCm);
+  const body = `<form id="kForm" class="space-y-4" data-nt>
+    ${f('kName', X('Child name', 'Nama anak'), k.name, 'e.g. Child 1', 'autocapitalize="words" required')}
+    ${f('kIc', X('MyKid / NRIC (optional)', 'MyKid / NRIC (pilihan)'), icFmt(k.icNumber), 'YYMMDD-PB-XXXX', `maxlength="14" inputmode="numeric" autocomplete="off" ${masked ? 'type="password"' : ''}`)}
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl">${X('Birthday', 'Tarikh lahir')}</label><input id="kDob" type="date" class="input" value="${dob0}"></div>
+      <div><label class="lbl">${X('Age', 'Umur')}</label><input id="kAge" class="input" inputmode="numeric" maxlength="2" value="${age0 == null ? '' : age0}" placeholder="e.g. 11" ${dob0 ? 'readonly' : ''}></div></div>
+    <p class="hint -mt-2" id="kAgeHint">${X('Birthday is read from the first 6 digits of the MyKid / NRIC, or set it manually. Age = this year − birth year, so it goes up every 1 January.', 'Tarikh lahir dibaca daripada 6 digit pertama MyKid / NRIC, atau tetapkan secara manual. Umur = tahun ini − tahun lahir, jadi ia bertambah setiap 1 Januari.')}</p>
+    <div class="grid grid-cols-2 gap-3">${f('kSchool', X('School / Class', 'Sekolah / Kelas'), k.school, 'Standard 5')}${f('kSid', X('Student ID (school)', 'ID Pelajar (sekolah)'), k.studentId, '', masked ? 'type="password" autocomplete="off"' : '')}</div>
+    <div class="grid grid-cols-3 gap-2">${f('kUni', X('Uniform size', 'Saiz seragam'), kUni(k), 'e.g. 12')}${f('kSpt', X('Sportswear size', 'Saiz pakaian sukan'), kSpt(k), 'e.g. M')}${f('kShoe', X('Shoe size', 'Saiz kasut'), kShoe(k), 'e.g. 36')}</div>
+    <div class="grid grid-cols-3 gap-2">${f('kWt', X('Weight (kg)', 'Berat (kg)'), +k.weightKg > 0 ? k.weightKg : '', 'e.g. 32.5', 'inputmode="decimal"')}${f('kHt', X('Height (cm)', 'Tinggi (cm)'), +k.heightCm > 0 ? k.heightCm : '', 'e.g. 135', 'inputmode="decimal"')}
+      <div><label class="lbl">BMI</label><div id="kBmi" class="input flex items-center">${b0 != null ? b0 : '—'}</div></div></div>
+    <div><label class="lbl">${X('Allergies / Medical / Emergency notes', 'Alahan / Perubatan / Nota kecemasan')}</label><textarea id="kNotes" class="input" rows="3" maxlength="400" placeholder="…">${esc(k.notes || '')}</textarea></div>
+    <div class="flex gap-2">${edit ? '<button type="button" id="kDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? X('Save Changes', 'Simpan Perubahan') : X('Add Child', 'Tambah Anak')}</button></div></form>`;
+  openSheet(edit ? X('Edit Child', 'Edit Anak') : X('New Child', 'Anak Baharu'), body, root => {
+    const q = x => root.querySelector(x); let manual = !!(dob0 && icDob(k.icNumber) !== dob0);
+    const sync = () => { const d = q('#kDob').value; q('#kAge').readOnly = !!d; if (d) q('#kAge').value = dobAge(d); };
+    const bmi = () => { const b = kBmi(parseAmt(q('#kWt').value), parseAmt(q('#kHt').value)); q('#kBmi').textContent = b != null ? b : '—'; };
+    q('#kIc').oninput = () => { const d = icDob(q('#kIc').value); if (d && !manual) { q('#kDob').value = d; sync(); } };
+    q('#kDob').oninput = () => { manual = !!q('#kDob').value && q('#kDob').value !== icDob(q('#kIc').value); sync(); };
+    q('#kWt').oninput = bmi; q('#kHt').oninput = bmi; sync();
     q('#kForm').onsubmit = e => {
-      e.preventDefault(); const name = q('#kName').value.trim(); if (!name) return toast('Name the child', 'error');
-      const ageRaw = q('#kAge').value.trim(), changedAge = !edit || String(kidAge(k) == null ? '' : kidAge(k)) !== ageRaw;
-      store.put('kids', { ...k, id: edit ? k.id : uid(), name, age: ageRaw === '' ? '' : parseInt(ageRaw, 10) || 0, ageYear: changedAge ? new Date().getFullYear() : k.ageYear, school: q('#kSchool').value.trim(), studentId: q('#kSid').value.trim(), uniform: q('#kUni').value.trim(), sports: q('#kSpt').value.trim(), shoe: q('#kShoe').value.trim(), notes: q('#kNotes').value.trim(), createdAt: edit ? k.createdAt || Date.now() : Date.now(), updatedAt: Date.now(), updatedBy: me });
-      closeSheet(); toast('Saved', 'success');
+      e.preventDefault(); const name = q('#kName').value.trim(); if (!name) return toast(X('Name the child', 'Namakan anak'), 'error');
+      const ic = icFmt(q('#kIc').value), icd = icDigits(ic); if (icd && icd.length !== 12) return toast(X('MyKid / NRIC needs 12 digits (YYMMDD-PB-XXXX)', 'MyKid / NRIC perlu 12 digit (YYMMDD-PB-XXXX)'), 'error');
+      let dob = q('#kDob').value || ''; if (!dob && icd) dob = icDob(ic);
+      const wt = parseAmt(q('#kWt').value) || '', ht = parseAmt(q('#kHt').value) || '';
+      if (wt !== '' && !(wt >= 1 && wt <= 300)) return toast(X('Weight should be 1–300 kg', 'Berat patut 1–300 kg'), 'error'); if (ht !== '' && !(ht >= 30 && ht <= 250)) return toast(X('Height should be 30–250 cm', 'Tinggi patut 30–250 cm'), 'error');
+      const ageRaw = q('#kAge').value.trim(), cur = kidAge(k), changedAge = !edit || String(cur == null ? '' : cur) !== ageRaw, yr = new Date().getFullYear();
+      const nv = { uniformSize: q('#kUni').value.trim(), sportswearSize: q('#kSpt').value.trim(), shoeSize: q('#kShoe').value.trim(), weightKg: wt, heightCm: ht };
+      const ageY = dob ? dobAge(dob) : (ageRaw === '' ? null : parseInt(ageRaw, 10) || 0), bmiNow = kBmi(wt, ht), hist = (k.growthHistory || []).slice(), now = Date.now();
+      const OLD = { uniformSize: kUni(k), sportswearSize: kSpt(k), shoeSize: kShoe(k), weightKg: +k.weightKg > 0 ? k.weightKg : '', heightCm: +k.heightCm > 0 ? k.heightCm : '' }, TY = { uniformSize: 'uniform', sportswearSize: 'sportswear', shoeSize: 'shoe', weightKg: 'weight', heightCm: 'height' };
+      Object.keys(TY).forEach(key => { const o = String(OLD[key] == null ? '' : OLD[key]), n = String(nv[key] == null ? '' : nv[key]); if (n !== '' && o !== n) { const t = TY[key]; hist.push({ id: uid(), date: todayStr(), ageYears: ageY, type: t, oldValue: o, newValue: n, bmiSnapshot: (t === 'weight' || t === 'height') ? bmiNow : null, ts: now }); } });
+      store.put('kids', { ...k, id: edit ? k.id : uid(), name, age: dob ? ageY : (ageRaw === '' ? '' : parseInt(ageRaw, 10) || 0), ageYear: (dob || changedAge) ? yr : k.ageYear, dob, icNumber: ic, school: q('#kSchool').value.trim(), studentId: q('#kSid').value.trim(),
+        ...nv, uniform: nv.uniformSize, sports: nv.sportswearSize, shoe: nv.shoeSize, growthHistory: hist, notes: q('#kNotes').value.trim(), createdAt: edit ? k.createdAt || now : now, updatedAt: now, updatedBy: me });
+      closeSheet(); toast(X('Saved', 'Disimpan'), 'success');
     };
     const d = q('#kDel'); if (d) d.onclick = () => { if (!confirm(`Delete ${k.name} and all their items? Expenses already logged in Family Finance are kept.`)) return; klogsOf(k.id).forEach(l => store.del('kidlogs', l.id)); exOf(k.id).forEach(e => store.del('exams', e.id)); qOf(k.id).forEach(x => store.del('quizzes', x.id)); store.del('kids', k.id); closeSheet(); toast('Child deleted'); };
   });
@@ -4343,6 +4435,7 @@ function familyAlerts() {
   garageAlerts().forEach(a => add(a.lvl, a.lvl === 'red' ? -1 : 15, '🚘', esc(a.text), { m: 'garage' }));
   data.houses.forEach(h => houseDues(h).filter(x => x.d.n <= 30 && x.i.cat !== 'warranty').forEach(x => add(x.d.n < 15 ? 'red' : 'amber', x.d.n, '🏠', esc(`${h.name}: ${x.i.kind === 'ren' ? renL(x.i.type) : x.i.name} — ${x.d.text}`), { m: 'home' })));
   data.kidlogs.filter(l => l.status !== 'paid' && l.dueDate && daysTo(l.dueDate) <= 14).forEach(l => { const k = kidById(l.kidId), s = kidDueState(l); if (k) add(s.lvl === 'red' ? 'red' : 'amber', s.n, '🧒', `<span data-nt>${esc(k.name)}</span> · ${esc(kidTypeL(l.type))}${l.title ? ` <span data-nt>${esc(l.title)}</span>` : ''} · <span>${esc(s.text)}</span>`, { m: 'kids', id: k.id, t: 'p' }); });
+  kidBdayAlerts().forEach(({ k, b }) => add('amber', b.n, '🎂', `<span data-nt>${esc(k.name)}</span> · <span data-nt>${bdayText(b.n)}</span>`, { m: 'kids' }));
   data.exams.filter(upExam).forEach(e => { const k = kidById(e.kidId), n = daysTo(e.date); if (k && n <= 14) add(n <= 3 ? 'red' : 'amber', n, '🎓', `<span data-nt>${esc(k.name)} · ${esc(e.term)}</span> · <span>${n === 0 ? 'Exam today' : n === 1 ? 'Exam tomorrow' : `Exam in ${n} days`}</span>`, { m: 'kids', id: k.id, t: 'a' }); });
   data.splits.filter(x => x.status !== 'Settled').forEach(x => { const st = spStat(x);
     if (st === 'Ready to Settle') add('amber', 0, '🤝', `<span data-nt>${esc(x.title)}</span> · <span>Split bill ready to settle</span>`, { m: 'finance', v: 'dash' });
@@ -4455,7 +4548,7 @@ function kidTabs(k) { const t = ui.kTab[k.id] || 'p'; return `<div class="seg">$
 function kidCard(k) {
   if ((ui.kTab[k.id] || 'p') !== 'a') return kidCardProfile(k); const age = kidAge(k);
   return `<div class="card space-y-3"><div class="flex items-center gap-3"><div class="w-11 h-11 rounded-2xl bg-teal-100 dark:bg-teal-500/15 grid place-items-center text-xl">🧒</div>
-    <div class="flex-1 min-w-0"><div class="font-bold truncate" data-nt>${esc(k.name)}</div><div class="text-xs text-slate-500">${age != null ? `<span>Age ${age}</span>` : ''}${age != null && k.school ? ' · ' : ''}<span data-nt>${esc(k.school || '')}</span></div></div>
+    <div class="flex-1 min-w-0"><div class="font-bold truncate" data-nt>${esc(k.name)}</div><div class="text-xs text-slate-500">${kidSub(k)}</div></div>
     <button data-act="editKid" data-id="${k.id}" class="ibtn" aria-label="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button></div>${kidTabs(k)}${acadPanel(k)}</div>`;
 }
 function examCard(k, e, prev) {
@@ -4688,6 +4781,12 @@ function repStatus(tf) {
   S_.push({ h: X('Kids · Subject Breakdown', 'Anak · Pecahan Subjek'), head: [X('Child', 'Anak'), X('Exam', 'Peperiksaan'), X('Subject', 'Subjek'), X('Score', 'Markah'), X('Grade', 'Gred'), 'PBD TP', X('Trend', 'Trend')], rows: sb });
   S_.push({ h: X('Kids · Practice Quizzes & Weekly Study Goal', 'Anak · Kuiz Latihan & Sasaran Ulang Kaji Mingguan') + ` · ${tf.label}`, head: [X('Child', 'Anak'), X('Sessions in Period', 'Sesi Dalam Tempoh'), X('Avg Quiz %', 'Purata Kuiz %'), X('This Week vs Goal', 'Minggu Ini vs Sasaran'), X('Streak (weeks)', 'Berturut-turut (minggu)')], rows: qz });
   S_.push({ h: X('Kids · School & Activity Fees', 'Anak · Yuran Sekolah & Aktiviti'), kv: [[X('Paid in Period', 'Dibayar Dalam Tempoh'), M(paidT)], [X('Upcoming / Unpaid', 'Akan Datang / Belum Dibayar'), M(upT)]], head: [X('Child', 'Anak'), X('Item', 'Item'), X('Status', 'Status'), X('Date', 'Tarikh'), X('Amount (RM)', 'Jumlah (RM)')], rows: fe });
+  { const ks = data.kids.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)), gh = [];
+    S_.push({ h: X('Kids · Profile, Sizes & BMI', 'Anak · Profil, Saiz & BMI'), head: [X('Child', 'Anak'), X('Age', 'Umur'), X('Birthday', 'Tarikh Lahir'), X('MyKid / NRIC', 'MyKid / NRIC'), X('Uniform', 'Seragam'), X('Sportswear', 'Pakaian Sukan'), X('Shoe', 'Kasut'), X('Weight (kg)', 'Berat (kg)'), X('Height (cm)', 'Tinggi (cm)'), 'BMI'],
+      rows: ks.map(k => { const a = kidAge(k), b = kBmi(k.weightKg, k.heightCm), bd = bmiBand(b, a); return [k.name, a == null ? '—' : String(a), kidDob(k) || '—', icShort(k.icNumber) || '—', kUni(k) || '—', kSpt(k) || '—', kShoe(k) || '—', +k.weightKg > 0 ? String(k.weightKg) : '—', +k.heightCm > 0 ? String(k.heightCm) : '—', b != null ? `${b}${bd ? ' (' + bd.t + ')' : ''}` : '—']; }) });
+    ks.forEach(k => (k.growthHistory || []).forEach(g => { if (inTf(tf, g.date)) gh.push([g.date, k.name, g.ageYears != null ? String(g.ageYears) : '—', gtL(g.type), g.oldValue === '' || g.oldValue == null ? '—' : String(g.oldValue), String(g.newValue), +g.bmiSnapshot > 0 ? String(g.bmiSnapshot) : '—']); }));
+    gh.sort((a, b) => a[0].localeCompare(b[0]));
+    S_.push({ h: X('Kids · Size & Growth History', 'Anak · Sejarah Saiz & Tumbesaran') + ` · ${tf.label}`, head: [X('Date', 'Tarikh'), X('Child', 'Anak'), X('Age', 'Umur'), X('Item', 'Item'), X('Previous', 'Sebelum'), X('New', 'Baharu'), 'BMI'], rows: gh }); }
   return S_;
 }
 
@@ -5136,14 +5235,17 @@ const HELP = [
     ['Projects tab: create a renovation with a budget cap and a checklist of materials and contractors.', 'Tab Projects: cipta projek ubah suai dengan had bajet dan senarai semak bahan serta kontraktor.'],
     ['The budget bar is green under 80%, amber from 80%, and red when over budget.', 'Bar bajet hijau di bawah 80%, kuning dari 80%, dan merah apabila melebihi bajet.'],
     ['Mark Purchased / Done creates a synced expense in the Home Renovation category. Use Undo to reverse it.', 'Mark Purchased / Done mencipta perbelanjaan tersegerak dalam kategori Home Renovation. Guna Undo untuk membatalkannya.'] ] },
-  { id: 'kids', ico: '🧒', c: ['Kids', 'Anak'], k: 'kids children anak exam peperiksaan quiz study goal revision streak grade tp1 tp2 tp3 tp4 tp5 tp6 pbd subject trend',
+  { id: 'kids', ico: '🧒', c: ['Kids', 'Anak'], k: 'kids children anak ic nric mykid birthday hari jadi dob age umur bmi weight berat height tinggi growth tumbesaran size saiz exam peperiksaan quiz study goal revision streak grade tp1 tp2 tp3 tp4 tp5 tp6 pbd subject trend',
     t: ['Kids: Exams, Quizzes & Study Goals', 'Anak: Peperiksaan, Kuiz & Matlamat Belajar'], s: [
     ['Add an exam with its term, date and subject marks (%). A future date is treated as upcoming and alerts you within 14 days.', 'Tambah peperiksaan dengan penggal, tarikh dan markah subjek (%). Tarikh akan datang dianggap akan berlangsung dan memberi makluman dalam 14 hari.'],
     ['Grades: A ≥ 80, B ≥ 65, C ≥ 50, D ≥ 40, E < 40.', 'Gred: A ≥ 80, B ≥ 65, C ≥ 50, D ≥ 40, E < 40.'],
     ['For primary school (PBD), record bands TP1 to TP6.', 'Untuk sekolah rendah (PBD), rekod tahap TP1 hingga TP6.'],
     ['▲ / ▼ arrows compare a subject with the previous scored exam. Subject Trend shows the pattern over time.', 'Anak panah ▲ / ▼ membandingkan subjek dengan peperiksaan bermarkah sebelumnya. Subject Trend menunjukkan corak dari semasa ke semasa.'],
     ['Log Quiz: enter Correct / Total to track quiz scores.', 'Log Quiz: masukkan Betul / Jumlah untuk menjejak skor kuiz.'],
-    ['Set a weekly study goal, log revision sessions and keep your streak going.', 'Tetapkan matlamat belajar mingguan, log sesi ulang kaji dan kekalkan streak anda.'] ] },
+    ['Set a weekly study goal, log revision sessions and keep your streak going.', 'Tetapkan matlamat belajar mingguan, log sesi ulang kaji dan kekalkan streak anda.'],
+    ['Child profile: enter the MyKid / NRIC (12 digits) and the birthday is filled in from the first 6 digits (YYMMDD). You can still change the birthday by hand. The IC number is hidden when the 👁️ mask is on.', 'Profil anak: masukkan MyKid / NRIC (12 digit) dan tarikh lahir diisi daripada 6 digit pertama (YYMMDD). Anda masih boleh ubah tarikh lahir secara manual. Nombor IC disembunyikan apabila topeng 👁️ dihidupkan.'],
+    ['Age = this year minus birth year, so it rises automatically every 1 January. A birthday countdown shows within 30 days and in Today\'s Family Alerts within 14 days.', 'Umur = tahun ini tolak tahun lahir, jadi ia bertambah automatik setiap 1 Januari. Kiraan detik hari jadi dipaparkan dalam 30 hari dan dalam Makluman Keluarga Hari Ini dalam 14 hari.'],
+    ['Sizes, weight and height: edit the child to update them. BMI is calculated automatically, and every change is saved in Size & Growth History (Sejarah Saiz & Tumbesaran), where you can delete entries. The chart switches between Height, Weight and BMI and needs 2 or more points.', 'Saiz, berat dan tinggi: edit anak untuk mengemas kini. BMI dikira automatik, dan setiap perubahan disimpan dalam Sejarah Saiz & Tumbesaran, di mana anda boleh padam entri. Carta bertukar antara Tinggi, Berat dan BMI dan memerlukan 2 titik atau lebih.'] ] },
   { id: 'sports', ico: '🏅', c: ['Sports', 'Sukan'], k: 'sports race lumba run marathon dnf dns outcome pace shoe mileage kasut pr personal record target ics calendar kalendar pickleball elevation husband wife shared logistics logistik cot cut-off checkpoint drop bag crew kru mandatory gear watchlist pantau registration pendaftaran deadline tarikh luput true cost kos sebenar hotel',
     t: ['Sports & Race Hub', 'Hab Sukan & Perlumbaan'], s: [
     ['Each race has an owner tag: Husband, Wife or Shared. Each device can filter All / Husband / Wife and mute the other spouse.', 'Setiap perlumbaan mempunyai tag pemilik: Suami, Isteri atau Kongsi. Setiap peranti boleh menapis Semua / Suami / Isteri dan menyenyapkan pasangan.'],
@@ -5543,6 +5645,10 @@ const ACT = {
   quickKids() { const t = Date.now(), y = new Date().getFullYear(); [['Child 1', '', '']].forEach(([name, age, school], i) => store.put('kids', { id: uid(), name, age, ageYear: y, school, studentId: '', uniform: '', sports: '', shoe: '', notes: '', createdAt: t + i, updatedBy: me })); toast('Saved', 'success'); },
   addKid() { openKidSheet(null); },
   editKid(d) { const k = kidById(d.id); if (k) openKidSheet(k); },
+  copyIc(d) { const k = kidById(d.id); if (k && k.icNumber) copyText(k.icNumber, 'Copied'); else toast('No MyKid / NRIC saved yet — tap the pencil to add it', 'error'); },
+  kGraph(d) { (ui.kGraph = ui.kGraph || {})[d.id] = d.t; render(); },
+  kHist(d) { ui.kHist = ui.kHist || {}; ui.kHist[d.id] = !ui.kHist[d.id]; render(); },
+  kGhDel(d) { const k = kidById(d.id); if (!k || !confirm(X('Delete this history entry?', 'Padam entri sejarah ini?'))) return; store.put('kids', { ...k, growthHistory: (k.growthHistory || []).filter(g => g.id !== d.g), updatedAt: Date.now(), updatedBy: me }); },
   copyId(d) { const k = kidById(d.id); if (k && k.studentId) copyText(k.studentId, 'Copied'); else toast('No ID saved yet — tap the pencil to add it', 'error'); },
   addKidLog(d) { const k = kidById(d.id); if (k) openKidLogSheet(k, null); },
   editKidLog(d) { const l = data.kidlogs.find(x => x.id === d.id), k = l && kidById(l.kidId); if (l && k) openKidLogSheet(k, l); },
