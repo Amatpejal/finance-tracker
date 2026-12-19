@@ -136,7 +136,7 @@ if (window.tailwind) tailwind.config = { darkMode: 'class', theme: { extend: { f
 
 const LKEY = 'fft_data_v1', FBKEY = 'fft_firebase_v1', THEMEKEY = 'fft_theme',
       LOCKOPENKEY = 'fft_lock_on_open', INSTALLKEY = 'fft_install_dismissed', SESSKEY = 'fft_session', LASTMETHODKEY = 'fft_last_method', EMAILKEY = 'fft_report_email', LASTINCKEY = 'fft_last_income';
-const COLLS = ['tx', 'bills', 'goals', 'contribs', 'accounts', 'vehicles', 'vlogs', 'kids', 'kidlogs', 'shop', 'houses', 'hitems', 'races', 'shoes', 'pkl', 'hprojects', 'exams', 'quizzes', 'splits'];
+const COLLS = ['tx', 'bills', 'goals', 'contribs', 'accounts', 'vehicles', 'vlogs', 'kids', 'kidlogs', 'shop', 'houses', 'hitems', 'races', 'shoes', 'pkl', 'hprojects', 'exams', 'quizzes', 'splits', 'rwatch'];
 const DEF = {
   names: { husband: 'Husband', wife: 'Wife' },
   currency: 'RM',
@@ -1812,6 +1812,7 @@ function setLang(l) {
   if (me) render();
   document.querySelectorAll('.lang-seg [data-l]').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
   if (document.getElementById('hlpWrap')) helpRefresh();
+  if (document.getElementById('logiWrap') && window._logiRefresh) window._logiRefresh();
 }
 ['confirm', 'alert'].forEach(f => { const o = window[f].bind(window); window[f] = m => o(trStr(String(m))); });
 { const o = window.prompt.bind(window); window.prompt = (m, d) => o(trStr(String(m)), d); }
@@ -1852,7 +1853,7 @@ function privStartMasked() {
   return true;
 }
 let store = null, ready = false, booted = false, me = null, masked = true, syncStatus = 'local', slowConn = false, deferredPrompt = null;
-let data = { txAll: [], splits: [], tx: [], bills: [], goals: [], contribs: [], accounts: [], vehicles: [], vlogs: [], kids: [], kidlogs: [], shop: [], houses: [], hitems: [], races: [], shoes: [], pkl: [], hprojects: [], exams: [], quizzes: [], settings: clone(DEF) };
+let data = { txAll: [], splits: [], tx: [], bills: [], goals: [], contribs: [], accounts: [], vehicles: [], vlogs: [], kids: [], kidlogs: [], shop: [], houses: [], hitems: [], races: [], rwatch: [], shoes: [], pkl: [], hprojects: [], exams: [], quizzes: [], settings: clone(DEF) };
 let seedTried = false;
 const ui = {
   view: 'dash', month: curMonth(), tf: 'month', chartSel: 5, alertsOpen: true,
@@ -2012,6 +2013,7 @@ function onData(d) {
     houses: (d.houses || []).filter(i => i && i.id),
     hitems: (d.hitems || []).filter(i => i && i.id),
     races: (d.races || []).filter(i => i && i.id),
+    rwatch: (d.rwatch || []).filter(i => i && i.id),
     shoes: (d.shoes || []).filter(i => i && i.id),
     pkl: (d.pkl || []).filter(i => i && i.id),
     hprojects: (d.hprojects || []).filter(i => i && i.id),
@@ -2354,6 +2356,7 @@ function viewDash() {
   ${owedCard()}
   ${dueBillsCard(m)}
   ${budgetMini(m)}
+  ${spendCard()}
   ${chartCard(m)}
   ${recentCard()}`;
 }
@@ -2486,6 +2489,58 @@ function budgetMini(m) {
     <button data-act="goto" data-v="bb" data-t="budgets" class="text-xs font-semibold text-teal-600 dark:text-teal-400">See all ›</button></div>
     <div class="divide-y divide-slate-100 dark:divide-slate-800">${rows.map(r => budgetRow(r.c, r.l, r.s)).join('')}</div></div>`;
 }
+
+/* ---------- Where My Money Goes: spending donut (inline SVG, works offline, respects 👁️ mask) ---------- */
+const PIE_COLORS = ['#0d9488', '#f59e0b', '#6366f1', '#ef4444', '#10b981', '#ec4899', '#3b82f6', '#a855f7', '#84cc16', '#f97316', '#14b8a6', '#64748b'];
+const PIE = () => ui.pie || (ui.pie = { tf: 'month', by: 'cat', sel: null, lim: 8 });
+function pieRange() {
+  const P = PIE(), m = ui.month, pm = addMonths(m, -1), y = m.slice(0, 4);
+  const lab = { month: m === curMonth() ? X('This Month', 'Bulan Ini') : monthShort(m) + ' ' + y.slice(2), last: m === curMonth() ? X('Last Month', 'Bulan Lepas') : monthShort(pm) + ' ' + pm.slice(2, 4), year: y === String(new Date().getFullYear()) ? X('This Year', 'Tahun Ini') : y, all: X('All-Time', 'Sepanjang Masa') };
+  const test = P.tf === 'last' ? t => t.date.startsWith(pm) : P.tf === 'year' ? t => t.date.startsWith(y) : P.tf === 'all' ? () => true : t => t.date.startsWith(m);
+  const desc = P.tf === 'last' ? monthLabel(pm) : P.tf === 'year' ? y : P.tf === 'all' ? X('All recorded expenses', 'Semua perbelanjaan direkod') : monthLabel(m);
+  return { test, lab, desc };
+}
+/* Personal expenses only: no transfers, no card settlements, no split-bill pass-through receivables */
+const pieTxs = () => { const R = pieRange(); return data.tx.filter(t => t.type === 'expense' && !t.isSplitPassThrough && t.splitRole !== 'owed' && R.test(t)); };
+const pieKey = t => PIE().by === 'wal' ? (acct(t.source) ? acct(t.source).id : '__none') : (catKey(t.category) || String(t.category || 'Other').trim() || 'Other');
+const pieName = k => PIE().by === 'wal' ? (k === '__none' ? X('Unassigned', 'Tidak ditetapkan') : acctFull(k)) : (k === 'Other' ? X('Other', 'Lain-lain') : catL(k));
+function pieGroups() {
+  const L = pieTxs(), by = {}; let total = 0;
+  L.forEach(t => { const k = pieKey(t), a = +t.amount || 0; by[k] = (by[k] || 0) + a; total += a; });
+  const rows = Object.entries(by).map(([k, v]) => ({ k, keys: [k], v: r2(v), n: pieName(k) })).sort((a, b) => b.v - a.v), top = rows.slice(0, PIE().lim);
+  if (rows.length > top.length) { const rest = rows.slice(top.length); top.push({ k: '__other', keys: rest.map(r => r.k), v: r2(rest.reduce((s, r) => s + r.v, 0)), n: X(`Others (${rest.length})`, `Lain-lain (${rest.length})`) }); }
+  top.forEach((r, i) => { r.c = r.k === '__other' ? '#94a3b8' : PIE_COLORS[i % PIE_COLORS.length]; r.p = total ? r.v / total * 100 : 0; });
+  return { L, rows: top, total: r2(total) };
+}
+const piePct = p => (p >= 10 ? Math.round(p) : Math.round(p * 10) / 10) + '%';
+function pieDonut(G, sel) {
+  const R = 58, C = 2 * Math.PI * R; let off = 0, svg = '';
+  G.rows.forEach(r => { const len = C * r.p / 100, on = sel === r.k;
+    svg += `<circle data-act="pieSel" data-k="${esc(r.k)}" cx="80" cy="80" r="${R}" fill="none" stroke="${r.c}" stroke-width="${on ? 26 : 20}" stroke-dasharray="${Math.max(0, len - (G.rows.length > 1 ? 1.2 : 0))} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)" style="cursor:pointer;transition:stroke-width .15s" opacity="${sel && !on ? .3 : 1}"><title>${esc(r.n)}: ${piePct(r.p)} · ${money(r.v)}</title></circle>`; off += len; });
+  const S = sel && G.rows.find(r => r.k === sel), big = S ? money(S.v) : money(G.total), l1 = S ? esc(S.n.length > 16 ? S.n.slice(0, 15) + '…' : S.n) : X('Total spent', 'Jumlah belanja'), l2 = S ? piePct(S.p) : '';
+  return `<svg viewBox="0 0 160 160" class="w-44 h-44 shrink-0" role="img" aria-label="${X('Spending breakdown', 'Pecahan perbelanjaan')}"><circle cx="80" cy="80" r="${R}" fill="none" class="stroke-slate-100 dark:stroke-slate-800" stroke-width="20"/>${svg}
+    <text x="80" y="70" text-anchor="middle" font-size="9" class="fill-slate-500">${l1}</text><text x="80" y="87" text-anchor="middle" font-size="${big.length > 12 ? 11 : 14}" font-weight="800" class="fill-slate-900 dark:fill-white">${big}</text>${l2 ? `<text x="80" y="101" text-anchor="middle" font-size="10" font-weight="700" class="fill-slate-500">${l2}</text>` : ''}</svg>`;
+}
+function spendCard() {
+  const P = PIE(), R = pieRange(), G = pieGroups(), sel = P.sel, S = sel && G.rows.find(r => r.k === sel);
+  if (sel && !S) P.sel = null;
+  const pills = [['month', R.lab.month], ['last', R.lab.last], ['year', R.lab.year], ['all', R.lab.all]].map(([k, l]) => `<button type="button" data-act="pieTf" data-k="${k}" class="chip !px-3 !py-1 text-xs ${P.tf === k ? 'chip-on' : ''}">${esc(l)}</button>`).join('');
+  let h = `<div class="card" id="spendCard" data-nt><div class="flex items-center gap-2"><i data-lucide="chart-pie" class="w-5 h-5 text-teal-600"></i><h3 class="ctitle">${X('Where My Money Goes', 'Pecahan Perbelanjaan')}</h3></div>
+    <div class="flex flex-wrap gap-1.5 mt-2">${pills}</div>
+    <div class="seg mt-2"><button type="button" data-act="pieBy" data-k="cat" class="${P.by === 'cat' ? 'on' : ''}">${X('By Category', 'Ikut Kategori')}</button><button type="button" data-act="pieBy" data-k="wal" class="${P.by === 'wal' ? 'on' : ''}">${X('By Wallet / Payment Source', 'Ikut Dompet / Sumber Bayaran')}</button></div>
+    <div class="text-[11px] text-slate-500 mt-2">${esc(R.desc)} · ${G.L.length} ${X(G.L.length === 1 ? 'expense' : 'expenses', 'perbelanjaan')}</div>`;
+  if (!G.rows.length) return h + `<p class="text-sm text-slate-500 text-center py-8">${X('No expenses in this period', 'Tiada perbelanjaan dalam tempoh ini')}</p><p class="hint text-center">${X('Excludes transfers, card settlements and split-bill receivables.', 'Tidak termasuk pindahan, penyelesaian kad dan hutang kongsi bil.')}</p></div>`;
+  h += `<div class="flex flex-col items-center gap-3 mt-3 sm:flex-row"><div class="relative">${pieDonut(G, sel)}</div>
+    <div class="w-full min-w-0">${G.rows.map(r => `<button type="button" data-act="pieSel" data-k="${esc(r.k)}" class="w-full flex items-center gap-2 py-1.5 px-2 rounded-xl text-left text-sm ${sel === r.k ? 'bg-slate-100 dark:bg-slate-800' : ''}"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${r.c}"></span><span class="flex-1 min-w-0 truncate">${esc(r.n)}</span><span class="text-xs font-bold text-slate-500 w-12 text-right">${piePct(r.p)}</span><span class="font-semibold w-24 text-right truncate">${money(r.v)}</span></button>`).join('')}</div></div>
+    <p class="hint mt-1">${X('Personal expenses only — transfers, card settlements and split-bill receivables are excluded. Tap a slice or row to see its transactions.', 'Perbelanjaan peribadi sahaja — pindahan, penyelesaian kad dan hutang kongsi bil tidak termasuk. Tekan kepingan atau baris untuk lihat transaksi.')}</p>`;
+  if (S) {
+    const keys = new Set(S.keys), L = G.L.filter(t => keys.has(pieKey(t))), shown = L.slice(0, P.more ? 60 : 8);
+    h += `<div class="mt-3 border-t border-slate-100 dark:border-slate-800 pt-2"><div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold truncate"><i class="inline-block w-2 h-2 rounded-full mr-1" style="background:${S.c}"></i>${esc(S.n)} · ${L.length}</span><button type="button" data-act="pieClear" class="chip !px-3 !py-1 text-xs chip-on">✕ ${X('Clear Filter', 'Kosongkan Penapis')}</button></div>
+      <div class="divide-y divide-slate-100 dark:divide-slate-800 mt-1">${shown.map(txRow).join('')}</div>${L.length > shown.length ? `<button type="button" data-act="pieMore" class="btn-ghost w-full mt-2 text-sm">${X('Show more', 'Papar lagi')} (${L.length - shown.length})</button>` : ''}</div>`;
+  }
+  return h + '</div>';
+}
+function spendRefresh() { const el = document.getElementById('spendCard'); if (el) { el.outerHTML = spendCard(); icons(); } else render(); }
 
 function chartCard(m) {
   const months = [...Array(6)].map((_, i) => addMonths(m, i - 5));
@@ -3729,6 +3784,7 @@ function linkNote(t) {
   if (n.k === 'maint') { const i = data.hitems.find(x => x.id === n.i); return h && i ? `${h.name} - ${i.name}` : null; }
   if (n.k === 'proj') { const p = data.hprojects.find(x => x.id === n.p), i = p && pItems(p).find(x => x.id === n.i); return p && i ? `${p.title} - ${i.name}` : null; }
   if (n.k === 'race') { const r = data.races.find(x => x.id === n.i); return r ? `${lang === 'bm' ? 'Penyertaan Larian' : 'Race Entry'}: ${r.name}` : null; }
+  if (n.k === 'racecost') { const r = data.races.find(x => x.id === n.i); return r ? `${lang === 'bm' ? 'Perjalanan Larian' : 'Race Trip'} (${costKL(n.c)}): ${r.name}` : null; }
   if (n.k === 'shoe') { const r = data.shoes.find(x => x.id === n.i); return r ? `${lang === 'bm' ? 'Kasut Lari' : 'Running Shoes'}: ${r.model}` : null; }
   if (n.k === 'pkl') { const r = data.pkl.find(x => x.id === n.i); return r ? `Pickleball: ${r.venue}` : null; }
   return null;
@@ -3891,6 +3947,217 @@ function openShoeSheet(s) {
   });
 }
 function addShoeKm(s, km) { if (!(km > 0)) return; const runs = (s.runs || []).concat([{ d: todayStr(), km, by: me }]).slice(-30); store.put('shoes', { ...s, km: r2((+s.km || 0) + km), runs }); const np = shoePct({ ...s, km: (+s.km || 0) + km }); toast(np >= 100 ? `${s.model}: time to replace` : `+${km} km logged`, np >= 100 ? 'warn' : 'success'); }
+/* =====================================================================
+   v5: Race-Day Logistics & Ultra Support Crew · Registration Watchlist
+   ===================================================================== */
+const BAG0 = ['Extra gels', 'Spare socks', 'Blister tape', 'Spare shoes'];
+const ULTRA0 = ['Headlamp', 'Spare battery', 'Whistle', 'Emergency blanket', 'Hydration vest', 'Waterproof shell'];
+const GEAR_BM = { 'Headlamp': 'Lampu kepala', 'Hydration Vest': 'Vest hidrasi', 'Hydration vest': 'Vest hidrasi', 'Gels': 'Gel tenaga', 'GPS Watch': 'Jam GPS', 'Spare battery': 'Bateri ganti', 'Whistle': 'Wisel', 'Emergency blanket': 'Selimut kecemasan', 'Waterproof shell': 'Jaket kalis air', 'Extra gels': 'Gel tambahan', 'Spare socks': 'Stokin ganti', 'Blister tape': 'Pita lepuh', 'Spare shoes': 'Kasut ganti' };
+const gl = n => (lang === 'bm' && GEAR_BM[n]) || n;
+const bagOf = r => r.bag || BAG0.map(n => ({ n, d: false }));
+const gearOf = r => r.gear || GEAR0.map(n => ({ n, d: false }));
+const tmin = s => { const m = /^(\d{1,2}):(\d{2})/.exec(s || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+const fmtDur = m => { const a = Math.abs(Math.round(m)); return `${Math.floor(a / 60)}h ${pad(a % 60)}m`; };
+const COST_K = [['transport', 'Transport', 'Pengangkutan'], ['hotel', 'Hotel', 'Hotel'], ['other', 'Other', 'Lain-lain']];
+const costKL = k => { const a = COST_K.find(x => x[0] === k) || COST_K[2]; return X(a[1], a[2]); };
+const raceLinks = r => (r.costLinks || []).map(l => ({ ...l, t: data.tx.find(t => t.id === l.tx) })).filter(l => l.t);
+function raceCost(r) {
+  const ent = r.txId ? data.tx.find(t => t.id === r.txId) : null, entry = ent ? +ent.amount || 0 : +r.fee || 0, seen = new Set(r.txId ? [r.txId] : []), by = { transport: 0, hotel: 0, other: 0 }; let trip = 0;
+  raceLinks(r).forEach(l => { if (seen.has(l.t.id)) return; seen.add(l.t.id); const a = +l.t.amount || 0; trip += a; by[l.k] = (by[l.k] || 0) + a; });
+  return { entry, logged: !!ent, trip: r2(trip), by, total: r2(entry + trip) };
+}
+function cpCalc(R) {
+  const out = []; let pk = 0, pt = tmin(R.start);
+  (R.cps || []).forEach(c => {
+    const o = {}, cot = tmin(c.cot), tg = tmin(c.tgt), km = +c.km || 0;
+    if (cot != null && tg != null) { let d = ((cot - tg) % 1440 + 1440) % 1440; if (d >= 720) d -= 1440; o.buf = d; }
+    if (tg != null && km > 0) { if (pt != null && km > pk) { const dt = ((tg - pt) % 1440 + 1440) % 1440; if (dt > 0) o.pace = fmtPace(dt * 60, km - pk); } pk = km; pt = tg; }
+    out.push(o);
+  });
+  return out;
+}
+function cpDerived(o) {
+  const b = o.buf == null ? '' : o.buf < 0 ? `<b class="text-rose-600">${X('Over COT by', 'Melebihi COT')} ${fmtDur(o.buf)}</b>` : o.buf < 30 ? `<b class="text-amber-600">${X('Tight buffer', 'Jarak selamat tipis')} ${fmtDur(o.buf)}</b>` : `<b class="text-emerald-600">${X('Buffer', 'Jarak selamat')} ${fmtDur(o.buf)}</b>`;
+  return [b, o.pace ? `${X('Leg pace', 'Kadar leg')} <b>${o.pace}</b>` : ''].filter(Boolean).join(' · ');
+}
+function logiSummary(r) {
+  const g = gearOf(r), b = bagOf(r), c = raceCost(r);
+  return `🧰 ${X('Logistics', 'Logistik')} · ${X('Gear', 'Gear')} ${g.filter(x => x.d).length}/${g.length} · ${X('Bag', 'Beg')} ${b.filter(x => x.d).length}/${b.length}${(r.cps || []).length ? ` · CP ${(r.cps || []).length}` : ''}${c.total > 0 ? ` · ${money(c.total)}` : ''}`;
+}
+const logiBtn = (r, dark) => `<button data-act="logi" data-id="${r.id}" data-nt class="w-full rounded-xl ${dark ? 'bg-white/15 text-white' : 'bg-slate-100 dark:bg-slate-800'} text-xs font-bold py-2 mb-1.5 active:scale-95 transition">${logiSummary(r)}</button>`;
+function crewText(R) {
+  const L = [], g = gearOf(R), b = bagOf(R), cp = R.cps || [];
+  L.push(`🏃 ${R.name} — ${R.date ? fmtDateY(R.date) : ''}${R.location ? ' · ' + R.location : ''}`);
+  L.push([`${X('Runner', 'Pelari')}: ${ownL(ownOf(R))}`, `${raceDist(R)}`, +R.elev ? elevL(R.elev) : '', R.start ? `${X('Start', 'Mula')} ${R.start}` : ''].filter(Boolean).join(' · '));
+  if (cp.length) { L.push('', `⏱ ${X('CHECKPOINTS (COT / Target)', 'PEMERIKSAAN (COT / Sasaran)')}`); cp.forEach(c => L.push(`${c.n || '—'} · ${+c.km ? c.km + 'km' : '—'}${+c.el ? ' · +' + c.el + 'm' : ''} · COT ${c.cot || '—'} · ${X('Target', 'Sasaran')} ${c.tgt || '—'}`)); }
+  L.push('', `🎒 ${X('DROP-BAG / CREW ITEMS', 'ITEM BEG / KRU')}`); b.forEach(x => L.push(`${x.d ? '[x]' : '[ ]'} ${gl(x.n)}`));
+  L.push('', `🧰 ${X('MANDATORY GEAR', 'PERALATAN WAJIB')}`); g.forEach(x => L.push(`${x.d ? '[x]' : '[ ]'} ${gl(x.n)}`));
+  [['collect', X('Collection / REPC', 'Pengambilan / REPC')], ['hotel', X('Lodging', 'Penginapan')], ['travel', X('Travel', 'Perjalanan')]].forEach(([k, l]) => { if (R[k]) L.push('', `${l}: ${R[k]}`); });
+  return L.join('\n');
+}
+function crewHtml(R) {
+  const g = gearOf(R), b = bagOf(R), cp = R.cps || [], e = esc, li = a => a.map(x => `<li>${x.d ? '☑' : '☐'} ${e(gl(x.n))}</li>`).join('');
+  return `<h1>${e(R.name)}</h1><div class="sub">${e(R.date ? fmtDateY(R.date) : '')}${R.location ? ' · ' + e(R.location) : ''} · ${e(raceDist(R))}${+R.elev ? ' · ' + e(elevL(R.elev)) : ''}${R.start ? ' · ' + X('Start', 'Mula') + ' ' + e(R.start) : ''} · ${e(ownL(ownOf(R)))}</div>
+    <h2>${X('Checkpoint / COT Pacing Sheet', 'Helaian Pacing Checkpoint / COT')}</h2>${cp.length ? `<table><tr><th>${X('Checkpoint', 'Checkpoint')}</th><th>km</th><th>+m</th><th>COT</th><th>${X('Target', 'Sasaran')}</th></tr>${cp.map(c => `<tr><td>${e(c.n || '')}</td><td>${e(c.km || '')}</td><td>${e(c.el || '')}</td><td>${e(c.cot || '')}</td><td>${e(c.tgt || '')}</td></tr>`).join('')}</table>` : '<p>—</p>'}
+    <h2>${X('Drop-Bag / Crew Items', 'Item Beg / Kru')}</h2><ul style="list-style:none;padding:0">${li(b)}</ul><h2>${X('Mandatory Gear', 'Peralatan Wajib')}</h2><ul style="list-style:none;padding:0">${li(g)}</ul>
+    ${[['collect', X('Collection / REPC', 'Pengambilan / REPC')], ['hotel', X('Lodging', 'Penginapan')], ['travel', X('Travel', 'Perjalanan')]].filter(([k]) => R[k]).map(([k, l]) => `<h2>${l}</h2><p style="white-space:pre-line">${e(R[k])}</p>`).join('')}`;
+}
+function logiHtml(R, linkOpen, linkKind) {
+  const g = gearOf(R), b = bagOf(R), cp = R.cps || [], cc = cpCalc(R), c = raceCost(R), links = raceLinks(R);
+  const list = (key, title, arr, ok) => { const dn = arr.filter(x => x.d).length, all = arr.length && dn === arr.length;
+    return `<div class="card space-y-1"><div class="flex items-center justify-between gap-2"><h3 class="font-bold text-sm">${title}</h3><span class="text-[11px] font-bold rounded-full px-2 py-0.5 ${all ? LVL.green : LVL.amber}">${dn}/${arr.length} ${X('ready', 'sedia')}</span></div>
+      ${arr.map((x, i) => `<div class="flex items-center gap-1"><button type="button" data-lg="tick" data-k="${key}" data-i="${i}" class="flex-1 min-w-0 flex items-center gap-3 py-1.5 text-left"><span class="w-5 h-5 rounded-md border-2 grid place-items-center shrink-0 ${x.d ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 dark:border-slate-600'}">${x.d ? '✓' : ''}</span><span class="text-sm ${x.d ? 'line-through opacity-60' : ''}">${esc(gl(x.n))}</span></button><button type="button" data-lg="rm" data-k="${key}" data-i="${i}" class="ibtn !w-8 !h-8 text-slate-400" aria-label="Remove">✕</button></div>`).join('')}
+      <div class="flex gap-3 pt-1"><button type="button" data-lg="add" data-k="${key}" class="text-xs font-semibold text-teal-600 dark:text-teal-400">+ ${X('Add item', 'Tambah item')}</button>${key === 'gear' ? `<button type="button" data-lg="ultra" class="text-xs font-semibold text-teal-600 dark:text-teal-400">+ ${X('Ultra essentials', 'Peralatan ultra asas')}</button>` : ''}</div>
+      <label class="flex items-center justify-between rounded-2xl bg-teal-50 dark:bg-teal-500/10 px-3 py-2 mt-1"><span class="text-sm font-semibold">✅ ${X('Verified Packed', 'Disahkan Sudah Dipek')}</span><input type="checkbox" data-lg="verify" data-k="${key}" class="w-5 h-5 accent-teal-600" ${ok ? 'checked' : ''}></label></div>`; };
+  const cpRow = (x, i) => `<div class="rounded-2xl border border-slate-200 dark:border-slate-700 p-2.5 space-y-2" data-cp="${i}"><div class="flex gap-2"><input data-f="n" class="input flex-1" maxlength="30" placeholder="CP${i + 1}" value="${esc(x.n || '')}"><button type="button" data-lg="cpDel" data-i="${i}" class="ibtn text-slate-400" aria-label="Remove">✕</button></div>
+      <div class="grid grid-cols-4 gap-1.5 text-[10px] font-semibold text-slate-500"><label>km<input data-f="km" class="input !px-2 !py-1.5 text-sm" inputmode="decimal" value="${esc(x.km || '')}"></label><label>+m<input data-f="el" class="input !px-2 !py-1.5 text-sm" inputmode="decimal" value="${esc(x.el || '')}"></label><label>COT<input data-f="cot" type="time" class="input !px-1 !py-1.5 text-sm" value="${esc(x.cot || '')}"></label><label>${X('Target', 'Sasaran')}<input data-f="tgt" type="time" class="input !px-1 !py-1.5 text-sm" value="${esc(x.tgt || '')}"></label></div>
+      <div class="text-xs" data-d="${i}">${cpDerived(cc[i] || {})}</div></div>`;
+  const note = (id, label, v, ph) => `<div><label class="lbl">${label}</label><textarea id="${id}" class="input" rows="2" maxlength="400" placeholder="${ph}">${esc(v || '')}</textarea></div>`;
+  return `<div class="space-y-4"><div class="text-sm text-slate-500">🏁 <b class="text-slate-900 dark:text-white">${esc(R.name)}</b>${R.date ? ' · ' + esc(fmtDateY(R.date)) : ''}</div>
+    ${list('gear', '🧰 ' + X('Mandatory Gear', 'Peralatan Wajib'), g, R.gearOk)}${list('bag', '🎒 ' + X('Drop-Bag / Crew', 'Beg Drop / Kru'), b, R.bagOk)}
+    <div class="card space-y-2"><div class="flex items-center justify-between gap-2"><h3 class="font-bold text-sm">⏱ ${X('Checkpoint / COT Pacing Sheet', 'Helaian Pacing Checkpoint / COT')}</h3><label class="text-[11px] font-semibold text-slate-500 flex items-center gap-1">${X('Start', 'Mula')}<input id="lgStart" type="time" class="input !px-1 !py-1 text-sm !w-auto" value="${esc(R.start || '')}"></label></div>
+      ${cp.map(cpRow).join('') || `<p class="text-xs text-slate-500">${X('Log each aid station with its official cut-off time (COT) and your target arrival.', 'Rekod setiap stesen bantuan dengan masa tutup rasmi (COT) dan sasaran ketibaan anda.')}</p>`}
+      <div class="flex flex-wrap gap-3"><button type="button" data-lg="cpAdd" class="text-xs font-semibold text-teal-600 dark:text-teal-400">+ ${X('Checkpoint', 'Checkpoint')}</button><button type="button" data-lg="cpFin" class="text-xs font-semibold text-teal-600 dark:text-teal-400">+ ${X('Finish', 'Garisan Penamat')}</button>${cp.length ? '' : `<button type="button" data-lg="cpQuick" class="text-xs font-semibold text-teal-600 dark:text-teal-400">${X('Quick add: CP1, CP2, Finish', 'Tambah pantas: CP1, CP2, Penamat')}</button>`}</div>
+      <div class="grid grid-cols-2 gap-2"><button type="button" data-lg="copy" class="btn-ghost text-sm">📋 ${X('Copy Crew Sheet', 'Salin Helaian Kru')}</button><button type="button" data-lg="print" class="btn-ghost text-sm">🖨 ${X('Print / PDF', 'Cetak / PDF')}</button></div></div>
+    <div class="card space-y-3"><h3 class="font-bold text-sm">🏨 ${X('Travel, Lodging & Collection', 'Perjalanan, Penginapan & Pengambilan')}</h3>
+      ${note('lgCollect', X('Race pack (REPC) / collection notes', 'Nota pengambilan pek larian (REPC)'), R.collect, X('Where, when, what to bring', 'Di mana, bila, apa dibawa'))}${note('lgHotel', X('Hotel check-in details', 'Butiran daftar masuk hotel'), R.hotel, X('Hotel, booking ref, check-in time', 'Hotel, rujukan tempahan, masa daftar masuk'))}${note('lgTravel', X('Transport notes', 'Nota pengangkutan'), R.travel, X('Drive / flight, parking, shuttle', 'Pandu / penerbangan, parkir, shuttle'))}</div>
+    <div class="card space-y-2"><h3 class="font-bold text-sm">💰 ${X('Total True Cost', 'Jumlah Kos Sebenar')}</h3>
+      <div class="flex items-center justify-between text-sm"><span>${X('Entry fee', 'Yuran penyertaan')}${c.logged ? ' ✓' : ''}</span><b>${money(c.entry)}</b></div>
+      ${links.map(l => `<div class="flex items-center gap-2 text-sm"><span class="chip">${costKL(l.k)}</span><span class="flex-1 min-w-0 truncate text-slate-500">${esc(fmtDateY(l.t.date))}${l.t.note ? ' · ' + esc(l.t.note) : ''}</span><b>${money(+l.t.amount || 0)}</b><button type="button" data-lg="unlink" data-id="${l.t.id}" class="ibtn !w-8 !h-8 text-slate-400" aria-label="Unlink">✕</button></div>`).join('')}
+      <div class="rounded-2xl bg-teal-50 dark:bg-teal-500/10 p-3 flex items-center justify-between"><span class="text-sm font-semibold">${X('Total True Cost (RM)', 'Jumlah Kos Sebenar (RM)')}</span><b class="text-lg">${money(c.total)}</b></div>
+      <div class="grid grid-cols-3 gap-1.5">${COST_K.map(([k]) => `<button type="button" data-lg="newcost" data-k="${k}" class="btn-ghost !px-2 text-xs">+ ${costKL(k)}</button>`).join('')}</div>
+      <button type="button" data-lg="linkToggle" class="text-xs font-semibold text-teal-600 dark:text-teal-400">${linkOpen ? X('Hide', 'Sembunyi') : X('Link an existing expense', 'Pautkan perbelanjaan sedia ada')}</button>
+      ${linkOpen ? `<div class="space-y-1.5"><div class="flex gap-1.5">${COST_K.map(([k]) => `<button type="button" data-lg="linkKind" data-k="${k}" class="chip ${k === linkKind ? 'chip-on' : ''}">${costKL(k)}</button>`).join('')}</div>${linkCands(R).map(t => `<button type="button" data-lg="link" data-id="${t.id}" class="w-full flex items-center gap-2 py-1.5 border-t border-slate-100 dark:border-slate-800 text-left text-sm"><span class="flex-1 min-w-0 truncate">${esc(fmtDateY(t.date))} · ${esc(catL(t.category))}${t.note ? ' · ' + esc(t.note) : ''}</span><b>${money(+t.amount || 0)}</b></button>`).join('') || `<p class="text-xs text-slate-500">${X('No recent unlinked expenses.', 'Tiada perbelanjaan terkini yang belum dipaut.')}</p>`}</div>` : ''}
+      <p class="hint">${X('Linked expenses are counted once and stay in Family Finance — nothing is duplicated.', 'Perbelanjaan yang dipaut dikira sekali dan kekal dalam Kewangan Keluarga — tiada pertindihan.')}</p></div></div>`;
+}
+function linkCands(R) {
+  const used = new Set(); data.races.forEach(r => { if (r.txId) used.add(r.txId); (r.costLinks || []).forEach(l => used.add(l.tx)); }); (R.costLinks || []).forEach(l => used.add(l.tx)); if (R.txId) used.add(R.txId);
+  const from = ymd(new Date(Date.now() - 150 * 864e5));
+  return data.tx.filter(t => t.type === 'expense' && t.date >= from && !used.has(t.id)).slice(0, 25);
+}
+function openLogiSheet(id, seed) {
+  const base = seed || raceById(id); if (!base) return;
+  let R = clone(base), linkOpen = false, linkKind = 'other';
+  const save = () => { R.updatedAt = Date.now(); R.updatedBy = me; store.put('races', R); };
+  const title = () => X('Race-Day Logistics', 'Logistik Hari Perlumbaan');
+  openSheet(title(), `<div id="logiWrap" data-nt>${logiHtml(R, linkOpen, linkKind)}</div>`, root => {
+    const wrap = root.querySelector('#logiWrap'), draw = () => { wrap.innerHTML = logiHtml(R, linkOpen, linkKind); const h = root.querySelector('h2'); if (h) h.textContent = title(); icons(); };
+    window._logiRefresh = draw;
+    const upd = () => { const cc = cpCalc(R); wrap.querySelectorAll('[data-d]').forEach(el => { el.innerHTML = cpDerived(cc[+el.dataset.d] || {}); }); };
+    const lst = k => k === 'gear' ? (R.gear = gearOf(R)) : (R.bag = bagOf(R));
+    const addCp = (n, km, el) => { (R.cps = R.cps || []).push({ n, km: km || '', el: el || '', cot: '', tgt: '' }); save(); draw(); };
+    wrap.addEventListener('click', e => {
+      const b = e.target.closest('[data-lg]'); if (!b) return; const a = b.dataset.lg, k = b.dataset.k, i = +b.dataset.i;
+      if (a === 'tick') { const L = lst(k); L[i] = { ...L[i], d: !L[i].d }; save(); draw(); }
+      else if (a === 'rm') { const L = lst(k); L.splice(i, 1); save(); draw(); }
+      else if (a === 'add') { const n = (prompt(X('Item name', 'Nama item')) || '').trim().slice(0, 40); if (n) { lst(k).push({ n, d: false }); save(); draw(); } }
+      else if (a === 'ultra') { const L = lst('gear'), have = new Set(L.map(x => x.n.toLowerCase())); ULTRA0.forEach(n => { if (!have.has(n.toLowerCase())) L.push({ n, d: false }); }); save(); draw(); }
+      else if (a === 'verify') { R[k + 'Ok'] = !R[k + 'Ok']; save(); draw(); }
+      else if (a === 'cpAdd') addCp('CP' + ((R.cps || []).filter(x => /^CP/i.test(x.n || '')).length + 1));
+      else if (a === 'cpFin') addCp(X('Finish', 'Penamat'), distKm(R) || '', +R.elev || '');
+      else if (a === 'cpQuick') { R.cps = [{ n: 'CP1', km: '', el: '', cot: '', tgt: '' }, { n: 'CP2', km: '', el: '', cot: '', tgt: '' }, { n: X('Finish', 'Penamat'), km: distKm(R) || '', el: +R.elev || '', cot: '', tgt: '' }]; save(); draw(); }
+      else if (a === 'cpDel') { R.cps.splice(i, 1); save(); draw(); }
+      else if (a === 'copy') copyText(crewText(R), X('Crew sheet copied', 'Helaian kru disalin'));
+      else if (a === 'print') { const pa = $('#printArea'), old = document.title; pa.innerHTML = crewHtml(R); document.title = (R.name || 'race') + ' crew sheet'; setTimeout(() => { window.print(); setTimeout(() => { document.title = old; pa.innerHTML = ''; }, 800); }, 60); }
+      else if (a === 'newcost') {
+        openExpenseSheet({ title: `${X('Race Trip Cost', 'Kos Perjalanan Larian')} · ${costKL(k)}`, info: `🏁 <b class="text-slate-900 dark:text-white" data-nt>${esc(R.name)}</b>`, category: 'Sports & Hobbies', note: `Race Trip (${k}): ${R.name}`, nt: { k: 'racecost', i: R.id, c: k }, cta: X('Log Expense', 'Log Perbelanjaan'),
+          onDone: tx => { if (tx) { R.costLinks = (R.costLinks || []).concat([{ tx: tx.id, k }]); save(); doneToast(tx); } setTimeout(() => openLogiSheet(id, R), 250); } });
+      }
+      else if (a === 'linkToggle') { linkOpen = !linkOpen; draw(); }
+      else if (a === 'linkKind') { linkKind = k; draw(); }
+      else if (a === 'link') { R.costLinks = (R.costLinks || []).concat([{ tx: b.dataset.id, k: linkKind }]); save(); toast(X('Linked', 'Dipaut'), 'success'); draw(); }
+      else if (a === 'unlink') { R.costLinks = (R.costLinks || []).filter(l => l.tx !== b.dataset.id); save(); draw(); }
+    });
+    wrap.addEventListener('change', e => {
+      const t = e.target, row = t.closest('[data-cp]');
+      if (row && t.dataset.f) { const x = R.cps[+row.dataset.cp]; if (x) { x[t.dataset.f] = (t.dataset.f === 'km' || t.dataset.f === 'el') ? (t.value.trim() === '' ? '' : String(parseAmt(t.value) || '')) : t.value.trim(); save(); upd(); } }
+      else if (t.id === 'lgStart') { R.start = t.value; save(); upd(); }
+      else if (t.id === 'lgCollect') { R.collect = t.value.trim(); save(); }
+      else if (t.id === 'lgHotel') { R.hotel = t.value.trim(); save(); }
+      else if (t.id === 'lgTravel') { R.travel = t.value.trim(); save(); }
+    });
+    icons();
+  });
+}
+
+/* ---------- Registration Watchlist ---------- */
+const WSTAT = [['watching', 'Watching', 'Memantau'], ['registered', 'Registered', 'Berdaftar'], ['skipped', 'Skipped', 'Dilangkau']];
+const wStatL = k => { const a = WSTAT.find(x => x[0] === k) || WSTAT[0]; return X(a[1], a[2]); };
+const wDist = w => w.dist === 'Custom' ? (w.customDist ? w.customDist + 'km' : 'Custom') : (w.dist || '—');
+function watchState(w) {
+  if (w.status !== 'watching') return null;
+  if (w.date && w.date < todayStr()) return { k: 'past', lvl: 'none', n: 9999 };
+  if (w.deadline) { const n = daysTo(w.deadline); if (n < 0) return { k: 'passed', lvl: 'red', n }; if (n <= 7) return { k: 'close', lvl: n <= 2 ? 'red' : 'amber', n }; }
+  if (w.opens) { const n = daysTo(w.opens); if (n >= 0 && n <= 7) return { k: 'open', lvl: n <= 1 ? 'red' : 'amber', n }; if (n < 0) return { k: 'isopen', lvl: 'none', n }; }
+  return { k: 'ok', lvl: 'none', n: 9999 };
+}
+function wMsg(s) {
+  const n = s.n;
+  if (s.k === 'passed') return X('Deadline Passed', 'Tarikh Luput');
+  if (s.k === 'close') return n === 0 ? X('Registration closes today', 'Pendaftaran ditutup hari ini') : n === 1 ? X('Registration closes tomorrow', 'Pendaftaran ditutup esok') : X(`Registration closes in ${n} days`, `Pendaftaran ditutup dalam ${n} hari`);
+  if (s.k === 'open') return n === 0 ? X('Registration opens today', 'Pendaftaran dibuka hari ini') : n === 1 ? X('Registration opens tomorrow', 'Pendaftaran dibuka esok') : X(`Registration opens in ${n} days`, `Pendaftaran dibuka dalam ${n} hari`);
+  if (s.k === 'isopen') return X('Registration open', 'Pendaftaran dibuka');
+  return '';
+}
+function watchAlerts() {
+  return data.rwatch.filter(w => !ownMuted(w)).map(w => ({ w, s: watchState(w) })).filter(x => x.s && ['passed', 'close', 'open'].includes(x.s.k));
+}
+function watchCard(w) {
+  const s = watchState(w), act = w.status === 'watching', alert = s && ['passed', 'close', 'open'].includes(s.k), msg = s ? wMsg(s) : '';
+  return `<div class="card space-y-2" data-nt><div class="flex items-center gap-2"><button data-act="editWatch" data-id="${w.id}" class="flex-1 min-w-0 text-left"><div class="font-bold truncate">${esc(w.name)} ${ownBadge(w)}</div><div class="text-xs text-slate-500 truncate">${w.date ? esc(fmtDateY(w.date)) : ''}${w.location ? ' · ' + esc(w.location) : ''}</div></button>
+      ${alert ? `<span class="text-[11px] font-bold rounded-full px-2 py-0.5 whitespace-nowrap ${LVL[s.lvl]}">${esc(msg)}</span>` : act && msg ? `<span class="text-[11px] font-bold rounded-full px-2 py-0.5 whitespace-nowrap ${LVL.green}">${esc(msg)}</span>` : `<span class="chip">${esc(wStatL(w.status))}</span>`}</div>
+    <div class="flex flex-wrap gap-1.5 text-xs"><span class="chip">${esc(terrL(terr(w)) === 'Trail' ? X('Trail', 'Denai') : X('Road', 'Jalan raya'))}</span><span class="chip">${esc(wDist(w))}</span>${+w.fee ? `<span class="chip">${X('Est.', 'Anggaran')} ${money(+w.fee)}</span>` : ''}${w.opens ? `<span class="chip">${X('Opens', 'Dibuka')} ${esc(fmtDateY(w.opens))}</span>` : ''}${w.deadline ? `<span class="chip">${X('Closes', 'Tutup')} ${esc(fmtDateY(w.deadline))}</span>` : ''}</div>
+    ${w.note ? `<p class="text-xs text-slate-500 whitespace-pre-line">${esc(w.note)}</p>` : ''}
+    <div class="flex gap-1.5">${act ? `<button data-act="wlReg" data-id="${w.id}" class="flex-1 rounded-xl bg-teal-600 text-white text-xs font-bold py-2 active:scale-95 transition">✓ ${X('Mark Registered', 'Tandakan Berdaftar')}</button><button data-act="wlSkip" data-id="${w.id}" class="flex-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold py-2 active:scale-95 transition">${X('Dismiss / Not Registering', 'Tolak / Tidak Mendaftar')}</button>`
+      : `<button data-act="wlBack" data-id="${w.id}" class="flex-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold py-2 active:scale-95 transition">${X('Watch again', 'Pantau semula')}</button>`}<button data-act="wlDel" data-id="${w.id}" class="ibtn !w-9 !h-9" aria-label="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></div>`;
+}
+function viewWatch() {
+  const key = w => w.deadline || w.opens || w.date || '9', all = data.rwatch.filter(ownVis).sort((a, b) => key(a).localeCompare(key(b))), act = all.filter(w => w.status === 'watching'), done = all.filter(w => w.status !== 'watching');
+  let h = `<div data-nt><div class="flex items-center justify-between mb-2"><h3 class="sec !mb-0">📝 ${X('Registration Watchlist', 'Senarai Pantau Pendaftaran')}</h3><button data-act="addWatch" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>${X('Watch race', 'Pantau')}</button></div>`;
+  h += act.length ? act.map(watchCard).join('') : `<div class="card text-center text-sm text-slate-500 py-5">${X('Track races you plan to enter and get reminded before registration opens or closes.', 'Jejak larian yang anda rancang sertai dan dapat peringatan sebelum pendaftaran dibuka atau ditutup.')}</div>`;
+  if (done.length) h += `<button data-act="wlAll" class="text-xs font-semibold text-slate-500 px-1 mt-1">${ui.wlAll ? X('Hide', 'Sembunyi') : X('Show', 'Papar')} ${X('registered / skipped', 'berdaftar / dilangkau')} (${done.length})</button>${ui.wlAll ? done.map(watchCard).join('') : ''}`;
+  return h + '</div>';
+}
+function openWatchSheet(w) {
+  const edit = !!w; w = w || { dist: '21.1km', status: 'watching' }; let dist = w.dist || '21.1km', status = w.status || 'watching', owner = ownOf(w), terrain = terr(w);
+  const body = `<form id="wfForm" class="space-y-4" data-nt><div><label class="lbl">${X('Event name', 'Nama acara')}</label><input id="wfName" class="input" maxlength="80" value="${esc(w.name || '')}"></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl">${X('Race date', 'Tarikh larian')}</label><input id="wfDate" type="date" class="input" value="${w.date || ''}"></div><div><label class="lbl">${X('Location', 'Lokasi')}</label><input id="wfLoc" class="input" maxlength="60" value="${esc(w.location || '')}"></div></div>
+    <div><label class="lbl">${X('Runner', 'Pelari')}</label>${ownSeg('wfOwn', owner)}</div>
+    <div><label class="lbl">${X('Terrain', 'Rupa bumi')}</label>${SEGH('wfTer', [['road', X('Road', 'Jalan raya')], ['trail', X('Trail', 'Denai')]], terrain)}</div>
+    <div><label class="lbl">${X('Distance', 'Jarak')}</label><div id="wfDist" class="flex flex-wrap gap-1.5"></div><input id="wfCust" class="input mt-2 hidden" inputmode="decimal" placeholder="km" value="${esc(w.customDist || '')}"></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl">${X('Registration opens (optional)', 'Pendaftaran dibuka (pilihan)')}</label><input id="wfOpen" type="date" class="input" value="${w.opens || ''}"></div><div><label class="lbl">${X('Deadline (optional)', 'Tarikh tutup (pilihan)')}</label><input id="wfDead" type="date" class="input" value="${w.deadline || ''}"></div></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl">${X('Fee estimate (RM)', 'Anggaran yuran (RM)')}</label><input id="wfFee" class="input" inputmode="decimal" placeholder="0.00" value="${+w.fee ? w.fee : ''}"></div><div><label class="lbl">${X('Note / link', 'Nota / pautan')}</label><input id="wfNote" class="input" maxlength="200" value="${esc(w.note || '')}"></div></div>
+    <div><label class="lbl">Status</label>${SEGH('wfSt', WSTAT.map(([k, e, b]) => [k, X(e, b)]), status)}</div>
+    <div class="flex gap-2">${edit ? '<button type="button" id="wfDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? X('Save Changes', 'Simpan Perubahan') : X('Add to Watchlist', 'Tambah ke Senarai')}</button></div></form>`;
+  openSheet(edit ? X('Edit Watchlist Race', 'Edit Larian Dipantau') : X('Watch a Race', 'Pantau Larian'), body, root => {
+    const q = x => root.querySelector(x), sync = () => { q('#wfDist').innerHTML = DISTS.map(d => `<button type="button" data-d="${d}" class="chip ${d === dist ? 'chip-on' : ''}">${d === 'Custom' ? 'Custom km' : d}</button>`).join(''); q('#wfCust').classList.toggle('hidden', dist !== 'Custom'); };
+    q('#wfDist').onclick = e => { const b = e.target.closest('[data-d]'); if (b) { dist = b.dataset.d; sync(); } }; segBind(root, 'wfOwn', () => owner, v => owner = v); segBind(root, 'wfTer', () => terrain, v => terrain = v); segBind(root, 'wfSt', () => status, v => status = v); sync();
+    q('#wfForm').onsubmit = e => { e.preventDefault(); const name = q('#wfName').value.trim(); if (!name) return toast(X('Name the event', 'Namakan acara'), 'error'); if (!q('#wfDate').value) return toast(X('Set the race date', 'Tetapkan tarikh larian'), 'error');
+      if (q('#wfOpen').value && q('#wfDead').value && q('#wfOpen').value > q('#wfDead').value) return toast(X('Opening date is after the deadline', 'Tarikh dibuka selepas tarikh tutup'), 'error');
+      store.put('rwatch', { ...(edit ? w : {}), id: edit ? w.id : uid(), name, date: q('#wfDate').value, location: q('#wfLoc').value.trim(), owner, terrain, dist, customDist: dist === 'Custom' ? q('#wfCust').value.trim() : '', opens: q('#wfOpen').value, deadline: q('#wfDead').value, fee: parseAmt(q('#wfFee').value) || 0, note: q('#wfNote').value.trim(), status, createdAt: edit ? w.createdAt || Date.now() : Date.now(), updatedAt: Date.now(), updatedBy: me }); closeSheet(); toast(X('Saved', 'Disimpan'), 'success'); };
+    const d = q('#wfDel'); if (d) d.onclick = () => { if (!confirm(X('Delete this watchlist race?', 'Padam larian ini daripada senarai?'))) return; store.del('rwatch', w.id); closeSheet(); toast(X('Deleted', 'Dipadam')); };
+  });
+}
+function openWatchReg(w) {
+  const hasRace = !!(w.raceId && raceById(w.raceId));
+  const body = `<form id="wrForm" class="space-y-4" data-nt><div class="text-sm">🏁 <b>${esc(w.name)}</b> · ${esc(fmtDateY(w.date))}</div>
+    ${hasRace ? '' : `<label class="flex items-center gap-2 text-sm"><input id="wrRace" type="checkbox" checked class="w-5 h-5 accent-teal-600">${X('Add to Upcoming Races', 'Tambah ke Larian Akan Datang')}</label>`}
+    <div><label class="lbl">${X('Entry fee paid (RM)', 'Yuran penyertaan dibayar (RM)')}</label><input id="wrAmt" class="input" inputmode="decimal" placeholder="0.00" value="${+w.fee ? w.fee : ''}"></div>
+    <div id="wrLogBox" class="space-y-3"><label class="flex items-center gap-2 text-sm"><input id="wrFee" type="checkbox" checked class="w-5 h-5 accent-teal-600">${X('Log entry fee to Family Finance (Sports & Hobbies)', 'Log yuran ke Kewangan Keluarga (Sukan & Hobi)')}</label><div id="wrPay">${payHtml(X('Paid with', 'Dibayar dengan'))}</div></div>
+    <button type="submit" class="btn-primary w-full !py-3.5">✓ ${X('Mark Registered', 'Tandakan Berdaftar')}</button></form>`;
+  openSheet(X('Mark Registered', 'Tandakan Berdaftar'), body, root => {
+    const q = x => root.querySelector(x), st = { bucket: lastPay().bucket, source: lastPay().source }; payBind(root, st);
+    const sync = () => q('#wrLogBox').classList.toggle('hidden', !(parseAmt(q('#wrAmt').value) > 0)); q('#wrAmt').oninput = sync; sync();
+    q('#wrForm').onsubmit = e => { e.preventDefault(); const amt = parseAmt(q('#wrAmt').value) || 0, doRace = !!(q('#wrRace') && q('#wrRace').checked), doLog = amt > 0 && q('#wrFee').checked;
+      if (doLog && !st.source) return toast(X('Pick the account you paid with', 'Pilih akaun pembayaran'), 'error');
+      const rid = hasRace ? w.raceId : (doRace ? uid() : ''); let tx = null;
+      if (doLog) { const sa = acct(st.source); ensureType('expense', 'Sports & Hobbies'); tx = { id: uid(), type: 'expense', amount: amt, category: canonType('expense', 'Sports & Hobbies'), note: `Race Entry: ${w.name}`, date: todayStr(), bucket: sa ? sa.kind : st.bucket, source: st.source, loggedBy: me, createdAt: Date.now(), updatedAt: Date.now(), updatedBy: me }; if (rid) tx.nt = { k: 'race', i: rid }; saveTx(tx); }
+      if (doRace) { const rec = { id: rid, name: w.name, date: w.date, location: w.location || '', dist: w.dist || '21.1km', customDist: w.customDist || '', target: '', status: 'registered', prevSt: 'registered', owner: ownOf(w), terrain: terr(w), elev: 0, fee: amt || +w.fee || 0, gear: GEAR0.map(n => ({ n, d: false })), fromWatch: w.id, createdAt: Date.now(), updatedAt: Date.now(), updatedBy: me }; if (tx) rec.txId = tx.id; store.put('races', rec); }
+      store.put('rwatch', { ...w, status: 'registered', raceId: rid, regAt: todayStr(), updatedAt: Date.now(), updatedBy: me }); closeSheet();
+      if (tx) doneToast(tx); else toast(doRace ? X('Registered · added to Upcoming Races', 'Berdaftar · ditambah ke Larian Akan Datang') : X('Marked registered', 'Ditanda berdaftar'), 'success'); };
+  });
+}
+
 function viewPkl() {
   const L = data.pkl.filter(ownVis).sort((a, b) => (b.date || '').localeCompare(a.date || '')), y = String(new Date().getFullYear()), mo = todayStr().slice(0, 7), net = r => r2((+r.gross || 0) - (+r.reimb || 0)), sum = (f, k) => r2(L.filter(f).reduce((s, r) => s + k(r), 0));
   let h = `<div class="flex items-center justify-between"><h3 class="sec !mb-0">Sessions &amp; Gear</h3><button data-act="addPkl" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>Session</button></div>
@@ -3958,6 +4225,7 @@ function sportAlerts() {
   const out = [];
   data.races.filter(r => !raceOut(r) && r.date && !ownMuted(r)).forEach(r => { const n = raceDays(r); if (n >= 0 && n <= 30) out.push({ lvl: n <= 7 ? 'red' : 'amber', text: `${r.name}: ${n === 0 ? 'race today' : n === 1 ? 'race tomorrow' : `race in ${n} days`}` }); });
   data.shoes.filter(s => !s.retired && shoePct(s) >= 80 && !ownMuted(s)).forEach(s => out.push({ lvl: shoePct(s) >= 100 ? 'red' : 'amber', text: `${s.model}: ${Math.round(shoePct(s))}% of lifespan used` }));
+  watchAlerts().forEach(({ w, s: ws }) => out.push({ lvl: ws.lvl, text: `${w.name}: ${wMsg(ws)}` }));
   return out;
 }
 function sportRaceAlerts() {
@@ -3967,6 +4235,7 @@ function sportRaceAlerts() {
     if (r.status === 'pending') out.push({ lvl, n, node: `${nm_} · <span>Registration: Pending</span>` });
     else if (r.status !== 'target' && n <= 14) out.push({ lvl, n, node: `${nm_} · <span>${n === 0 ? 'Race today' : n === 1 ? 'Race tomorrow' : `Race in ${n} days`}</span>` });
   });
+  watchAlerts().forEach(({ w, s: ws }) => out.push({ lvl: ws.lvl, n: ws.n, node: `<span data-nt>${esc(w.name)}</span> · <span data-nt>${esc(wMsg(ws))}</span>` }));
   return out;
 }
 function gearBlock(r, dark) {
@@ -3976,7 +4245,7 @@ function gearBlock(r, dark) {
 }
 function raceBtns(r, up, dark) {
   const b = dark ? 'bg-white/15 text-white' : 'bg-slate-100 dark:bg-slate-800';
-  return `<div class="flex gap-1.5">${up ? `<button data-act="raceIcs" data-id="${r.id}" class="flex-1 rounded-xl ${b} text-xs font-bold py-2 active:scale-95 transition">+ Add to Calendar</button>` : ''}<button data-act="raceOut" data-id="${r.id}" class="flex-1 rounded-xl ${dark ? 'bg-white text-teal-800' : 'bg-teal-600 text-white'} text-xs font-bold py-2 active:scale-95 transition">Log Outcome / Update Status</button></div>`;
+  return logiBtn(r, dark) + `<div class="flex gap-1.5">${up ? `<button data-act="raceIcs" data-id="${r.id}" class="flex-1 rounded-xl ${b} text-xs font-bold py-2 active:scale-95 transition">+ Add to Calendar</button>` : ''}<button data-act="raceOut" data-id="${r.id}" class="flex-1 rounded-xl ${dark ? 'bg-white text-teal-800' : 'bg-teal-600 text-white'} text-xs font-bold py-2 active:scale-95 transition">Log Outcome / Update Status</button></div>`;
 }
 function raceHero(r) {
   const n = raceDays(r), lab = n === 0 ? 'Today!' : n <= 7 ? 'Race Week!' : `In ${n} Days`;
@@ -4028,7 +4297,7 @@ function viewRun() {
   const mons = []; rest.forEach(r => { const k = r.date.slice(0, 7); let g = mons.find(x => x[0] === k); if (!g) mons.push(g = [k, []]); g[1].push(r); });
   mons.forEach(([k, a]) => { h += `<h4 class="text-xs font-bold text-slate-500 uppercase tracking-wide mt-3 mb-1.5" data-nt>${esc(monthLabel(k))}</h4>${a.map(raceCard).join('')}`; });
   if (wait.length) h += `<h4 class="text-xs font-bold text-slate-500 uppercase tracking-wide mt-3 mb-1.5">Awaiting Result</h4>${wait.map(raceCard).join('')}`;
-  h += `</div><div><div class="flex items-center justify-between mb-2"><h3 class="sec !mb-0">Race History &amp; PRs</h3><button data-act="addPast" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>Past race</button></div>${prPanel()}${hist.length ? hist.map(raceCard).join('') : '<p class="text-sm text-slate-400 px-1">No finished races yet.</p>'}</div>`;
+  h += `</div>${viewWatch()}<div><div class="flex items-center justify-between mb-2"><h3 class="sec !mb-0">Race History &amp; PRs</h3><button data-act="addPast" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>Past race</button></div>${prPanel()}${hist.length ? hist.map(raceCard).join('') : '<p class="text-sm text-slate-400 px-1">No finished races yet.</p>'}</div>`;
   const act = data.shoes.filter(s => !s.retired && ownVis(s)), ret = data.shoes.filter(s => s.retired && ownVis(s));
   h += `<div><div class="flex items-center justify-between mb-2"><h3 class="sec !mb-0">Running Shoes</h3><button data-act="addShoe" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>Shoe</button></div>`;
   h += !data.shoes.length ? `<div class="card text-center py-6"><p class="text-sm text-slate-500">Track mileage and know when to rotate or replace your shoes.</p><button data-act="quickShoes" class="btn-primary w-full mt-3">Quick add: Trail shoes + Road shoes</button></div>` : act.map(shoeCard).join('');
@@ -4273,8 +4542,8 @@ function studyRev(d) {
 /* ---------- Full-suite backup & restore ---------- */
 const BK = [['transactions', 'tx', 'Transactions'], ['recurringBills', 'bills', 'Recurring bills'], ['savingsGoals', 'goals', 'Savings goals'], ['goalContributions', 'contribs', 'Goal contributions'], ['accounts', 'accounts', 'Accounts'], ['splits', 'splits', 'Split bills'],
   ['vehicles', 'vehicles', 'Vehicles'], ['vehicleLogs', 'vlogs', 'Vehicle logs'], ['kids', 'kids', 'Kids profiles'], ['kidFees', 'kidlogs', 'School & activity items'], ['examResults', 'exams', 'Exam results'], ['quizLogs', 'quizzes', 'Quiz & study logs'], ['shoppingList', 'shop', 'Shopping items'],
-  ['properties', 'houses', 'Properties'], ['homeMaintenance', 'hitems', 'Renewals & maintenance'], ['homeProjects', 'hprojects', 'Renovation projects'], ['sportsRaces', 'races', 'Races'], ['runningShoes', 'shoes', 'Running shoes'], ['pickleballLogs', 'pkl', 'Pickleball logs']];
-const BK_GROUPS = [['Family Finance', ['tx', 'splits', 'bills', 'goals', 'contribs', 'accounts']], ['Vehicle Garage', ['vehicles', 'vlogs']], ['Kids & Family', ['kids', 'kidlogs', 'exams', 'quizzes']], ['Shared Shopping List', ['shop']], ['Home & Property Hub', ['houses', 'hitems', 'hprojects']], ['Sports & Race Hub', ['races', 'shoes', 'pkl']]];
+  ['properties', 'houses', 'Properties'], ['homeMaintenance', 'hitems', 'Renewals & maintenance'], ['homeProjects', 'hprojects', 'Renovation projects'], ['sportsRaces', 'races', 'Races'], ['runningShoes', 'shoes', 'Running shoes'], ['pickleballLogs', 'pkl', 'Pickleball logs'], ['raceWatchlist', 'rwatch', 'Race registration watchlist']];
+const BK_GROUPS = [['Family Finance', ['tx', 'splits', 'bills', 'goals', 'contribs', 'accounts']], ['Vehicle Garage', ['vehicles', 'vlogs']], ['Kids & Family', ['kids', 'kidlogs', 'exams', 'quizzes']], ['Shared Shopping List', ['shop']], ['Home & Property Hub', ['houses', 'hitems', 'hprojects']], ['Sports & Race Hub', ['races', 'rwatch', 'shoes', 'pkl']]];
 function buildBackup(opts) {
   const o = { app: 'family-finance-tracker', version: 2, exportedAt: new Date().toISOString() };
   BK.forEach(([ek, c]) => o[ek] = bkCur(c));
@@ -4374,6 +4643,15 @@ function repSports(tf) {
     rows: Object.values(B).sort((a, b) => (a.t === b.t ? 0 : a.t === 'road' ? -1 : 1) || a.km - b.km).map(b => { const r = b.best, k = +r.actKm || distKm(r), e = +r.actElev || +r.elev; return [`${X(terrL(b.t), b.t === 'trail' ? 'Denai' : 'Jalan Raya')} ${b.d}`, '🏆 ' + fmtHMS(r.finSec), fmtPace(r.finSec, k) || '—', e ? elevL(e) : '—', r.date]; }) });
   S_.push({ h: X('Chronological Race Log', 'Log Larian Mengikut Kronologi'), head: [X('Date', 'Tarikh'), X('Event', 'Acara'), X('Owner', 'Pemilik'), X('Terrain', 'Rupa Bumi'), X('Distance', 'Jarak'), X('Elevation', 'Ketinggian'), X('Status', 'Status'), X('Time', 'Masa'), X('Pace', 'Kadar Lari'), X('Shoe', 'Kasut'), X('Notes', 'Nota')],
     rows: RR.map(r => { const o = raceOut(r), k = +r.actKm || distKm(r), sh = r.shoeId && shoeById(r.shoeId), e = +r.actElev || +r.elev; return [r.date, r.name, ownL(ownOf(r)) === 'Shared' ? X('Shared', 'Bersama') : nm(ownOf(r)), X(terrL(terr(r)), terr(r) === 'trail' ? 'Denai' : 'Jalan Raya'), raceDist(r), e ? elevL(e) : '—', o ? outX(o) : (r.status === 'pending' ? X('Registration: Pending', 'Pendaftaran: Belum Selesai') : r.status === 'target' ? X('Target', 'Sasaran') : X('Upcoming', 'Akan Datang')), r.fin || '—', r.finSec ? fmtPace(r.finSec, k) : '—', sh ? sh.model : '—', r.feel || '']; }) });
+  { const tot = RR.reduce((a, r) => a + raceCost(r).total, 0);
+    S_.push({ h: X('Race-Day Logistics & True Cost', 'Logistik Hari Perlumbaan & Kos Sebenar'), kv: [[X('Total True Cost (races in period)', 'Jumlah Kos Sebenar (larian dalam tempoh)'), M(tot)]],
+      head: [X('Date', 'Tarikh'), X('Event', 'Acara'), X('Mandatory Gear', 'Peralatan Wajib'), X('Drop-Bag / Crew', 'Beg / Kru'), X('Checkpoints', 'Checkpoint'), X('Entry (RM)', 'Yuran (RM)'), X('Trip (RM)', 'Perjalanan (RM)'), X('True Cost (RM)', 'Kos Sebenar (RM)')],
+      rows: RR.map(r => { const c = raceCost(r), g = gearOf(r), b = bagOf(r); return [r.date, r.name, `${g.filter(x => x.d).length}/${g.length}${r.gearOk ? ' ✓' : ''}`, `${b.filter(x => x.d).length}/${b.length}${r.bagOk ? ' ✓' : ''}`, String((r.cps || []).length), M(c.entry), M(c.trip), M(c.total)]; }) });
+    const cpr = []; RR.forEach(r => (r.cps || []).forEach(c => cpr.push([r.name, c.n || '', c.km || '—', c.el ? '+' + c.el : '—', c.cot || '—', c.tgt || '—'])));
+    if (cpr.length) S_.push({ h: X('Checkpoint / COT Pacing Sheets', 'Helaian Pacing Checkpoint / COT'), head: [X('Event', 'Acara'), X('Checkpoint', 'Checkpoint'), 'km', '+m', 'COT', X('Target', 'Sasaran')], rows: cpr });
+    const wl = data.rwatch.filter(ownVis).filter(w => inTf(tf, w.date)).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    S_.push({ h: X('Registration Watchlist', 'Senarai Pantau Pendaftaran'), head: [X('Race Date', 'Tarikh Larian'), X('Event', 'Acara'), X('Owner', 'Pemilik'), X('Terrain & Distance', 'Rupa Bumi & Jarak'), X('Opens', 'Dibuka'), X('Deadline', 'Tarikh Tutup'), X('Fee Est. (RM)', 'Anggaran Yuran (RM)'), X('Status', 'Status')],
+      rows: wl.map(w => [w.date, w.name, ownOf(w) === 'shared' ? X('Shared', 'Bersama') : nm(ownOf(w)), `${terr(w) === 'trail' ? X('Trail', 'Denai') : X('Road', 'Jalan Raya')} ${wDist(w)}`, w.opens || '—', w.deadline || '—', M(+w.fee || 0), wStatL(w.status)]) }); }
   S_.push({ h: X('Running Shoe Mileage Snapshot (now)', 'Gambaran Jarak Kasut Lari (kini)'), head: [X('Shoe', 'Kasut'), X('Terrain', 'Rupa Bumi'), X('Mileage', 'Jarak'), X('Lifespan', 'Jangka Hayat'), X('Status', 'Status')],
     rows: data.shoes.filter(ownVis).map(s => { const p = shoePct(s); return [s.model, X(s.cat === 'trail' ? 'Trail' : 'Road', s.cat === 'trail' ? 'Denai' : 'Jalan Raya'), `${r2(+s.km || 0)} / ${+s.max} km`, Math.round(p) + '%', s.retired ? X('Retired', 'Bersara') : p >= 80 ? X('Replace Soon', 'Tukar Tidak Lama Lagi') : X('Active', 'Aktif')]; }) });
   const g = r2(pk.reduce((t, r) => t + (+r.gross || 0), 0)), c = r2(pk.reduce((t, r) => t + (+r.reimb || 0), 0));
@@ -4866,7 +5144,7 @@ const HELP = [
     ['▲ / ▼ arrows compare a subject with the previous scored exam. Subject Trend shows the pattern over time.', 'Anak panah ▲ / ▼ membandingkan subjek dengan peperiksaan bermarkah sebelumnya. Subject Trend menunjukkan corak dari semasa ke semasa.'],
     ['Log Quiz: enter Correct / Total to track quiz scores.', 'Log Quiz: masukkan Betul / Jumlah untuk menjejak skor kuiz.'],
     ['Set a weekly study goal, log revision sessions and keep your streak going.', 'Tetapkan matlamat belajar mingguan, log sesi ulang kaji dan kekalkan streak anda.'] ] },
-  { id: 'sports', ico: '🏅', c: ['Sports', 'Sukan'], k: 'sports race lumba run marathon dnf dns outcome pace shoe mileage kasut pr personal record target ics calendar kalendar pickleball elevation husband wife shared',
+  { id: 'sports', ico: '🏅', c: ['Sports', 'Sukan'], k: 'sports race lumba run marathon dnf dns outcome pace shoe mileage kasut pr personal record target ics calendar kalendar pickleball elevation husband wife shared logistics logistik cot cut-off checkpoint drop bag crew kru mandatory gear watchlist pantau registration pendaftaran deadline tarikh luput true cost kos sebenar hotel',
     t: ['Sports & Race Hub', 'Hab Sukan & Perlumbaan'], s: [
     ['Each race has an owner tag: Husband, Wife or Shared. Each device can filter All / Husband / Wife and mute the other spouse.', 'Setiap perlumbaan mempunyai tag pemilik: Suami, Isteri atau Kongsi. Setiap peranti boleh menapis Semua / Suami / Isteri dan menyenyapkan pasangan.'],
     ['After a race, tap Log Outcome: Completed, DNF or DNS, finish time (HH:MM:SS), distance, elevation (+m) and the shoe worn. Pace is calculated automatically.', 'Selepas perlumbaan, tekan Log Outcome: Completed, DNF atau DNS, masa tamat (HH:MM:SS), jarak, ketinggian (+m) dan kasut yang dipakai. Kadar (pace) dikira automatik.'],
@@ -4874,7 +5152,12 @@ const HELP = [
     ['PRs are grouped by terrain and distance, with a Next Target to beat.', 'PR dikumpulkan mengikut permukaan dan jarak, dengan Next Target untuk dikalahkan.'],
     ['+ Add to Calendar downloads an .ics file with a 1-day reminder.', '+ Add to Calendar memuat turun fail .ics dengan peringatan 1 hari lebih awal.'],
     ['+ Past race lets you add earlier races so your PRs are complete.', '+ Past race membolehkan anda menambah perlumbaan lepas supaya PR lengkap.'],
-    ['Pickleball tracks the cost of the net and gear.', 'Pickleball menjejak kos jaring dan peralatan.'] ] },
+    ['Pickleball tracks the cost of the net and gear.', 'Pickleball menjejak kos jaring dan peralatan.'],
+    ['Race-Day Logistics: tap the 🧰 button on any race card. Tick Mandatory Gear and Drop-Bag / Crew items, then switch on Verified Packed once everything is in the bag. The X/Y ready badge counts ticked items.', 'Logistik Hari Perlumbaan: tekan butang 🧰 pada kad larian. Tanda item Peralatan Wajib dan Beg Drop / Kru, kemudian hidupkan Verified Packed bila semua sudah dipek. Lencana X/Y sedia mengira item yang ditanda.'],
+    ['COT Pacing Sheet: add each checkpoint (CP1, CP2, Finish) with km, +m, official cut-off time (COT) and your target arrival. The sheet shows your buffer before each COT and the pace for each leg. Use Copy Crew Sheet or Print / PDF for your support crew.', 'Helaian COT: tambah setiap checkpoint (CP1, CP2, Penamat) dengan km, +m, masa tutup rasmi (COT) dan sasaran ketibaan. Helaian menunjukkan jarak selamat sebelum COT dan kadar bagi setiap leg. Guna Salin Helaian Kru atau Cetak / PDF untuk kru sokongan anda.'],
+    ['Total True Cost: the entry fee plus Transport, Hotel and Other costs. Log a new cost or link an existing expense; linked expenses stay in Family Finance and are counted only once.', 'Jumlah Kos Sebenar: yuran penyertaan campur kos Pengangkutan, Hotel dan Lain-lain. Log kos baharu atau paut perbelanjaan sedia ada; ia kekal dalam Kewangan Keluarga dan dikira sekali sahaja.'],
+    ['Registration Watchlist: add races you plan to enter with optional open and deadline dates and a fee estimate. You are reminded 7 days before registration opens or closes, and it shows Deadline Passed (Tarikh Luput) after the date. Alerts follow the sports mute setting.', 'Senarai Pantau Pendaftaran: tambah larian yang anda rancang sertai dengan tarikh buka dan tutup pilihan serta anggaran yuran. Anda diingatkan 7 hari sebelum pendaftaran dibuka atau ditutup, dan ia memaparkan Tarikh Luput selepas tarikh itu. Makluman mengikut tetapan senyap sukan.'],
+    ['Mark Registered can add the race to Upcoming Races and log the fee to Finance. Dismiss / Not Registering marks it Skipped and removes the reminder; Delete removes it completely.', 'Mark Registered boleh menambah larian ke Larian Akan Datang dan merekod yuran ke Kewangan. Dismiss / Not Registering menandakannya Dilangkau dan membuang peringatan; Delete memadamnya sepenuhnya.'] ] },
   { id: 'rep', ico: '📤', c: ['Reports & Backup', 'Laporan & Sandaran'], k: 'report laporan export email csv print pdf ics backup sandaran restore pulih json import firebase household space id couple reset new share link multi-couple setup',
     t: ['Reports, Backup & Multi-Couple Setup', 'Laporan, Sandaran & Persediaan Berbilang Pasangan'], s: [
     ['Reports: tap Share / Email on the dashboard, the file icon in each hub, or Settings → Export / Email Summary.', 'Laporan: tekan Share / Email di dashboard, ikon fail dalam setiap hab, atau Tetapan → Export / Email Summary.'],
@@ -5212,6 +5495,11 @@ const ACT = {
   tf(d) { ui.tf = d.k; render(); },
   toggleAlerts() { ui.alertsOpen = !ui.alertsOpen; render(); },
   chartSel(d) { ui.chartSel = +d.i; render(); },
+  pieTf(d) { const P = PIE(); P.tf = d.k; P.sel = null; P.more = false; spendRefresh(); },
+  pieBy(d) { const P = PIE(); P.by = d.k; P.sel = null; P.more = false; spendRefresh(); },
+  pieSel(d) { const P = PIE(); P.sel = P.sel === d.k ? null : d.k; P.more = false; spendRefresh(); },
+  pieClear() { const P = PIE(); P.sel = null; P.more = false; spendRefresh(); },
+  pieMore() { PIE().more = true; spendRefresh(); },
   fab() { openTxSheet(null); },
   drawer() { openDrawer(); },
   closeDrawer() { closeDrawer(); },
@@ -5240,6 +5528,13 @@ const ACT = {
   gearToggle(d) { ui.gearOpen[d.id] = !ui.gearOpen[d.id]; render(); },
   gearTick(d) { const r = raceById(d.id); if (!r) return; const g = (r.gear || []).map((x, i) => i === +d.i ? { ...x, d: !x.d } : x); store.put('races', { ...r, gear: g }); },
   gearAdd(d) { const r = raceById(d.id), n = r && (prompt('Gear item (e.g. Headlamp)') || '').trim().slice(0, 40); if (n) store.put('races', { ...r, gear: (r.gear || []).concat([{ n, d: false }]) }); },
+  logi(d) { openLogiSheet(d.id); },
+  addWatch() { openWatchSheet(null); }, editWatch(d) { const w = data.rwatch.find(x => x.id === d.id); if (w) openWatchSheet(w); },
+  wlReg(d) { const w = data.rwatch.find(x => x.id === d.id); if (w) openWatchReg(w); },
+  wlSkip(d) { const w = data.rwatch.find(x => x.id === d.id); if (!w) return; store.put('rwatch', { ...w, status: 'skipped', skippedAt: todayStr(), updatedAt: Date.now(), updatedBy: me }); toast(X('Dismissed — reminder removed', 'Ditolak — peringatan dibuang')); },
+  wlBack(d) { const w = data.rwatch.find(x => x.id === d.id); if (w) store.put('rwatch', { ...w, status: 'watching', updatedAt: Date.now(), updatedBy: me }); },
+  wlDel(d) { const w = data.rwatch.find(x => x.id === d.id); if (!w || !confirm(X('Delete this watchlist race?', 'Padam larian ini daripada senarai?'))) return; store.del('rwatch', w.id); toast(X('Deleted', 'Dipadam')); },
+  wlAll() { ui.wlAll = !ui.wlAll; render(); },
   addShoe() { openShoeSheet(null); }, editShoe(d) { const s = shoeById(d.id); if (s) openShoeSheet(s); },
   quickShoes() { const t = Date.now(); [['Trail Running Shoes', 'trail', 600], ['Road Running Shoes', 'road', 800]].forEach(([model, cat, max], i) => store.put('shoes', { id: uid(), model, cat, max, km: 0, runs: [], retired: false, createdAt: t + i })); toast('Saved', 'success'); },
   shoeKm(d) { const s = shoeById(d.id); if (!s) return; if (d.km) return addShoeKm(s, +d.km); const v = parseAmt(prompt('Distance run (km)') || ''); if (v > 0) addShoeKm(s, v); },
