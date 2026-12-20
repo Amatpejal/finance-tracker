@@ -2096,7 +2096,8 @@ function billStatus(b, m) {
   return { paid: false, due, days, state: days < 0 ? 'overdue' : days <= 5 ? 'soon' : 'upcoming' };
 }
 function billsFor(m) { return data.bills.filter(b => !b.startMonth || b.startMonth <= m).map(b => ({ b, st: billStatus(b, m) })).sort((x, y) => x.st.due.localeCompare(y.st.due) || x.b.title.localeCompare(y.b.title)); }
-function goalStats(g) { const cs = data.contribs.filter(c => c.goalId === g.id); let saved = 0, h = 0, w = 0; cs.forEach(c => { const a = +c.amount || 0; saved += a; if (c.by === 'husband') h += a; else if (c.by === 'wife') w += a; }); return { saved, h, w, cs }; }
+function goalStats(g) { const cs = data.contribs.filter(c => c.goalId === g.id); let saved = 0, h = 0, w = 0;
+  const la = g.linkAcct ? acct(g.linkAcct) : null; if (la) { const rec = acctBalances().byId[la.id]; return { saved: Math.max(0, r2((rec ? rec.bal : 0) - (+g.linkBase || 0))), h: 0, w: 0, cs, linked: la }; } cs.forEach(c => { const a = +c.amount || 0; saved += a; if (c.by === 'husband') h += a; else if (c.by === 'wife') w += a; }); return { saved, h, w, cs }; }
 function canonType(kind, cat) { cat = String(cat || '').trim(); const L = kind === 'income' ? S().incomeTypes : S().expenseTypes, k = catKey(cat); return L.find(x => x.toLowerCase() === cat.toLowerCase()) || (k && L.find(x => catKey(x) === k)) || k || cat; }
 function ensureType(kind, cat) { const key = kind === 'income' ? 'incomeTypes' : 'expenseTypes'; const L = S()[key]; if (!L.some(x => sameCat(x, cat))) { store.addType(key, cat, L); L.push(cat); } }
 /* Payment buckets: 'now' = My Money (one combined pool), 'later' = Pay Later (liability) */
@@ -2756,6 +2757,38 @@ function viewGoals() {
   return html;
 }
 
+/* ---------- v7: Savings goal plan (monthly needed, on-track), wallet link & alerts ---------- */
+function goalPlan(g) {
+  const st = goalStats(g), tgt = +g.target || 0, rem = Math.max(0, r2(tgt - st.saved)), done = tgt > 0 && st.saved >= tgt, P = { st, tgt, rem, done, has: false };
+  if (!g.targetDate) return P;
+  const td = todayStr(), days = dayDiff(td, g.targetDate), first = st.cs.map(c => c.date).filter(Boolean).sort()[0], start = g.startDate || (g.createdAt ? ymd(new Date(g.createdAt)) : first || td);
+  const total = Math.max(1, dayDiff(start, g.targetDate)), el = Math.min(total, Math.max(0, dayDiff(start, td))), ml = Math.max(1, Math.ceil(Math.max(0, days) / 30.44)), exp = tgt * el / total, diff = r2(st.saved - exp), cm = curMonth();
+  P.has = true; P.days = days; P.months = ml; P.need = r2(rem / ml); P.expected = r2(exp); P.diff = diff;
+  P.monthSaved = st.linked ? null : r2(st.cs.filter(c => String(c.date || '').startsWith(cm)).reduce((s, c) => s + (+c.amount || 0), 0));
+  P.status = done ? 'done' : days < 0 ? 'late' : diff > tgt * 0.05 ? 'ahead' : diff >= -tgt * 0.02 ? 'ok' : 'behind';
+  return P;
+}
+function goalPlanHtml(g) {
+  const P = goalPlan(g), st = P.st; let h = '';
+  if (st.linked) h += `<div class="text-xs text-slate-500">🔗 ${X('Follows wallet', 'Mengikut dompet')} <b>${esc(acctFull(st.linked.id))}</b>${+g.linkBase ? ` · ${X('counting from', 'mengira dari')} ${money(+g.linkBase)}` : ''}</div>`;
+  if (P.has && !P.done && P.days >= 0) {
+    const chip = P.status === 'ahead' ? [LVL.green, X(`Ahead of plan by ${money(P.diff)}`, `Awal dari pelan sebanyak ${money(P.diff)}`)] : P.status === 'ok' ? [LVL.green, X('On track', 'Mengikut pelan')] : [LVL.amber, X(`Behind plan by ${money(-P.diff)}`, `Lewat dari pelan sebanyak ${money(-P.diff)}`)];
+    h += `<div class="flex flex-wrap items-center gap-1.5 text-xs"><span class="font-bold rounded-full px-2 py-0.5 ${chip[0]}">${chip[1]}</span><span class="text-slate-500">${X('Needs', 'Perlu')} <b>${money(P.need)}</b>/${X('month', 'bulan')} · ${P.months} ${X(P.months === 1 ? 'month left' : 'months left', 'bulan lagi')}</span></div>`;
+    if (P.monthSaved != null && P.need > 0) { const mp = Math.max(0, Math.min(100, Math.round(P.monthSaved / P.need * 100))); h += `<div class="text-[11px] text-slate-500 flex justify-between"><span>${X('Saved this month', 'Simpanan bulan ini')}</span><span><b>${money(Math.max(0, P.monthSaved))}</b> / ${money(P.need)}</span></div><div class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-teal-500" style="width:${mp}%"></div></div>`; }
+  } else if (!P.has && !P.done) h += `<div class="text-[11px] text-slate-400">${X('Set a target date to see the monthly savings plan.', 'Tetapkan tarikh sasaran untuk melihat pelan simpanan bulanan.')}</div>`;
+  return h ? `<div class="space-y-1.5 mt-2" data-nt>${h}</div>` : '';
+}
+function goalAlerts() {
+  const out = [];
+  data.goals.forEach(g => {
+    const P = goalPlan(g); if (!P.has || P.done) return; const nm_ = `<span data-nt>${esc(g.name)}</span>`;
+    if (P.days < 0) out.push({ lvl: 'red', n: P.days, node: `${nm_} · <span data-nt>${X(`Target date passed — ${money(P.rem)} to go`, `Tarikh sasaran lepas — ${money(P.rem)} lagi`)}</span>` });
+    else if (P.days <= 30) out.push({ lvl: P.days <= 7 ? 'red' : 'amber', n: P.days, node: `${nm_} · <span data-nt>${X(`${P.days}d left — ${money(P.rem)} to go`, `${P.days} hari lagi — ${money(P.rem)} lagi`)}</span>` });
+    else if (P.status === 'behind') out.push({ lvl: 'amber', n: 20, node: `${nm_} · <span data-nt>${X(`Behind plan by ${money(-P.diff)} (needs ${money(P.need)}/mo)`, `Lewat dari pelan ${money(-P.diff)} (perlu ${money(P.need)}/bln)`)}</span>` });
+    else if (P.monthSaved != null && new Date().getDate() >= 21 && P.status !== 'ahead' && P.monthSaved < P.need * 0.99) out.push({ lvl: 'amber', n: 25, node: `${nm_} · <span data-nt>${X(`Save ${money(P.need - Math.max(0, P.monthSaved))} more this month`, `Simpan ${money(P.need - Math.max(0, P.monthSaved))} lagi bulan ini`)}</span>` });
+  });
+  return out;
+}
 function goalCard(g) {
   const st = goalStats(g), tgt = +g.target || 0, p = tgt > 0 ? st.saved / tgt : 0, pct = Math.max(0, Math.round(p * 100)), done = p >= 1;
   let info = 'No target date';
@@ -2772,9 +2805,10 @@ function goalCard(g) {
       <div class="text-sm font-bold ${done ? 'text-emerald-600 dark:text-emerald-400' : 'text-teal-600 dark:text-teal-400'}">${pct}%</div></div>
       <div class="h-2.5 mt-3 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full rounded-full ${done ? 'bg-emerald-500' : 'bg-gradient-to-r from-teal-500 to-emerald-500'}" style="width:${Math.min(100, pct)}%"></div></div>
       <div class="flex justify-between text-sm mt-2"><span class="font-semibold">${money(st.saved)}</span><span class="text-slate-500">of ${money(tgt)}</span></div>
-      <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 mt-1"><span><span class="dot bg-sky-500"></span>${esc(nm('husband'))}: ${money(st.h)}</span><span><span class="dot bg-pink-500"></span>${esc(nm('wife'))}: ${money(st.w)}</span></div>
+      ${goalPlanHtml(g)}
+      ${st.linked ? '' : `<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 mt-1"><span><span class="dot bg-sky-500"></span>${esc(nm('husband'))}: ${money(st.h)}</span><span><span class="dot bg-pink-500"></span>${esc(nm('wife'))}: ${money(st.w)}</span></div>`}
     </button>
-    <button data-act="addSavings" data-id="${g.id}" class="btn-primary w-full mt-3 !py-2.5"><i data-lucide="plus" class="w-4 h-4"></i>Add Savings</button></div>`;
+    ${st.linked ? `<button data-act="transfer" class="btn-primary w-full mt-3 !py-2.5" data-nt><i data-lucide="arrow-left-right" class="w-4 h-4"></i>${X('Transfer into wallet', 'Pindah ke dompet')}</button>` : `<button data-act="addSavings" data-id="${g.id}" class="btn-primary w-full mt-3 !py-2.5"><i data-lucide="plus" class="w-4 h-4"></i>Add Savings</button>`}</div>`;
 }
 
 /* =====================================================================
@@ -3187,15 +3221,29 @@ function openGoalSheet(g) {
     <div><label class="lbl">Target amount</label><div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">${esc(S().currency)}</span>
       <input id="gT" class="input !pl-14 !text-xl !font-bold" inputmode="decimal" placeholder="10,000.00" value="${g ? (+g.target).toFixed(2) : ''}"></div></div>
     <div><label class="lbl">Target date (optional)</label><input id="gD" type="date" class="input" value="${g && g.targetDate ? g.targetDate : ''}"></div>
+    <div id="gPlan" class="rounded-2xl bg-teal-50 dark:bg-teal-500/10 px-3 py-2 text-sm hidden" data-nt></div>
+    <div data-nt><label class="lbl">${X('Link to a wallet (optional)', 'Pautkan ke dompet (pilihan)')}</label><select id="gW" class="input"><option value="">${X('None — add savings manually', 'Tiada — tambah simpanan secara manual')}</option>${data.accounts.filter(a => a.kind === 'now' && !a.archived).map(a => `<option value="${a.id}" ${g && g.linkAcct === a.id ? 'selected' : ''}>${esc(acctFull(a.id))} (${money((acctBalances().byId[a.id] || { bal: 0 }).bal)})</option>`).join('')}</select>
+      <label id="gBaseRow" class="flex items-center gap-2 text-sm mt-2 hidden"><input id="gBase" type="checkbox" class="w-5 h-5 accent-teal-600" ${g && +g.linkBase > 0 ? 'checked' : ''}>${X('Count only new money from now (ignore current balance)', 'Kira wang baharu sahaja dari sekarang (abaikan baki semasa)')}</label>
+      <p class="hint mt-1" id="gWHint">${X('Progress then follows the wallet balance automatically — transfer money into that wallet to grow the goal.', 'Kemajuan akan mengikut baki dompet secara automatik — pindahkan wang ke dompet itu untuk menambah matlamat.')}</p></div>
     <div class="flex gap-2">${edit ? `<button type="button" id="gDel" class="btn-danger" aria-label="Delete goal"><i data-lucide="trash-2" class="w-5 h-5"></i></button>` : ''}
       <button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Goal' : 'Create Goal'}</button></div></form>`;
   openSheet(edit ? 'Edit Goal' : 'New Savings Goal', body, root => {
+    const q_ = x => root.querySelector(x), wbal = id => { const r = id && acctBalances().byId[id]; return r ? r.bal : 0; };
+    const prev = () => {
+      const box = q_('#gPlan'), t = parseAmt(q_('#gT').value) || 0, d = q_('#gD').value, w = q_('#gW').value; q_('#gBaseRow').classList.toggle('hidden', !w); q_('#gWHint').classList.toggle('hidden', !w);
+      const saved = w ? Math.max(0, wbal(w) - (q_('#gBase').checked ? (g && g.linkAcct === w && +g.linkBase > 0 ? +g.linkBase : wbal(w)) : 0)) : (g && !g.linkAcct ? goalStats(g).saved : 0), days = d ? dayDiff(todayStr(), d) : null;
+      if (!(t > 0) || days == null) { box.classList.add('hidden'); return; }
+      box.classList.remove('hidden'); const rem = Math.max(0, t - saved);
+      box.innerHTML = rem <= 0 ? X('🎉 Already at target.', '🎉 Sudah mencapai sasaran.') : days < 0 ? X('Target date is in the past.', 'Tarikh sasaran sudah lepas.') : X(`≈ <b>${money(rem / Math.max(1, Math.ceil(days / 30.44)))}</b> per month for ${Math.max(1, Math.ceil(days / 30.44))} month(s)`, `≈ <b>${money(rem / Math.max(1, Math.ceil(days / 30.44)))}</b> sebulan selama ${Math.max(1, Math.ceil(days / 30.44))} bulan`);
+    };
+    ['#gT', '#gD', '#gW', '#gBase'].forEach(x => { q_(x).oninput = prev; q_(x).onchange = prev; }); prev();
     root.querySelector('#gForm').onsubmit = e => {
       e.preventDefault();
       const name = root.querySelector('#gN').value.trim(), target = parseAmt(root.querySelector('#gT').value);
       if (!name) return toast('Name your goal', 'error');
       if (!(target > 0)) return toast('Enter a target amount', 'error');
-      store.put('goals', { ...(g || {}), id: g ? g.id : uid(), name, target, targetDate: root.querySelector('#gD').value || '', createdBy: g ? g.createdBy || me : me, createdAt: g ? g.createdAt || Date.now() : Date.now() });
+      const lw = q_('#gW').value, lb = lw ? (q_('#gBase').checked ? (g && g.linkAcct === lw && +g.linkBase > 0 ? +g.linkBase : wbal(lw)) : 0) : 0;
+      store.put('goals', { ...(g || {}), id: g ? g.id : uid(), name, target, targetDate: root.querySelector('#gD').value || '', startDate: g && g.startDate ? g.startDate : todayStr(), linkAcct: lw, linkBase: lb, createdBy: g ? g.createdBy || me : me, createdAt: g ? g.createdAt || Date.now() : Date.now() });
       closeSheet(); toast(edit ? 'Goal updated' : 'Goal created', 'success');
     };
     const d = root.querySelector('#gDel');
@@ -3248,8 +3296,9 @@ function openGoalDetail(id) {
   const body = `<div class="rounded-3xl bg-gradient-to-br from-teal-600 to-emerald-700 text-white p-4">
       <div class="text-3xl font-extrabold">${money(st.saved)}</div><div class="text-sm text-teal-100">of ${money(tgt)} · ${pct}%${g.targetDate ? ' · by ' + fmtDateY(g.targetDate) : ''}</div>
       <div class="h-2 mt-3 rounded-full bg-white/20 overflow-hidden"><div class="h-full bg-white" style="width:${Math.min(100, Math.max(0, pct))}%"></div></div>
-      <div class="flex gap-4 text-xs mt-3 text-teal-50"><span>${esc(nm('husband'))}: ${money(st.h)}</span><span>${esc(nm('wife'))}: ${money(st.w)}</span></div></div>
-    <div class="flex gap-2 mt-3"><button data-act="addSavings" data-id="${g.id}" class="btn-primary flex-1"><i data-lucide="plus" class="w-4 h-4"></i>Add Savings</button>
+      ${st.linked ? '' : `<div class="flex gap-4 text-xs mt-3 text-teal-50"><span>${esc(nm('husband'))}: ${money(st.h)}</span><span>${esc(nm('wife'))}: ${money(st.w)}</span></div>`}</div>
+    ${goalPlanHtml(g)}
+    <div class="flex gap-2 mt-3">${st.linked ? `<button data-act="transfer" class="btn-primary flex-1" data-nt><i data-lucide="arrow-left-right" class="w-4 h-4"></i>${X('Transfer into wallet', 'Pindah ke dompet')}</button>` : `<button data-act="addSavings" data-id="${g.id}" class="btn-primary flex-1"><i data-lucide="plus" class="w-4 h-4"></i>Add Savings</button>`}
       <button data-act="editGoal" data-id="${g.id}" class="btn-ghost"><i data-lucide="pencil" class="w-4 h-4"></i>Edit</button></div>
     <h3 class="sec mt-5">Contribution history</h3>
     <div class="divide-y divide-slate-100 dark:divide-slate-800">${rows.map(c => `
@@ -4441,6 +4490,7 @@ function familyAlerts() {
     if (st === 'Ready to Settle') add('amber', 0, '🤝', `<span data-nt>${esc(x.title)}</span> · <span>Split bill ready to settle</span>`, { m: 'finance', v: 'dash' });
     else if (spOverdue(x)) add(spAge(x) > 30 ? 'red' : 'amber', -spAge(x), '🤝', `<span data-nt>${esc(x.title)}</span> · <span>Owed to me, overdue</span> <span data-nt>${money(spPend(x))}</span>`, { m: 'finance', v: 'dash' }); });
   sportRaceAlerts().forEach(a => add(a.lvl, a.n, '🏃', a.node, { m: 'sports' }));
+  goalAlerts().forEach(a => add(a.lvl, a.n, '🎯', a.node, { m: 'finance', v: 'goals' }));
   const rk = { red: 0, amber: 1 }; return out.sort((a, b) => (rk[a.lvl] ?? 2) - (rk[b.lvl] ?? 2) || a.n - b.n);
 }
 function familyBanner() {
@@ -5195,6 +5245,7 @@ const HELP = [
     ['Settle (🔄) moves money from a wallet to the card to pay it off. It is not a second expense.', 'Settle (🔄) memindahkan wang dari dompet ke kad untuk membayarnya. Ia bukan perbelanjaan kali kedua.'],
     ['Transfer and + Top Up shift money between your own wallets. They are neither income nor expense.', 'Pindah (Transfer) dan + Tambah Nilai (Top Up) memindahkan wang antara dompet anda sendiri. Ia bukan pendapatan atau perbelanjaan.'],
     ['Use Reconcile when a wallet balance does not match reality; it adjusts the balance to the real figure.', 'Guna Reconcile apabila baki dompet tidak sepadan dengan keadaan sebenar; ia melaras baki kepada angka sebenar.'],
+    ['Savings Goals: set a target and date to see the monthly amount needed, whether you are on track, and how much you saved this month. Link a goal to a wallet and its progress follows that wallet balance automatically.', 'Matlamat Simpanan: tetapkan sasaran dan tarikh untuk melihat jumlah bulanan diperlukan, sama ada anda mengikut pelan, dan simpanan bulan ini. Pautkan matlamat ke dompet dan kemajuannya mengikut baki dompet itu secara automatik.'],
     ['Budgets & Bills: set monthly budgets per category. You get a warning at 80% and an alert at 100% of the budget.', 'Bajet & Bil: tetapkan bajet bulanan bagi setiap kategori. Anda akan diberi amaran pada 80% dan makluman pada 100% bajet.'],
     ['Use the month arrows to change month, and the calendar date filter to see a single day.', 'Guna anak panah bulan untuk menukar bulan, dan penapis tarikh kalendar untuk melihat satu hari.'],
     ['The 👁️ eye in the header hides all amounts. It re-hides automatically when you leave and return to the app.', 'Ikon 👁️ di pengepala menyembunyikan semua jumlah. Ia disembunyikan semula secara automatik apabila anda keluar dan kembali ke apl.'] ] },
@@ -5707,7 +5758,7 @@ const ACT = {
   addGoal() { openGoalSheet(null); },
   editGoal(d) { const g = data.goals.find(x => x.id === d.id); if (g) openGoalSheet(g); },
   goalDetail(d) { openGoalDetail(d.id); },
-  addSavings(d) { const g = data.goals.find(x => x.id === d.id); if (g) openSavingsSheet(g); },
+  addSavings(d) { const g = data.goals.find(x => x.id === d.id); if (!g) return; if (g.linkAcct && acct(g.linkAcct)) { closeSheet(); toast(X('This goal follows a wallet — transfer money into it.', 'Matlamat ini mengikut dompet — pindahkan wang ke dalamnya.')); ACT.transfer(); return; } openSavingsSheet(g); },
   delContrib(d) {
     const c = data.contribs.find(x => x.id === d.id); if (!c) return;
     if (!confirm(c.txId ? 'Delete this contribution and its linked transaction?' : 'Delete this contribution?')) return;
