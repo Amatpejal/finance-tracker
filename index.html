@@ -136,7 +136,7 @@ if (window.tailwind) tailwind.config = { darkMode: 'class', theme: { extend: { f
 
 const LKEY = 'fft_data_v1', FBKEY = 'fft_firebase_v1', THEMEKEY = 'fft_theme',
       LOCKOPENKEY = 'fft_lock_on_open', INSTALLKEY = 'fft_install_dismissed', SESSKEY = 'fft_session', LASTMETHODKEY = 'fft_last_method', EMAILKEY = 'fft_report_email', LASTINCKEY = 'fft_last_income';
-const COLLS = ['tx', 'bills', 'goals', 'contribs', 'accounts', 'vehicles', 'vlogs', 'kids', 'kidlogs', 'shop', 'houses', 'hitems', 'races', 'shoes', 'pkl', 'hprojects', 'exams', 'quizzes', 'splits', 'rwatch'];
+const COLLS = ['tx', 'bills', 'goals', 'contribs', 'accounts', 'vehicles', 'vlogs', 'kids', 'kidlogs', 'shop', 'houses', 'hitems', 'races', 'shoes', 'pkl', 'hprojects', 'exams', 'quizzes', 'splits', 'rwatch', 'adults'];
 const DEF = {
   names: { husband: 'Husband', wife: 'Wife' },
   currency: 'RM',
@@ -804,6 +804,7 @@ const BM = {
 "No budgets yet. Set a monthly limit for any expense type.": "Belum ada belanjawan. Tetapkan had bulanan untuk mana-mana jenis perbelanjaan.",
 "No recurring bills yet. Add mortgage, car loan, Unifi, insurance…": "Belum ada bil berulang. Tambah pinjaman rumah, pinjaman kereta, Unifi, insurans…",
 "Kids & Family": "Anak & Keluarga",
+"Family Profiles": "Profil Keluarga",
 "Shared Shopping List": "Senarai Beli-Belah",
 "Add a child manually": "Tambah anak secara manual",
 "Child": "Anak",
@@ -1853,7 +1854,7 @@ function privStartMasked() {
   return true;
 }
 let store = null, ready = false, booted = false, me = null, masked = true, syncStatus = 'local', slowConn = false, deferredPrompt = null;
-let data = { txAll: [], splits: [], tx: [], bills: [], goals: [], contribs: [], accounts: [], vehicles: [], vlogs: [], kids: [], kidlogs: [], shop: [], houses: [], hitems: [], races: [], rwatch: [], shoes: [], pkl: [], hprojects: [], exams: [], quizzes: [], settings: clone(DEF) };
+let data = { txAll: [], splits: [], tx: [], bills: [], goals: [], contribs: [], accounts: [], vehicles: [], vlogs: [], kids: [], kidlogs: [], shop: [], houses: [], hitems: [], races: [], rwatch: [], adults: [], shoes: [], pkl: [], hprojects: [], exams: [], quizzes: [], settings: clone(DEF) };
 let seedTried = false;
 const ui = {
   view: 'dash', month: curMonth(), tf: 'month', chartSel: 5, alertsOpen: true,
@@ -2014,6 +2015,7 @@ function onData(d) {
     hitems: (d.hitems || []).filter(i => i && i.id),
     races: (d.races || []).filter(i => i && i.id),
     rwatch: (d.rwatch || []).filter(i => i && i.id),
+    adults: (d.adults || []).filter(i => i && i.id),
     shoes: (d.shoes || []).filter(i => i && i.id),
     pkl: (d.pkl || []).filter(i => i && i.id),
     hprojects: (d.hprojects || []).filter(i => i && i.id),
@@ -2279,7 +2281,7 @@ function openDrawer() {
     <aside class="drawer-panel relative w-72 max-w-[82vw] h-full bg-white dark:bg-slate-900 shadow-2xl p-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] flex flex-col">
       <div class="flex items-center gap-3 mb-5"><div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-700 grid place-items-center text-white"><i data-lucide="wallet" class="w-6 h-6"></i></div>
         <div class="min-w-0"><div class="font-extrabold leading-tight">Family Hub</div><div class="text-xs text-slate-500 truncate">${esc(nm(me))} · ${syncStatus === 'synced' ? 'Cloud Synced' : syncStatus === 'local' ? 'Local Mode' : 'Syncing'}</div></div></div>
-      <nav class="space-y-1">${item('module', 'data-m="finance"', 'layout-dashboard', 'Family Finance', ui.module === 'finance')}${item('module', 'data-m="garage"', 'car-front', 'Vehicle Garage', ui.module === 'garage', al.length || '')}${item('module', 'data-m="kids"', 'baby', 'Kids &amp; Family', ui.module === 'kids', kidAlertCount() || '')}${item('module', 'data-m="home"', 'house', 'Home &amp; Property Hub', ui.module === 'home', homeAlerts().length || '')}${item('module', 'data-m="sports"', 'trophy', 'Sports &amp; Race Hub', ui.module === 'sports', sportAlerts().length || '')}${item('module', 'data-m="shop"', 'shopping-cart', 'Shared Shopping List', ui.module === 'shop', shopOpenCount() || '')}${item('help', '', 'circle-help', 'Help &amp; Guide', false)}${item('drawerSettings', '', 'settings', 'Settings &amp; Sync', false)}</nav>
+      <nav class="space-y-1">${item('module', 'data-m="finance"', 'layout-dashboard', 'Family Finance', ui.module === 'finance')}${item('module', 'data-m="garage"', 'car-front', 'Vehicle Garage', ui.module === 'garage', al.length || '')}${item('module', 'data-m="kids"', 'baby', 'Family Profiles', ui.module === 'kids', kidAlertCount() || '')}${item('module', 'data-m="home"', 'house', 'Home &amp; Property Hub', ui.module === 'home', homeAlerts().length || '')}${item('module', 'data-m="sports"', 'trophy', 'Sports &amp; Race Hub', ui.module === 'sports', sportAlerts().length || '')}${item('module', 'data-m="shop"', 'shopping-cart', 'Shared Shopping List', ui.module === 'shop', shopOpenCount() || '')}${item('help', '', 'circle-help', 'Help &amp; Guide', false)}${item('drawerSettings', '', 'settings', 'Settings &amp; Sync', false)}</nav>
       <div class="mt-auto"><div class="flex items-center justify-between px-3 py-3"><span class="flex items-center gap-3 text-slate-500 font-medium"><i data-lucide="languages" class="w-5 h-5"></i>Language</span>${langPill(false)}</div><button data-act="drawerLock" class="w-full flex items-center gap-3 px-3 py-3 rounded-2xl text-left text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="lock" class="w-5 h-5"></i>Lock / Switch user</button></div></aside></div>`;
   icons();
 }
@@ -3634,7 +3636,7 @@ function bmiBand(b, age) {
   if (b >= bmiRef('high', a)) return { cls: LVL.amber, t: X('High', 'Tinggi') };
   return { cls: LVL.green, t: X('In range', 'Dalam julat') };
 }
-const GTYPES = { uniform: ['👕', 'Uniform', 'Seragam', ''], sportswear: ['🎽', 'Sportswear', 'Pakaian sukan', ''], shoe: ['👟', 'Shoe', 'Kasut', ''], weight: ['⚖️', 'Weight', 'Berat', ' kg'], height: ['📏', 'Height', 'Tinggi', ' cm'] };
+const GTYPES = { jersey: ['🎽', 'Jersey', 'Jersi', ''], uniform: ['👕', 'Uniform', 'Seragam', ''], sportswear: ['🎽', 'Sportswear', 'Pakaian sukan', ''], shoe: ['👟', 'Shoe', 'Kasut', ''], weight: ['⚖️', 'Weight', 'Berat', ' kg'], height: ['📏', 'Height', 'Tinggi', ' cm'] };
 const gtL = t => X(GTYPES[t][1], GTYPES[t][2]);
 function growthSeries(k, kind) {
   const G = (k.growthHistory || []).slice().sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.ts || 0) - (b.ts || 0)), out = [];
@@ -3652,30 +3654,141 @@ function growthChart(P, unit) {
   svg += `<text x="${pts[pts.length - 1][0]}" y="${pts[pts.length - 1][1] - 7}" font-size="9" font-weight="700" text-anchor="end" class="fill-slate-700 dark:fill-slate-200">${P[P.length - 1].v}${unit}</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" class="w-full" role="img" aria-label="${X('Growth chart', 'Carta tumbesaran')}">${svg}</svg>`;
 }
-function kidGrowthHtml(k) {
+function kidGrowthHtml(k, c = 'kids') {
   ui.kGraph = ui.kGraph || {}; ui.kHist = ui.kHist || {};
-  const kind = ui.kGraph[k.id] || 'height', open = !!ui.kHist[k.id], P = growthSeries(k, kind), unit = kind === 'height' ? ' cm' : kind === 'weight' ? ' kg' : '';
+  const kind = ui.kGraph[k.id] || (c === 'adults' ? 'weight' : 'height'), open = !!ui.kHist[k.id], P = growthSeries(k, kind), unit = kind === 'height' ? ' cm' : kind === 'weight' ? ' kg' : '';
   const G = (k.growthHistory || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.ts || 0) - (a.ts || 0));
-  const tabs = [['height', X('Height (cm)', 'Tinggi (cm)')], ['weight', X('Weight (kg)', 'Berat (kg)')], ['bmi', 'BMI']].map(([t, l]) => `<button type="button" data-act="kGraph" data-id="${k.id}" data-t="${t}" class="${kind === t ? 'on' : ''}">${l}</button>`).join('');
-  return `<div class="space-y-2" data-nt><div class="rounded-2xl border border-slate-200 dark:border-slate-700 p-3"><div class="text-[11px] font-semibold text-slate-500 mb-1.5">📈 ${X('Height, Weight & BMI', 'Tinggi, Berat & BMI')}</div><div class="seg">${tabs}</div>
+  const tabs = [['height', X('Height (cm)', 'Tinggi (cm)')], ['weight', X('Weight (kg)', 'Berat (kg)')], ['bmi', 'BMI']].filter(x => c !== 'adults' || x[0] !== 'height').map(([t, l]) => `<button type="button" data-act="kGraph" data-id="${k.id}" data-t="${t}" class="${kind === t ? 'on' : ''}">${l}</button>`).join('');
+  return `<div class="space-y-2" data-nt><div class="rounded-2xl border border-slate-200 dark:border-slate-700 p-3"><div class="text-[11px] font-semibold text-slate-500 mb-1.5">📈 ${c === 'adults' ? X('Weight & BMI', 'Berat & BMI') : X('Height, Weight & BMI', 'Tinggi, Berat & BMI')}</div><div class="seg">${tabs}</div>
       ${P.length >= 2 ? `<div class="mt-2">${growthChart(P, unit)}</div>` : `<p class="text-xs text-slate-500 text-center py-5">${X('Add at least 2 measurements to see the growth chart.', 'Tambah sekurang-kurangnya 2 ukuran untuk melihat carta tumbesaran.')}</p>`}</div>
-    <button type="button" data-act="kHist" data-id="${k.id}" class="w-full flex items-center justify-between text-sm font-semibold py-1"><span>${X('Size & Growth History', 'Sejarah Saiz & Tumbesaran')} (${G.length})</span><i data-lucide="${open ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i></button>
-    ${open ? (G.length ? G.map(g => { const t = GTYPES[g.type] || ['•', g.type, g.type, '']; return `<div class="flex items-center gap-2 py-1.5 border-t border-slate-100 dark:border-slate-800 text-sm"><span>${t[0]}</span><div class="flex-1 min-w-0"><div class="font-medium truncate">${esc(X(t[1], t[2]))}: ${g.oldValue !== '' && g.oldValue != null ? esc(g.oldValue) + t[3] : '—'} → <b>${esc(g.newValue)}${t[3]}</b></div><div class="text-[11px] text-slate-500">${esc(fmtDateY(g.date))}${g.ageYears != null ? ` · ${X('Age', 'Umur')} ${g.ageYears}` : ''}${+g.bmiSnapshot > 0 ? ` · BMI ${g.bmiSnapshot}` : ''}</div></div><button type="button" data-act="kGhDel" data-id="${k.id}" data-g="${g.id}" class="ibtn !w-8 !h-8 text-slate-400" aria-label="Delete">✕</button></div>`; }).join('') : `<p class="text-xs text-slate-500 py-2">${X('No changes recorded yet. Edit sizes, weight or height to start the history.', 'Tiada perubahan direkod lagi. Edit saiz, berat atau tinggi untuk memulakan sejarah.')}</p>`) : ''}</div>`;
+    <button type="button" data-act="kHist" data-id="${k.id}" data-c="${c}" class="w-full flex items-center justify-between text-sm font-semibold py-1"><span>${X('Size & Growth History', 'Sejarah Saiz & Tumbesaran')} (${G.length})</span><i data-lucide="${open ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i></button>
+    ${open ? (G.length ? G.map(g => { const t = GTYPES[g.type] || ['•', g.type, g.type, '']; return `<div class="flex items-center gap-2 py-1.5 border-t border-slate-100 dark:border-slate-800 text-sm"><span>${t[0]}</span><div class="flex-1 min-w-0"><div class="font-medium truncate">${esc(X(t[1], t[2]))}: ${g.oldValue !== '' && g.oldValue != null ? esc(g.oldValue) + t[3] : '—'} → <b>${esc(g.newValue)}${t[3]}</b></div><div class="text-[11px] text-slate-500">${esc(fmtDateY(g.date))}${g.ageYears != null ? ` · ${X('Age', 'Umur')} ${g.ageYears}` : ''}${+g.bmiSnapshot > 0 ? ` · BMI ${g.bmiSnapshot}` : ''}</div></div><button type="button" data-act="kGhDel" data-id="${k.id}" data-c="${c}" data-g="${g.id}" class="ibtn !w-8 !h-8 text-slate-400" aria-label="Delete">✕</button></div>`; }).join('') : `<p class="text-xs text-slate-500 py-2">${X('No changes recorded yet. Edit sizes, weight or height to start the history.', 'Tiada perubahan direkod lagi. Edit saiz, berat atau tinggi untuk memulakan sejarah.')}</p>`) : ''}</div>`;
 }
-function kidMeasureHtml(k) {
-  const age = kidAge(k), b = kBmi(k.weightKg, k.heightCm), band = bmiBand(b, age), tile = (l, v) => `<div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-2.5 min-w-0"><div class="text-[11px] text-slate-500">${l}</div><div class="font-semibold text-sm truncate" data-nt>${v}</div></div>`;
+function kidMeasureHtml(k, adult) {
+  const age = kidAge(k), b = kBmi(k.weightKg, k.heightCm), band = adult ? bmiBandAdult(b) : bmiBand(b, age), tile = (l, v) => `<div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-2.5 min-w-0"><div class="text-[11px] text-slate-500">${l}</div><div class="font-semibold text-sm truncate" data-nt>${v}</div></div>`;
   return `<div class="grid grid-cols-3 gap-2" data-nt>${tile(X('Weight', 'Berat'), +k.weightKg > 0 ? esc(k.weightKg) + ' kg' : '—')}${tile(X('Height', 'Tinggi'), +k.heightCm > 0 ? esc(k.heightCm) + ' cm' : '—')}
     <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-2.5 min-w-0"><div class="text-[11px] text-slate-500">BMI</div><div class="flex items-center gap-1 flex-wrap"><span class="font-semibold text-sm">${b != null ? b : '—'}</span>${band ? `<span class="text-[10px] font-bold rounded-full px-1.5 py-0.5 ${band.cls}">${band.t}</span>` : ''}</div></div>
-    ${band ? `<p class="col-span-3 text-[10px] text-slate-400">${X('Approximate guide for children (age-based). Not medical advice — check with your clinic.', 'Panduan anggaran untuk kanak-kanak (ikut umur). Bukan nasihat perubatan — rujuk klinik anda.')}</p>` : ''}</div>`;
+    ${band ? `<p class="col-span-3 text-[10px] text-slate-400">${adult ? X('WHO adult BMI ranges (some Asian guidelines use 23 for overweight). Not medical advice.', 'Julat BMI dewasa WHO (sesetengah garis panduan Asia guna 23 untuk berlebihan berat). Bukan nasihat perubatan.') : X('Approximate guide for children (age-based). Not medical advice — check with your clinic.', 'Panduan anggaran untuk kanak-kanak (ikut umur). Bukan nasihat perubatan — rujuk klinik anda.')}</p>` : ''}</div>`;
 }
 const kidYtd = id => r2(klogsOf(id).filter(l => l.status === 'paid' && String(l.paidDate || l.date || '').startsWith(String(new Date().getFullYear()))).reduce((s, l) => s + (+l.amount || 0), 0));
 function addMonthsDate(d, k) { const [y, m, dd] = d.split('-').map(Number), last = new Date(y, m - 1 + k + 1, 0).getDate(), x = new Date(y, m - 1 + k, Math.min(dd, last)); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; }
 function kidDueState(l) { if (!l.dueDate) return { lvl: 'none', text: 'No due date', n: 9999 }; const n = daysTo(l.dueDate); return { n, lvl: n < 0 ? 'red' : n <= 14 ? 'amber' : 'green', text: n < 0 ? `${-n}d overdue` : n === 0 ? 'Due today' : `${n}d left` }; }
-const kidAlertCount = () => kidBdayAlerts().length + data.kidlogs.filter(l => l.status !== 'paid' && l.dueDate && daysTo(l.dueDate) <= 14).length + data.exams.filter(e => upExam(e) && daysTo(e.date) <= 14).length;
+const kidAlertCount = () => adultAlerts().length + kidBdayAlerts().length + data.kidlogs.filter(l => l.status !== 'paid' && l.dueDate && daysTo(l.dueDate) <= 14).length + data.exams.filter(e => upExam(e) && daysTo(e.date) <= 14).length;
 const mkMask = v => masked ? '••••••' : esc(v);
 
+/* =====================================================================
+   v8: Family Profiles hub — Adults / Parents (`adults` collection) + Kids
+   ===================================================================== */
+const parseICToDOB = icDob, calcBMI = kBmi;
+const adultById = id => data.adults.find(a => a.id === id);
+const BLOOD = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+const A_DOCS = [['passportExpiry', 'passportNo', '🛂', 'Passport', 'Pasport'], ['licenseExpiry', 'licenseNo', '🪪', 'Driving Licence', 'Lesen Memandu'], ['medicalCardExpiry', 'medicalCardNo', '🏥', 'Medical Card', 'Kad Perubatan']];
+const A_WHO = { husband: ['Spouse 1', 'Pasangan 1'], wife: ['Spouse 2', 'Pasangan 2'], other: ['Parent / Other', 'Ibu Bapa / Lain'] };
+const aWhoL = a => (a.who === 'husband' || a.who === 'wife') ? nm(a.who) : X(A_WHO.other[0], A_WHO.other[1]);
+const A_CLS = { husband: 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300', wife: 'bg-pink-100 text-pink-700 dark:bg-pink-500/15 dark:text-pink-300', other: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300' };
+function docState(d) { if (!d) return null; const n = daysTo(d); return { n, lvl: n < 0 || n <= 7 ? 'red' : n <= 30 ? 'amber' : n <= 90 ? 'soon' : 'ok' }; }
+const docText = n => n < 0 ? X(`Expired ${-n} day${-n === 1 ? '' : 's'} ago`, `Tamat ${-n} hari lepas`) : n === 0 ? X('Expires today', 'Tamat hari ini') : X(`Expires in ${n} day${n === 1 ? '' : 's'}`, `Tamat dalam ${n} hari`);
+function bmiBandAdult(b) {
+  if (b == null) return null;
+  if (b < 18.5) return { cls: 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300', t: X('Underweight', 'Kurang berat') };
+  if (b < 25) return { cls: LVL.green, t: X('Healthy range', 'Julat sihat') };
+  if (b < 30) return { cls: LVL.amber, t: X('Overweight', 'Berlebihan berat') };
+  return { cls: LVL.red, t: X('Obese', 'Obes') };
+}
+const lastCheckup = a => (a.checkups || []).slice().sort((x, y) => (y.date || '').localeCompare(x.date || ''))[0] || null;
+function adultAlerts() {
+  const out = [];
+  data.adults.forEach(a => {
+    const nmx = `<span data-nt>${esc(a.name || aWhoL(a))}</span>`, b = kidBday(a);
+    if (b && b.n <= 14) out.push({ id: a.id, lvl: 'amber', n: b.n, ico: '🎂', node: `${nmx} · <span data-nt>${bdayText(b.n)}</span>` });
+    A_DOCS.forEach(([f, , ico, en, bm]) => { const s = docState(a[f]); if (s && s.n <= 30) out.push({ id: a.id, lvl: s.lvl, n: s.n, ico, node: `${nmx} · <span data-nt>${X(en, bm)} — ${docText(s.n)}</span>` }); });
+    const lc = lastCheckup(a); if (lc && lc.date && daysTo(lc.date) < -365) out.push({ id: a.id, lvl: 'amber', n: 25, ico: '🩺', node: `${nmx} · <span data-nt>${X('Annual health checkup due', 'Pemeriksaan kesihatan tahunan perlu dibuat')}</span>` });
+  });
+  return out;
+}
+function adultCard(a) {
+  const age = kidAge(a), b = kBmi(a.weightKg, a.heightCm), bd = kidBday(a), ini = ((a.name || aWhoL(a) || '?')[0] || '?').toUpperCase(), lc = lastCheckup(a), open = !!(ui.aChk && ui.aChk[a.id]), cks = (a.checkups || []).slice().sort((x, y) => (y.date || '').localeCompare(x.date || ''));
+  const box = (l, v, cls = '') => `<div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-2.5 min-w-0 ${cls}"><div class="text-[11px] text-slate-500">${l}</div><div class="font-semibold text-sm truncate" data-nt>${v ? esc(v) : '—'}</div></div>`;
+  const docRow = ([f, nf, ico, en, bm]) => { const s = docState(a[f]); const chip = !s ? `<span class="chip">${X('Not set', 'Belum ditetapkan')}</span>` : `<span class="text-[11px] font-bold rounded-full px-2 py-0.5 whitespace-nowrap ${s.lvl === 'red' ? LVL.red : s.lvl === 'amber' ? LVL.amber : s.lvl === 'soon' ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' : LVL.green}">${s.n < 0 || s.n <= 90 ? docText(s.n) : X('Valid', 'Sah')}</span>`;
+    return `<div class="flex items-center gap-2 py-2 border-t border-slate-100 dark:border-slate-800 first:border-0"><span class="text-lg">${ico}</span><div class="flex-1 min-w-0"><div class="text-sm font-medium">${X(en, bm)}</div><div class="text-[11px] text-slate-500 truncate" data-nt>${a[f] ? esc(fmtDateY(a[f])) : '—'}${a[nf] ? ' · ' + mkMask(a[nf]) : ''}</div></div>${chip}</div>`; };
+  return `<div class="card space-y-3"><div class="flex items-center gap-3"><div class="w-11 h-11 rounded-2xl grid place-items-center text-lg font-extrabold ${A_CLS[a.who] || A_CLS.other}" data-nt>${esc(ini)}</div>
+      <div class="flex-1 min-w-0"><div class="font-bold truncate" data-nt>${esc(a.name || aWhoL(a))}</div><div class="text-xs text-slate-500" data-nt><span class="font-semibold">${esc(aWhoL(a))}</span>${age != null ? ` · ${X('Age', 'Umur')} ${age}` : ''}${bd && bd.n <= 30 ? `<div class="font-semibold text-amber-600 dark:text-amber-400">${bdayText(bd.n)}</div>` : ''}</div></div>
+      <button data-act="editAdult" data-id="${a.id}" class="ibtn" aria-label="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button></div>
+    <div class="grid grid-cols-2 gap-2"><div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-2.5 min-w-0"><div class="text-[11px] text-slate-500" data-nt>${X('NRIC', 'NRIC')}</div><div class="font-semibold text-sm tracking-wide" data-nt>${a.icNumber ? mkMask(a.icNumber) : '—'}</div></div>${box(X('Blood type', 'Jenis darah'), a.bloodType)}
+      ${box(X('Jersey size', 'Saiz jersi'), a.jerseySize)}${box(X('Shoe size', 'Saiz kasut'), a.shoeSize)}
+      <div class="rounded-2xl bg-rose-50 dark:bg-rose-500/10 p-2.5 col-span-2"><div class="text-[11px] text-rose-700 dark:text-rose-300 font-semibold" data-nt>${X('Allergies / Medical notes', 'Alahan / Nota perubatan')}</div><div class="text-sm mt-0.5 whitespace-pre-line" data-nt>${a.allergies ? mkMask(a.allergies) : '—'}</div></div></div>
+    ${kidMeasureHtml(a, true)}${kidGrowthHtml(a, 'adults')}
+    <div data-nt><div class="text-[11px] font-semibold text-slate-500 mb-1">📄 ${X('Document renewals', 'Pembaharuan dokumen')}</div>${A_DOCS.map(docRow).join('')}</div>
+    <div class="space-y-1" data-nt><div class="flex items-center justify-between"><button type="button" data-act="aChk" data-id="${a.id}" class="flex items-center gap-1 text-sm font-semibold"><span>🩺 ${X('Health checkups', 'Pemeriksaan kesihatan')} (${cks.length})</span><i data-lucide="${open ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i></button><button type="button" data-act="addCheckup" data-id="${a.id}" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>${X('Log', 'Log')}</button></div>
+      ${lc && !open ? `<div class="text-xs text-slate-500">${X('Last', 'Terakhir')}: ${esc(fmtDateY(lc.date))}${lc.bp ? ` · BP ${esc(lc.bp)}` : ''}${+lc.restingHr ? ` · ${X('HR', 'Nadi')} ${esc(lc.restingHr)}` : ''}</div>` : ''}
+      ${open ? (cks.map(c => `<div class="flex items-start gap-2 py-1.5 border-t border-slate-100 dark:border-slate-800 text-sm"><div class="flex-1 min-w-0"><div class="font-medium">${esc(fmtDateY(c.date))}</div><div class="text-xs text-slate-500">${c.bp ? 'BP ' + esc(c.bp) : ''}${c.bp && +c.restingHr ? ' · ' : ''}${+c.restingHr ? X('Resting HR', 'Nadi rehat') + ' ' + esc(c.restingHr) : ''}${c.notes ? `<div class="whitespace-pre-line">${esc(c.notes)}</div>` : ''}</div></div><button type="button" data-act="delCheckup" data-id="${a.id}" data-g="${c.id}" class="ibtn !w-8 !h-8 text-slate-400" aria-label="Delete">✕</button></div>`).join('') || `<p class="text-xs text-slate-500 py-1">${X('No checkups logged yet.', 'Tiada pemeriksaan direkod lagi.')}</p>`) : ''}</div></div>`;
+}
+function viewAdults() {
+  if (!data.adults.length) return `<div class="card text-center py-8" data-nt><div class="text-4xl">🧑‍🤝‍🧑</div><p class="text-sm text-slate-500 mt-3">${X('Keep birthdays, health details, sizes and passport / licence / medical card renewals for each adult in one place.', 'Simpan hari jadi, maklumat kesihatan, saiz dan pembaharuan pasport / lesen / kad perubatan setiap dewasa di satu tempat.')}</p>
+    <button data-act="quickAdults" class="btn-primary w-full mt-4">${X('Quick add: Spouse 1 & Spouse 2', 'Tambah pantas: Pasangan 1 & Pasangan 2')}</button><button data-act="addAdult" class="btn-ghost w-full mt-2">${X('Add a profile manually', 'Tambah profil secara manual')}</button></div>`;
+  const ord = { husband: 0, wife: 1, other: 2 };
+  return data.adults.slice().sort((a, b) => (ord[a.who] ?? 2) - (ord[b.who] ?? 2) || (a.createdAt || 0) - (b.createdAt || 0)).map(adultCard).join('');
+}
+function openAdultSheet(a) {
+  const edit = !!a; a = a || { who: 'husband' };
+  const f = (id, label, val, ph, extra = '') => `<div><label class="lbl">${label}</label><input id="${id}" class="input" maxlength="80" value="${esc(val == null ? '' : val)}" placeholder="${ph || ''}" ${extra}></div>`;
+  const dob0 = kidDob(a), age0 = kidAge(a), b0 = kBmi(a.weightKg, a.heightCm), pw = masked ? 'type="password" autocomplete="off"' : 'autocomplete="off"';
+  const body = `<form id="aForm" class="space-y-4" data-nt>
+    ${f('aName', X('Name', 'Nama'), a.name, '', 'autocapitalize="words"')}
+    <div><label class="lbl">${X('Role', 'Peranan')}</label><select id="aWho" class="input">${['husband', 'wife', 'other'].map(w => `<option value="${w}" ${a.who === w ? 'selected' : ''}>${w === 'other' ? X(A_WHO.other[0], A_WHO.other[1]) : X(A_WHO[w][0], A_WHO[w][1]) + ' · ' + nm(w)}</option>`).join('')}</select></div>
+    ${f('aIc', X('NRIC (optional)', 'NRIC (pilihan)'), icFmt(a.icNumber), 'YYMMDD-PB-XXXX', `maxlength="14" inputmode="numeric" ${pw}`)}
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl">${X('Birthday', 'Tarikh lahir')}</label><input id="aDob" type="date" class="input" value="${dob0}"></div><div><label class="lbl">${X('Age', 'Umur')}</label><input id="aAge" class="input" inputmode="numeric" maxlength="3" value="${age0 == null ? '' : age0}" ${dob0 ? 'readonly' : ''}></div></div>
+    <p class="hint -mt-2">${X('Birthday is read from the first 6 digits of the NRIC, or set it manually. Age = this year − birth year.', 'Tarikh lahir dibaca daripada 6 digit pertama NRIC, atau tetapkan secara manual. Umur = tahun ini − tahun lahir.')}</p>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl">${X('Blood type', 'Jenis darah')}</label><select id="aBlood" class="input"><option value="">—</option>${BLOOD.map(x => `<option ${a.bloodType === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>${f('aAll', X('Allergies', 'Alahan'), a.allergies, X('e.g. penicillin', 'cth. penisilin'), pw)}</div>
+    <div class="grid grid-cols-2 gap-3">${f('aJer', X('Jersey size', 'Saiz jersi'), a.jerseySize, 'e.g. M')}${f('aShoe', X('Shoe size', 'Saiz kasut'), a.shoeSize, 'e.g. 42')}</div>
+    <div class="grid grid-cols-3 gap-2">${f('aWt', X('Weight (kg)', 'Berat (kg)'), +a.weightKg > 0 ? a.weightKg : '', '70.5', 'inputmode="decimal"')}${f('aHt', X('Height (cm)', 'Tinggi (cm)'), +a.heightCm > 0 ? a.heightCm : '', '170', 'inputmode="decimal"')}<div><label class="lbl">BMI</label><div id="aBmi" class="input flex items-center">${b0 != null ? b0 : '—'}</div></div></div>
+    <div class="rounded-2xl border border-slate-200 dark:border-slate-700 p-3 space-y-3"><div class="text-xs font-semibold text-slate-500">📄 ${X('Document renewals (numbers are hidden with 👁️)', 'Pembaharuan dokumen (nombor disembunyi dengan 👁️)')}</div>
+      ${A_DOCS.map(([df, nf, ico, en, bm]) => `<div class="grid grid-cols-2 gap-2"><div><label class="lbl">${ico} ${X(en, bm)} — ${X('expiry', 'tamat')}</label><input id="a_${df}" type="date" class="input" value="${esc(a[df] || '')}"></div>${f('a_' + nf, X('Number (optional)', 'Nombor (pilihan)'), a[nf], '', `maxlength="30" ${pw}`)}</div>`).join('')}</div>
+    <div class="flex gap-2">${edit ? '<button type="button" id="aDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? X('Save Changes', 'Simpan Perubahan') : X('Add Profile', 'Tambah Profil')}</button></div></form>`;
+  openSheet(edit ? X('Edit Profile', 'Edit Profil') : X('New Adult Profile', 'Profil Dewasa Baharu'), body, root => {
+    const q = x => root.querySelector(x); let manual = !!(dob0 && icDob(a.icNumber) !== dob0);
+    const sync = () => { const d = q('#aDob').value; q('#aAge').readOnly = !!d; if (d) q('#aAge').value = dobAge(d); };
+    const bmi = () => { const b = kBmi(parseAmt(q('#aWt').value), parseAmt(q('#aHt').value)); q('#aBmi').textContent = b != null ? b : '—'; };
+    q('#aIc').oninput = () => { const d = icDob(q('#aIc').value); if (d && !manual) { q('#aDob').value = d; sync(); } };
+    q('#aDob').oninput = () => { manual = !!q('#aDob').value && q('#aDob').value !== icDob(q('#aIc').value); sync(); };
+    q('#aWt').oninput = bmi; q('#aHt').oninput = bmi; sync();
+    q('#aForm').onsubmit = e => {
+      e.preventDefault(); const ic = icFmt(q('#aIc').value), icd = icDigits(ic);
+      if (icd && icd.length !== 12) return toast(X('NRIC needs 12 digits (YYMMDD-PB-XXXX)', 'NRIC perlu 12 digit (YYMMDD-PB-XXXX)'), 'error');
+      const who = q('#aWho').value, name = q('#aName').value.trim(); let dob = q('#aDob').value || ''; if (!dob && icd) dob = icDob(ic);
+      const wt = parseAmt(q('#aWt').value) || '', ht = parseAmt(q('#aHt').value) || '';
+      if (wt !== '' && !(wt >= 20 && wt <= 400)) return toast(X('Weight should be 20–400 kg', 'Berat patut 20–400 kg'), 'error'); if (ht !== '' && !(ht >= 80 && ht <= 250)) return toast(X('Height should be 80–250 cm', 'Tinggi patut 80–250 cm'), 'error');
+      const ageRaw = q('#aAge').value.trim(), cur = kidAge(a), changedAge = !edit || String(cur == null ? '' : cur) !== ageRaw, yr = new Date().getFullYear(), now = Date.now();
+      const nv = { jerseySize: q('#aJer').value.trim(), shoeSize: q('#aShoe').value.trim(), weightKg: wt, heightCm: ht }, TY = { jerseySize: 'jersey', shoeSize: 'shoe', weightKg: 'weight', heightCm: 'height' };
+      const ageY = dob ? dobAge(dob) : (ageRaw === '' ? null : parseInt(ageRaw, 10) || 0), bmiNow = kBmi(wt, ht), hist = (a.growthHistory || []).slice();
+      const OLD = { jerseySize: a.jerseySize || '', shoeSize: a.shoeSize || '', weightKg: +a.weightKg > 0 ? a.weightKg : '', heightCm: +a.heightCm > 0 ? a.heightCm : '' };
+      Object.keys(TY).forEach(k => { const o = String(OLD[k] == null ? '' : OLD[k]), n = String(nv[k] == null ? '' : nv[k]); if (n !== '' && o !== n) { const t = TY[k]; hist.push({ id: uid(), date: todayStr(), ageYears: ageY, type: t, oldValue: o, newValue: n, bmiSnapshot: (t === 'weight' || t === 'height') ? bmiNow : null, ts: now }); } });
+      const rec = { ...a, id: edit ? a.id : uid(), name, who, icNumber: ic, dob, age: dob ? ageY : (ageRaw === '' ? '' : parseInt(ageRaw, 10) || 0), ageYear: (dob || changedAge) ? yr : a.ageYear, bloodType: q('#aBlood').value, allergies: q('#aAll').value.trim(), ...nv, growthHistory: hist, checkups: a.checkups || [], createdAt: edit ? a.createdAt || now : now, updatedAt: now, updatedBy: me };
+      A_DOCS.forEach(([df, nf]) => { rec[df] = q('#a_' + df).value || ''; rec[nf] = q('#a_' + nf).value.trim(); });
+      store.put('adults', rec); closeSheet(); toast(X('Saved', 'Disimpan'), 'success');
+    };
+    const d = q('#aDel'); if (d) d.onclick = () => { if (!confirm(X('Delete this profile and its history?', 'Padam profil ini dan sejarahnya?'))) return; store.del('adults', a.id); closeSheet(); toast(X('Deleted', 'Dipadam')); };
+  });
+}
+function openCheckupSheet(a) {
+  const body = `<form id="ckForm" class="space-y-4" data-nt><div class="text-sm">🩺 <b>${esc(a.name || aWhoL(a))}</b></div>
+    <div><label class="lbl">${X('Date', 'Tarikh')}</label><input id="ckD" type="date" class="input" value="${todayStr()}"></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl">${X('Blood pressure', 'Tekanan darah')}</label><input id="ckBp" class="input" maxlength="9" inputmode="numeric" placeholder="120/80"></div><div><label class="lbl">${X('Resting heart rate (bpm)', 'Nadi rehat (bpm)')}</label><input id="ckHr" class="input" inputmode="numeric" maxlength="3" placeholder="65"></div></div>
+    <div><label class="lbl">${X('Notes', 'Nota')}</label><textarea id="ckN" class="input" rows="3" maxlength="400" placeholder="${X('Cholesterol, sugar, doctor advice…', 'Kolesterol, gula, nasihat doktor…')}"></textarea></div>
+    <button type="submit" class="btn-primary w-full !py-3.5">${X('Save Checkup', 'Simpan Pemeriksaan')}</button></form>`;
+  openSheet(X('Log Health Checkup', 'Log Pemeriksaan Kesihatan'), body, root => {
+    const q = x => root.querySelector(x);
+    q('#ckForm').onsubmit = e => { e.preventDefault(); const bp = q('#ckBp').value.trim(), hr = q('#ckHr').value.trim();
+      if (bp && !/^\d{2,3}\s*\/\s*\d{2,3}$/.test(bp)) return toast(X('Blood pressure looks like 120/80', 'Tekanan darah contohnya 120/80'), 'error'); if (hr && !(+hr >= 30 && +hr <= 220)) return toast(X('Heart rate should be 30–220', 'Nadi patut 30–220'), 'error');
+      if (!q('#ckD').value) return toast(X('Pick a date', 'Pilih tarikh'), 'error');
+      store.put('adults', { ...a, checkups: (a.checkups || []).concat([{ id: uid(), date: q('#ckD').value, bp: bp.replace(/\s/g, ''), restingHr: hr, notes: q('#ckN').value.trim(), ts: Date.now() }]), updatedAt: Date.now(), updatedBy: me }); ui.aChk = ui.aChk || {}; ui.aChk[a.id] = true; closeSheet(); toast(X('Saved', 'Disimpan'), 'success'); };
+  });
+}
 function viewKids() {
-  let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">👨‍👩‍👧 Kids &amp; Family</h2>${helpBtn('kids')}<button data-act="reportOpen" data-r="kids" class="ibtn ml-auto mr-1" aria-label="Export / Email Report"><i data-lucide="file-text" class="w-5 h-5"></i></button><button data-act="addKid" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>Child</button></div>`;
+  const tab = ui.fpTab === 'adults' ? 'adults' : 'kids';
+  let h = `<div class="flex items-center justify-between" data-nt><h2 class="text-lg font-extrabold">👨‍👩‍👧 ${X('Family Profiles', 'Profil Keluarga')}</h2>${helpBtn('kids')}<button data-act="reportOpen" data-r="kids" class="ibtn ml-auto mr-1" aria-label="Export / Email Report"><i data-lucide="file-text" class="w-5 h-5"></i></button>${tab === 'adults' ? `<button data-act="addAdult" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>${X('Adult', 'Dewasa')}</button>` : `<button data-act="addKid" class="btn-primary !py-2 !px-3 text-sm"><i data-lucide="plus" class="w-4 h-4"></i>${X('Child', 'Anak')}</button>`}</div>
+    <div class="seg my-3" data-nt><button data-act="fpTab" data-t="adults" class="${tab === 'adults' ? 'on' : ''}">🧑‍🤝‍🧑 ${X('Adults / Parents', 'Ibu Bapa')} (${data.adults.length})</button><button data-act="fpTab" data-t="kids" class="${tab === 'kids' ? 'on' : ''}">🧒 ${X('Kids', 'Anak-Anak')} (${data.kids.length})</button></div>`;
+  if (tab === 'adults') return h + viewAdults();
   if (!data.kids.length) return h + `<div class="card text-center py-8"><div class="text-4xl">🧒 🧒</div><p class="text-sm text-slate-500 mt-3">Keep school, sizes, allergies and fees for each child in one place. Paying an item also logs it as an expense in Family Finance.</p>
     <button data-act="quickKids" class="btn-primary w-full mt-4">Quick add: Child 1</button><button data-act="addKid" class="btn-ghost w-full mt-2">Add a child manually</button></div>`;
   return h + data.kids.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).map(kidCard).join('');
@@ -4484,6 +4597,7 @@ function familyAlerts() {
   garageAlerts().forEach(a => add(a.lvl, a.lvl === 'red' ? -1 : 15, '🚘', esc(a.text), { m: 'garage' }));
   data.houses.forEach(h => houseDues(h).filter(x => x.d.n <= 30 && x.i.cat !== 'warranty').forEach(x => add(x.d.n < 15 ? 'red' : 'amber', x.d.n, '🏠', esc(`${h.name}: ${x.i.kind === 'ren' ? renL(x.i.type) : x.i.name} — ${x.d.text}`), { m: 'home' })));
   data.kidlogs.filter(l => l.status !== 'paid' && l.dueDate && daysTo(l.dueDate) <= 14).forEach(l => { const k = kidById(l.kidId), s = kidDueState(l); if (k) add(s.lvl === 'red' ? 'red' : 'amber', s.n, '🧒', `<span data-nt>${esc(k.name)}</span> · ${esc(kidTypeL(l.type))}${l.title ? ` <span data-nt>${esc(l.title)}</span>` : ''} · <span>${esc(s.text)}</span>`, { m: 'kids', id: k.id, t: 'p' }); });
+  adultAlerts().forEach(a => add(a.lvl, a.n, a.ico, a.node, { m: 'kids', t: 'adult', id: a.id }));
   kidBdayAlerts().forEach(({ k, b }) => add('amber', b.n, '🎂', `<span data-nt>${esc(k.name)}</span> · <span data-nt>${bdayText(b.n)}</span>`, { m: 'kids' }));
   data.exams.filter(upExam).forEach(e => { const k = kidById(e.kidId), n = daysTo(e.date); if (k && n <= 14) add(n <= 3 ? 'red' : 'amber', n, '🎓', `<span data-nt>${esc(k.name)} · ${esc(e.term)}</span> · <span>${n === 0 ? 'Exam today' : n === 1 ? 'Exam tomorrow' : `Exam in ${n} days`}</span>`, { m: 'kids', id: k.id, t: 'a' }); });
   data.splits.filter(x => x.status !== 'Settled').forEach(x => { const st = spStat(x);
@@ -4684,9 +4798,9 @@ function studyRev(d) {
 
 /* ---------- Full-suite backup & restore ---------- */
 const BK = [['transactions', 'tx', 'Transactions'], ['recurringBills', 'bills', 'Recurring bills'], ['savingsGoals', 'goals', 'Savings goals'], ['goalContributions', 'contribs', 'Goal contributions'], ['accounts', 'accounts', 'Accounts'], ['splits', 'splits', 'Split bills'],
-  ['vehicles', 'vehicles', 'Vehicles'], ['vehicleLogs', 'vlogs', 'Vehicle logs'], ['kids', 'kids', 'Kids profiles'], ['kidFees', 'kidlogs', 'School & activity items'], ['examResults', 'exams', 'Exam results'], ['quizLogs', 'quizzes', 'Quiz & study logs'], ['shoppingList', 'shop', 'Shopping items'],
+  ['vehicles', 'vehicles', 'Vehicles'], ['vehicleLogs', 'vlogs', 'Vehicle logs'], ['kids', 'kids', 'Kids profiles'], ['adults', 'adults', 'Adult profiles'], ['kidFees', 'kidlogs', 'School & activity items'], ['examResults', 'exams', 'Exam results'], ['quizLogs', 'quizzes', 'Quiz & study logs'], ['shoppingList', 'shop', 'Shopping items'],
   ['properties', 'houses', 'Properties'], ['homeMaintenance', 'hitems', 'Renewals & maintenance'], ['homeProjects', 'hprojects', 'Renovation projects'], ['sportsRaces', 'races', 'Races'], ['runningShoes', 'shoes', 'Running shoes'], ['pickleballLogs', 'pkl', 'Pickleball logs'], ['raceWatchlist', 'rwatch', 'Race registration watchlist']];
-const BK_GROUPS = [['Family Finance', ['tx', 'splits', 'bills', 'goals', 'contribs', 'accounts']], ['Vehicle Garage', ['vehicles', 'vlogs']], ['Kids & Family', ['kids', 'kidlogs', 'exams', 'quizzes']], ['Shared Shopping List', ['shop']], ['Home & Property Hub', ['houses', 'hitems', 'hprojects']], ['Sports & Race Hub', ['races', 'rwatch', 'shoes', 'pkl']]];
+const BK_GROUPS = [['Family Finance', ['tx', 'splits', 'bills', 'goals', 'contribs', 'accounts']], ['Vehicle Garage', ['vehicles', 'vlogs']], ['Family Profiles', ['adults', 'kids', 'kidlogs', 'exams', 'quizzes']], ['Shared Shopping List', ['shop']], ['Home & Property Hub', ['houses', 'hitems', 'hprojects']], ['Sports & Race Hub', ['races', 'rwatch', 'shoes', 'pkl']]];
 function buildBackup(opts) {
   const o = { app: 'family-finance-tracker', version: 2, exportedAt: new Date().toISOString() };
   BK.forEach(([ek, c]) => o[ek] = bkCur(c));
@@ -4739,8 +4853,8 @@ const X = (en, bm) => lang === 'bm' ? bm : en;
 const M = n => ({ t: money(+n || 0), n: r2(+n || 0) });
 const ct = c => c && typeof c === 'object' ? c.t : (c == null ? '' : String(c));
 const cn = c => c && typeof c === 'object' ? c.n : (c == null ? '' : c);
-const RTYPES = [['fin', 'Family Finance Report', 'Laporan Kewangan Keluarga'], ['sports', 'Sports & Race Report', 'Laporan Sukan & Larian'], ['home', 'Home & Property Report', 'Laporan Rumah & Hartanah'], ['vehicle', 'Vehicle Garage Report', 'Laporan Garaj Kenderaan'], ['kids', 'Kids Academic & School Report', 'Laporan Akademik & Sekolah Anak']];
-const RTITLE = { fin: () => X('Family Finance Summary', 'Ringkasan Kewangan Keluarga'), sports: () => X('Sports & Race Report', 'Laporan Sukan & Larian'), home: () => X('Home & Property Report', 'Laporan Rumah & Hartanah'), vehicle: () => X('Vehicle Garage Report', 'Laporan Garaj Kenderaan'), kids: () => X('Kids Academic & School Report', 'Laporan Akademik & Sekolah Anak') };
+const RTYPES = [['fin', 'Family Finance Report', 'Laporan Kewangan Keluarga'], ['sports', 'Sports & Race Report', 'Laporan Sukan & Larian'], ['home', 'Home & Property Report', 'Laporan Rumah & Hartanah'], ['vehicle', 'Vehicle Garage Report', 'Laporan Garaj Kenderaan'], ['kids', 'Family Profiles & Kids Report', 'Laporan Profil Keluarga & Anak']];
+const RTITLE = { fin: () => X('Family Finance Summary', 'Ringkasan Kewangan Keluarga'), sports: () => X('Sports & Race Report', 'Laporan Sukan & Larian'), home: () => X('Home & Property Report', 'Laporan Rumah & Hartanah'), vehicle: () => X('Vehicle Garage Report', 'Laporan Garaj Kenderaan'), kids: () => X('Family Profiles & Kids Report', 'Laporan Profil Keluarga & Anak') };
 const TFK = [['date', 'Specific Date', 'Tarikh Tertentu'], ['week', 'Specific Week', 'Minggu Tertentu'], ['month', 'Month & Year', 'Bulan & Tahun'], ['year', 'Full Year', 'Setahun Penuh'], ['range', 'Custom Range', 'Julat Tersuai'], ['all', 'All-Time', 'Sepanjang Masa']];
 const monIdx = d => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
 function tfResolve(f, rt) {
@@ -4837,6 +4951,15 @@ function repStatus(tf) {
     ks.forEach(k => (k.growthHistory || []).forEach(g => { if (inTf(tf, g.date)) gh.push([g.date, k.name, g.ageYears != null ? String(g.ageYears) : '—', gtL(g.type), g.oldValue === '' || g.oldValue == null ? '—' : String(g.oldValue), String(g.newValue), +g.bmiSnapshot > 0 ? String(g.bmiSnapshot) : '—']); }));
     gh.sort((a, b) => a[0].localeCompare(b[0]));
     S_.push({ h: X('Kids · Size & Growth History', 'Anak · Sejarah Saiz & Tumbesaran') + ` · ${tf.label}`, head: [X('Date', 'Tarikh'), X('Child', 'Anak'), X('Age', 'Umur'), X('Item', 'Item'), X('Previous', 'Sebelum'), X('New', 'Baharu'), 'BMI'], rows: gh }); }
+  { const ad = data.adults.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)), nmA = a => aWhoL(a), gh2 = [], ck = [], dr = [];
+    S_.push({ h: X('Adults · Profile, Sizes & BMI', 'Ibu Bapa · Profil, Saiz & BMI'), head: [X('Person', 'Orang'), X('Age', 'Umur'), X('Birthday', 'Tarikh Lahir'), 'NRIC', X('Blood', 'Darah'), X('Jersey', 'Jersi'), X('Shoe', 'Kasut'), X('Weight (kg)', 'Berat (kg)'), X('Height (cm)', 'Tinggi (cm)'), 'BMI'],
+      rows: ad.map(a => { const ag = kidAge(a), b = kBmi(a.weightKg, a.heightCm), bd = bmiBandAdult(b); return [nmA(a), ag == null ? '—' : String(ag), kidDob(a) || '—', icShort(a.icNumber) || '—', a.bloodType || '—', a.jerseySize || '—', a.shoeSize || '—', +a.weightKg > 0 ? String(a.weightKg) : '—', +a.heightCm > 0 ? String(a.heightCm) : '—', b != null ? `${b}${bd ? ' (' + bd.t + ')' : ''}` : '—']; }) });
+    ad.forEach(a => { A_DOCS.forEach(d => { if (a[d[0]]) { const n = daysTo(a[d[0]]); dr.push([nmA(a), X(d[3], d[4]), a[d[0]], n < 0 ? X('Overdue', 'Tamat tempoh') : n <= 30 ? X('Due in ' + n + ' days', 'Tamat dalam ' + n + ' hari') : X('Valid', 'Sah')]); } });
+      (a.checkups || []).forEach(c => { if (inTf(tf, c.date)) ck.push([c.date, nmA(a), c.bp || '—', c.restingHr ? String(c.restingHr) : '—', c.notes || '—']); });
+      (a.growthHistory || []).forEach(g => { if (inTf(tf, g.date)) gh2.push([g.date, nmA(a), gtL(g.type), g.oldValue === '' || g.oldValue == null ? '—' : String(g.oldValue), String(g.newValue), +g.bmiSnapshot > 0 ? String(g.bmiSnapshot) : '—']); }); });
+    S_.push({ h: X('Adults · Document Renewals', 'Ibu Bapa · Pembaharuan Dokumen'), head: [X('Person', 'Orang'), X('Document', 'Dokumen'), X('Expiry', 'Tamat'), X('Status', 'Status')], rows: dr.sort((a, b) => a[2].localeCompare(b[2])) });
+    S_.push({ h: X('Adults · Health Checkups', 'Ibu Bapa · Pemeriksaan Kesihatan') + ` · ${tf.label}`, head: [X('Date', 'Tarikh'), X('Person', 'Orang'), 'BP', X('Resting HR', 'Nadi Rehat'), X('Notes', 'Nota')], rows: ck.sort((a, b) => a[0].localeCompare(b[0])) });
+    S_.push({ h: X('Adults · Size & Weight History', 'Ibu Bapa · Sejarah Saiz & Berat') + ` · ${tf.label}`, head: [X('Date', 'Tarikh'), X('Person', 'Orang'), X('Item', 'Item'), X('Previous', 'Sebelum'), X('New', 'Baharu'), 'BMI'], rows: gh2.sort((a, b) => a[0].localeCompare(b[0])) }); }
   return S_;
 }
 
@@ -5286,8 +5409,12 @@ const HELP = [
     ['Projects tab: create a renovation with a budget cap and a checklist of materials and contractors.', 'Tab Projects: cipta projek ubah suai dengan had bajet dan senarai semak bahan serta kontraktor.'],
     ['The budget bar is green under 80%, amber from 80%, and red when over budget.', 'Bar bajet hijau di bawah 80%, kuning dari 80%, dan merah apabila melebihi bajet.'],
     ['Mark Purchased / Done creates a synced expense in the Home Renovation category. Use Undo to reverse it.', 'Mark Purchased / Done mencipta perbelanjaan tersegerak dalam kategori Home Renovation. Guna Undo untuk membatalkannya.'] ] },
-  { id: 'kids', ico: '🧒', c: ['Kids', 'Anak'], k: 'kids children anak ic nric mykid birthday hari jadi dob age umur bmi weight berat height tinggi growth tumbesaran size saiz exam peperiksaan quiz study goal revision streak grade tp1 tp2 tp3 tp4 tp5 tp6 pbd subject trend',
-    t: ['Kids: Exams, Quizzes & Study Goals', 'Anak: Peperiksaan, Kuiz & Matlamat Belajar'], s: [
+  { id: 'kids', ico: '🧒', c: ['Family', 'Keluarga'], k: 'adults parents ibu bapa husband wife suami isteri passport pasport licence license lesen medical card kad perubatan checkup health kesihatan blood darah allergy alahan jersey jersi kids children anak ic nric mykid birthday hari jadi dob age umur bmi weight berat height tinggi growth tumbesaran size saiz exam peperiksaan quiz study goal revision streak grade tp1 tp2 tp3 tp4 tp5 tp6 pbd subject trend',
+    t: ['Family Profiles: Adults, Kids, Exams & Study Goals', 'Profil Keluarga: Ibu Bapa, Anak, Peperiksaan & Matlamat Belajar'], s: [
+    ['Family Profiles has two tabs: Adults / Parents (Ibu Bapa) and Kids (Anak-Anak). Tap + to add a person to the open tab; "Add Spouse 1 & 2" creates two blank profiles.', 'Profil Keluarga ada dua tab: Ibu Bapa dan Anak-Anak. Tekan + untuk tambah orang pada tab yang dibuka; "Tambah Pasangan 1 & 2" mencipta dua profil kosong.'],
+    ['Adult profile: enter the NRIC (12 digits) and the birthday and age are filled from YYMMDD. Add weight and height for automatic BMI (WHO adult ranges, not medical advice). Weight, height, jersey and shoe changes are saved in Size & Growth History with a Weight / BMI chart.', 'Profil dewasa: masukkan NRIC (12 digit) dan tarikh lahir serta umur diisi daripada YYMMDD. Tambah berat dan tinggi untuk BMI automatik (julat WHO dewasa, bukan nasihat perubatan). Perubahan berat, tinggi, jersi dan kasut disimpan dalam Sejarah Saiz & Tumbesaran dengan carta Berat / BMI.'],
+    ['Passport, Driving Licence and Medical Card: save the expiry dates. Numbers are hidden by the 👁️ mask and are never included in reports. Renewals within 30 days or overdue appear in Today\'s Family Alerts, and birthdays within 14 days.', 'Pasport, Lesen Memandu dan Kad Perubatan: simpan tarikh tamat. Nombor disembunyikan oleh topeng 👁️ dan tidak dimasukkan dalam laporan. Pembaharuan dalam 30 hari atau tamat tempoh muncul dalam Peringatan Keluarga Hari Ini, begitu juga hari jadi dalam 14 hari.'],
+    ['Health checkups: log date, blood pressure (e.g. 120/80), resting heart rate and notes. A reminder appears if the last one is over a year old.', 'Pemeriksaan kesihatan: log tarikh, tekanan darah (cth. 120/80), kadar nadi rehat dan nota. Peringatan muncul jika yang terakhir melebihi setahun.'],
     ['Add an exam with its term, date and subject marks (%). A future date is treated as upcoming and alerts you within 14 days.', 'Tambah peperiksaan dengan penggal, tarikh dan markah subjek (%). Tarikh akan datang dianggap akan berlangsung dan memberi makluman dalam 14 hari.'],
     ['Grades: A ≥ 80, B ≥ 65, C ≥ 50, D ≥ 40, E < 40.', 'Gred: A ≥ 80, B ≥ 65, C ≥ 50, D ≥ 40, E < 40.'],
     ['For primary school (PBD), record bands TP1 to TP6.', 'Untuk sekolah rendah (PBD), rekod tahap TP1 hingga TP6.'],
@@ -5670,7 +5797,7 @@ const ACT = {
   sportTab(d) { ui.sportTab = d.t; render(); },
   sportF(d) { lset(SPK, d.f); render(); }, sportMute() { lset(SPM, sportMute() ? '0' : '1'); render(); },
   raceIcs(d) { const r = raceById(d.id); if (r) raceIcs(r); }, raceOut(d) { const r = raceById(d.id); if (r) openOutcomeSheet(r); }, addPast() { openRaceSheet(null, { past: true }); },
-  famGo(d) { ui.module = d.m; if (d.m === 'finance') { ui.view = d.v || 'dash'; if (d.t) ui.bbTab = d.t; } if (d.m === 'kids' && d.id) ui.kTab[d.id] = d.t || 'p'; if (d.m === 'sports') ui.sportTab = 'run'; if (d.m === 'home') ui.homeTab = 'houses'; render(); window.scrollTo(0, 0); },
+  famGo(d) { ui.module = d.m; if (d.m === 'finance') { ui.view = d.v || 'dash'; if (d.t) ui.bbTab = d.t; } if (d.m === 'kids') { if (d.t === 'adult') ui.fpTab = 'adults'; else { ui.fpTab = 'kids'; if (d.id) ui.kTab[d.id] = d.t || 'p'; } } if (d.m === 'sports') ui.sportTab = 'run'; if (d.m === 'home') ui.homeTab = 'houses'; render(); window.scrollTo(0, 0); },
   famToggle() { ui.famOpen = ui.famOpen === false; render(); }, famMore() { ui.famMore = !ui.famMore; render(); }, famDismiss() { ui.famOff = true; render(); },
   homeTab(d) { ui.homeTab = d.t; render(); }, addProj() { openProjSheet(null); }, editProj(d) { const p = projById(d.id); if (p) openProjSheet(p); }, projToggle(d) { ui.pOpen[d.id] = ui.pOpen[d.id] === false; render(); }, quickProj() { quickProj(); },
   addPItem(d) { const p = projById(d.p); if (p) openPItemSheet(p, null); }, editPItem(d) { const p = projById(d.p), i = p && pItems(p).find(x => x.id === d.id); if (i) openPItemSheet(p, i); }, pDone(d) { pDone(d); }, pUndo(d) { pUndo(d); },
@@ -5693,13 +5820,19 @@ const ACT = {
   shoeKm(d) { const s = shoeById(d.id); if (!s) return; if (d.km) return addShoeKm(s, +d.km); const v = parseAmt(prompt('Distance run (km)') || ''); if (v > 0) addShoeKm(s, v); },
   shoeUndo(d) { const s = shoeById(d.id); if (!s || !(s.runs || []).length) return; const l = s.runs[s.runs.length - 1]; store.put('shoes', { ...s, km: Math.max(0, r2((+s.km || 0) - l.km)), runs: s.runs.slice(0, -1) }); },
   addPkl() { openPklSheet(null); }, editPkl(d) { const r = data.pkl.find(x => x.id === d.id); if (r) openPklSheet(r); },
+  fpTab(d) { ui.fpTab = d.t; render(); },
+  addAdult() { openAdultSheet(null); }, editAdult(d) { const a = adultById(d.id); if (a) openAdultSheet(a); },
+  quickAdults() { const t = Date.now(); [['husband', 0], ['wife', 1]].forEach(([w, i]) => store.put('adults', { id: uid(), name: '', who: w, icNumber: '', dob: '', bloodType: '', allergies: '', jerseySize: '', shoeSize: '', weightKg: '', heightCm: '', growthHistory: [], checkups: [], passportExpiry: '', licenseExpiry: '', medicalCardExpiry: '', createdAt: t + i, updatedAt: t, updatedBy: me })); ui.fpTab = 'adults'; toast(X('Added Spouse 1 & Spouse 2 — tap the pencil to fill in details', 'Pasangan 1 & 2 ditambah — tekan pensel untuk isi butiran'), 'success'); },
+  aChk(d) { ui.aChk = ui.aChk || {}; ui.aChk[d.id] = !ui.aChk[d.id]; render(); },
+  addCheckup(d) { const a = adultById(d.id); if (a) openCheckupSheet(a); },
+  delCheckup(d) { const a = adultById(d.id); if (!a || !confirm(X('Delete this checkup entry?', 'Padam entri pemeriksaan ini?'))) return; store.put('adults', { ...a, checkups: (a.checkups || []).filter(c => c.id !== d.g), updatedAt: Date.now(), updatedBy: me }); },
   quickKids() { const t = Date.now(), y = new Date().getFullYear(); [['Child 1', '', '']].forEach(([name, age, school], i) => store.put('kids', { id: uid(), name, age, ageYear: y, school, studentId: '', uniform: '', sports: '', shoe: '', notes: '', createdAt: t + i, updatedBy: me })); toast('Saved', 'success'); },
   addKid() { openKidSheet(null); },
   editKid(d) { const k = kidById(d.id); if (k) openKidSheet(k); },
   copyIc(d) { const k = kidById(d.id); if (k && k.icNumber) copyText(k.icNumber, 'Copied'); else toast('No MyKid / NRIC saved yet — tap the pencil to add it', 'error'); },
   kGraph(d) { (ui.kGraph = ui.kGraph || {})[d.id] = d.t; render(); },
   kHist(d) { ui.kHist = ui.kHist || {}; ui.kHist[d.id] = !ui.kHist[d.id]; render(); },
-  kGhDel(d) { const k = kidById(d.id); if (!k || !confirm(X('Delete this history entry?', 'Padam entri sejarah ini?'))) return; store.put('kids', { ...k, growthHistory: (k.growthHistory || []).filter(g => g.id !== d.g), updatedAt: Date.now(), updatedBy: me }); },
+  kGhDel(d) { const c = d.c || 'kids', k = data[c].find(x => x.id === d.id); if (!k || !confirm(X('Delete this history entry?', 'Padam entri sejarah ini?'))) return; store.put(c, { ...k, growthHistory: (k.growthHistory || []).filter(g => g.id !== d.g), updatedAt: Date.now(), updatedBy: me }); },
   copyId(d) { const k = kidById(d.id); if (k && k.studentId) copyText(k.studentId, 'Copied'); else toast('No ID saved yet — tap the pencil to add it', 'error'); },
   addKidLog(d) { const k = kidById(d.id); if (k) openKidLogSheet(k, null); },
   editKidLog(d) { const l = data.kidlogs.find(x => x.id === d.id), k = l && kidById(l.kidId); if (l && k) openKidLogSheet(k, l); },
