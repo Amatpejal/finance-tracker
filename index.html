@@ -4619,7 +4619,7 @@ function openQuizSheet(k, x) {
     const d = q('#qzDel'); if (d) d.onclick = () => { if (!confirm('Delete this quiz?')) return; store.del('quizzes', x.id); closeSheet(); toast('Log deleted'); };
   });
 }
-function openGoalSheet(k) {
+function openStudyGoalSheet(k) {
   let v = +k.goal || 0; const body = `<form id="glForm" class="space-y-4"><div class="text-sm">🧒 <b data-nt>${esc(k.name)}</b></div><div><label class="lbl">Practice quizzes or revision sessions per week</label><div id="glChips" class="flex flex-wrap gap-1.5">${[3, 5, 7, 10].map(n => `<button type="button" data-n="${n}" class="chip"><span data-nt>${n}</span></button>`).join('')}</div><input id="glNum" class="input mt-2" inputmode="numeric" placeholder="Custom number" value="${v || ''}"></div>
     <div class="flex gap-2">${v ? '<button type="button" id="glClr" class="btn-danger" aria-label="Remove goal"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">Save Goal</button></div></form>`;
   openSheet('Weekly Study Goal', body, root => { const q = y => root.querySelector(y), sync = () => root.querySelectorAll('#glChips .chip').forEach(c => c.classList.toggle('chip-on', c.dataset.n === q('#glNum').value.trim())); sync();
@@ -5625,7 +5625,7 @@ const ACT = {
   addPItem(d) { const p = projById(d.p); if (p) openPItemSheet(p, null); }, editPItem(d) { const p = projById(d.p), i = p && pItems(p).find(x => x.id === d.id); if (i) openPItemSheet(p, i); }, pDone(d) { pDone(d); }, pUndo(d) { pUndo(d); },
   kidTab(d) { ui.kTab[d.id] = d.t; render(); }, addExam(d) { const k = kidById(d.id); if (k) openExamSheet(k, null); }, editExam(d) { const e = data.exams.find(x => x.id === d.id), k = e && kidById(e.kidId); if (k) openExamSheet(k, e); },
   addQuiz(d) { const k = kidById(d.id); if (k) openQuizSheet(k, null); }, editQuiz(d) { const x = data.quizzes.find(y => y.id === d.id), k = x && kidById(x.kidId); if (!k) return; if (x.kind === 'rev') { if (confirm('Delete this revision session?')) { store.del('quizzes', x.id); toast('Log deleted'); } } else openQuizSheet(k, x); },
-  studyRev(d) { studyRev(d); }, studyGoal(d) { const k = kidById(d.id); if (k) openGoalSheet(k); }, kidQAll(d) { ui['kAll']['q' + d.id] = !ui.kAll['q' + d.id]; render(); },
+  studyRev(d) { studyRev(d); }, studyGoal(d) { const k = kidById(d.id); if (k) openStudyGoalSheet(k); }, kidQAll(d) { ui['kAll']['q' + d.id] = !ui.kAll['q' + d.id]; render(); },
   addRace() { openRaceSheet(null); }, editRace(d) { const r = raceById(d.id); if (r) openRaceSheet(r); },
   gearToggle(d) { ui.gearOpen[d.id] = !ui.gearOpen[d.id]; render(); },
   gearTick(d) { const r = raceById(d.id); if (!r) return; const g = (r.gear || []).map((x, i) => i === +d.i ? { ...x, d: !x.d } : x); store.put('races', { ...r, gear: g }); },
