@@ -2097,7 +2097,7 @@ function billStatus(b, m) {
   const t = todayStr(); const days = dayDiff(t, due);
   return { paid: false, due, days, state: days < 0 ? 'overdue' : days <= 5 ? 'soon' : 'upcoming' };
 }
-function billsFor(m) { return data.bills.filter(b => !b.startMonth || b.startMonth <= m).map(b => ({ b, st: billStatus(b, m) })).sort((x, y) => x.st.due.localeCompare(y.st.due) || x.b.title.localeCompare(y.b.title)); }
+function billsFor(m) { return data.bills.filter(b => (!b.startMonth || b.startMonth <= m) && (!b.endMonth || b.endMonth >= m)).map(b => ({ b, st: billStatus(b, m) })).sort((x, y) => x.st.due.localeCompare(y.st.due) || x.b.title.localeCompare(y.b.title)); }
 function goalStats(g) { const cs = data.contribs.filter(c => c.goalId === g.id); let saved = 0, h = 0, w = 0;
   const la = g.linkAcct ? acct(g.linkAcct) : null; if (la) { const rec = acctBalances().byId[la.id]; return { saved: Math.max(0, r2((rec ? rec.bal : 0) - (+g.linkBase || 0))), h: 0, w: 0, cs, linked: la }; } cs.forEach(c => { const a = +c.amount || 0; saved += a; if (c.by === 'husband') h += a; else if (c.by === 'wife') w += a; }); return { saved, h, w, cs }; }
 function canonType(kind, cat) { cat = String(cat || '').trim(); const L = kind === 'income' ? S().incomeTypes : S().expenseTypes, k = catKey(cat); return L.find(x => x.toLowerCase() === cat.toLowerCase()) || (k && L.find(x => catKey(x) === k)) || k || cat; }
@@ -2451,7 +2451,7 @@ function billRow({ b, st }, m) {
   return `<div class="flex items-center gap-3 py-2.5">
     <div class="w-11 h-11 rounded-2xl grid place-items-center shrink-0 text-center leading-none ${tile}"><div><div class="text-[9px] uppercase font-semibold">${monthShort(m)}</div><div class="font-bold text-base">${d}</div></div></div>
     <button data-act="editBill" data-id="${b.id}" class="flex-1 min-w-0 text-left">
-      <div class="font-medium truncate">${esc(b.title)}</div>
+      <div class="font-medium truncate">${esc(b.title)}${b.endMonth ? ` <span class="text-[10px] font-normal text-slate-400" data-nt>· ${X('ends', 'tamat')} ${esc(b.endMonth === m ? X('this month', 'bulan ini') : b.endMonth)}</span>` : ''}</div>
       <div class="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5 min-w-0">${chip}<span class="truncate">${st.paid ? moneyAbs(st.tx.amount) + ' · ' + esc(nm(st.tx.loggedBy)) : (b.kind === 'cardpay' ? '🔄 Settles ' + esc(acctFull(b.source)) + (+b.amount ? ' · ~' + money(+b.amount) : '') : (b.source ? acctIcon(b.source) + ' ' + esc(acctFull(b.source)) + ' · ' : '') + money(+b.amount) + (b.variable ? ' est.' : ''))}</span></div></button>
     ${st.paid ? `<button data-act="unpay" data-id="${b.id}" class="btn-ghost !px-3 !py-2 text-xs">Undo</button>`
               : `<button data-act="pay" data-id="${b.id}" class="btn-primary !px-3 !py-2 text-xs"><i data-lucide="check" class="w-4 h-4"></i>Paid</button>`}
@@ -3130,6 +3130,7 @@ function openBillSheet(b) {
     <div id="blRowCat"><label class="lbl">Category</label>${combo('blC', catL(b && b.category ? b.category : 'Bills'))}</div>
     <label id="blRowVar" class="flex items-start gap-3 rounded-2xl bg-slate-50 dark:bg-slate-800 p-3"><input id="blV" type="checkbox" class="mt-0.5 w-5 h-5 accent-teal-600" ${b && b.variable ? 'checked' : ''}>
       <span><span class="font-medium text-sm">Amount varies each month</span><span class="block hint">e.g. electricity — you'll confirm the actual amount when marking paid.</span></span></label>
+    <div data-nt><label class="lbl">${X('Last month of this bill (optional)', 'Bulan terakhir bil ini (pilihan)')}</label><input id="blEnd" type="month" class="input" value="${b && b.endMonth ? b.endMonth : ''}"><p class="hint">${X('Leave empty for an ongoing bill. After this month it stops appearing and alerting; past months and payments are kept. Use for instalments or finished subscriptions.', 'Biarkan kosong jika bil berterusan. Selepas bulan ini ia tidak lagi dipaparkan atau memberi amaran; bulan lepas dan bayaran dikekalkan. Gunakan untuk ansuran atau langganan yang tamat.')}</p></div>
     <div class="flex gap-2">${edit ? `<button type="button" id="blDel" class="btn-danger" aria-label="Delete bill"><i data-lucide="trash-2" class="w-5 h-5"></i></button>` : ''}
       <button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Bill' : 'Add Bill'}</button></div></form>`;
   openSheet(edit ? 'Edit Recurring Bill' : 'New Recurring Bill', body, root => {
@@ -3159,14 +3160,16 @@ function openBillSheet(b) {
       let cat = '';
       if (kind === 'expense') { cat = canonType('expense', q('#blC').value.trim() || 'Bills'); ensureType('expense', cat); }
       const startMonth = b && b.startMonth ? b.startMonth : (ui.month < curMonth() ? ui.month : curMonth());
-      const obj = { ...(b || {}), id: b ? b.id : uid(), title, amount: amount || 0, dueDay, kind, category: cat,
+      const endMonth = q('#blEnd').value || '';
+      if (endMonth && endMonth < startMonth) return toast(X('Last month cannot be before the start month (' + startMonth + ')', 'Bulan terakhir tidak boleh sebelum bulan mula (' + startMonth + ')'), 'error');
+      const obj = { ...(b || {}), id: b ? b.id : uid(), endMonth, title, amount: amount || 0, dueDay, kind, category: cat,
         bucket: kind === 'expense' ? bucket : 'now', source: kind === 'expense' ? source : settleSrc,
         variable: kind === 'cardpay' ? true : q('#blV').checked, startMonth, paid: b ? b.paid || {} : {}, createdBy: b ? b.createdBy || me : me, createdAt: b ? b.createdAt || Date.now() : Date.now() };
       delete obj.method; delete obj.card;
       store.put('bills', obj); closeSheet(); toast(edit ? 'Bill updated' : 'Bill added', 'success');
     };
     const d = q('#blDel');
-    if (d) d.onclick = () => { if (confirm(`Delete "${b.title}"? Transactions already logged for it are kept.`)) { store.del('bills', b.id); closeSheet(); toast('Bill deleted'); } };
+    if (d) d.onclick = () => { if (confirm(`Delete "${b.title}" completely? It disappears from ALL months (logged transactions are kept). To just stop it going forward, set “Last month” instead.`)) { store.del('bills', b.id); closeSheet(); toast('Bill deleted'); } };
   });
 }
 function markPaid(b, amount, date, pay) {
