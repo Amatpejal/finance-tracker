@@ -3179,7 +3179,7 @@ function openBillSheet(b) {
 }
 function markPaid(b, amount, date, pay) {
   const m = ui.month, st = billStatus(b, m);
-  const base = { id: uid(), amount: r2(amount), note: b.title, date: date || (m === curMonth() ? todayStr() : st.due), loggedBy: me, billId: b.id, billMonth: m, createdAt: Date.now() };
+  const base = { id: uid(), amount: r2(amount), note: b.title, date: date || todayStr(), loggedBy: me, billId: b.id, billMonth: m, createdAt: Date.now() };
   let tx;
   if (b.kind === 'cardpay') tx = { ...base, type: 'cardpay', category: 'Pay Later Settlement', source: (acct(b.source) || {}).id || b.source || '', from: (pay && pay.from) || defaultBank() };
   else {
@@ -3202,7 +3202,7 @@ function openPaySheet(b) {
            : `<div><label class="lbl">Paid with</label>${BUCKET_SEG('pB')}<div id="pSrc" class="flex flex-wrap gap-1.5 mt-2"></div></div>`}
     <div><label class="lbl">Actual amount${isCP ? ' (full or partial)' : ''}</label><div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">${esc(S().currency)}</span>
       <input id="pA" class="input !pl-14 !text-2xl !font-bold" inputmode="decimal" placeholder="0.00" value="${pre > 0 ? pre.toFixed(2) : ''}"></div></div>
-    <div><label class="lbl">Payment date</label><input id="pD" type="date" class="input" value="${m === curMonth() ? todayStr() : st.due}"></div>
+    <div><label class="lbl">Payment date</label><input id="pD" type="date" class="input" value="${todayStr()}"></div>
     <button type="submit" class="btn-primary w-full !py-3.5"><i data-lucide="check" class="w-5 h-5"></i>Confirm Paid</button></form>`;
   openSheet('Mark Bill Paid', body, root => {
     const q = x => root.querySelector(x);
