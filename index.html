@@ -3113,6 +3113,7 @@ function openBudgetSheet(cat) {
 }
 
 /* ---- Bill sheets ---- */
+const defStart = dd => { const t = todayStr(), m = curMonth(); return (+dd >= 1 && +dd < +t.slice(8)) ? addMonths(m, 1) : (ui.month < m ? ui.month : m); };
 function openBillSheet(b) {
   const edit = !!b;
   let kind = b && b.kind === 'cardpay' ? 'cardpay' : 'expense';
@@ -3130,6 +3131,7 @@ function openBillSheet(b) {
     <div id="blRowCat"><label class="lbl">Category</label>${combo('blC', catL(b && b.category ? b.category : 'Bills'))}</div>
     <label id="blRowVar" class="flex items-start gap-3 rounded-2xl bg-slate-50 dark:bg-slate-800 p-3"><input id="blV" type="checkbox" class="mt-0.5 w-5 h-5 accent-teal-600" ${b && b.variable ? 'checked' : ''}>
       <span><span class="font-medium text-sm">Amount varies each month</span><span class="block hint">e.g. electricity — you'll confirm the actual amount when marking paid.</span></span></label>
+    <div data-nt><label class="lbl">${X('First due month', 'Bulan pertama perlu dibayar')}</label><input id="blStart" type="month" class="input" value="${b && b.startMonth ? b.startMonth : defStart(b ? b.dueDay : '')}"><p class="hint">${X('Months before this are not tracked, so no overdue bill is created for a date that has already passed. Example: today is 25 Dec and the first payment is 5 Jan, choose January.', 'Bulan sebelum ini tidak dijejak, jadi tiada bil tertunggak dicipta untuk tarikh yang telah berlalu. Contoh: hari ini 25 Dis dan bayaran pertama 5 Jan, pilih Januari.')}</p></div>
     <div data-nt><label class="lbl">${X('Last month of this bill (optional)', 'Bulan terakhir bil ini (pilihan)')}</label><input id="blEnd" type="month" class="input" value="${b && b.endMonth ? b.endMonth : ''}"><p class="hint">${X('Leave empty for an ongoing bill. After this month it stops appearing and alerting; past months and payments are kept. Use for instalments or finished subscriptions.', 'Biarkan kosong jika bil berterusan. Selepas bulan ini ia tidak lagi dipaparkan atau memberi amaran; bulan lepas dan bayaran dikekalkan. Gunakan untuk ansuran atau langganan yang tamat.')}</p></div>
     <div class="flex gap-2">${edit ? `<button type="button" id="blDel" class="btn-danger" aria-label="Delete bill"><i data-lucide="trash-2" class="w-5 h-5"></i></button>` : ''}
       <button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Bill' : 'Add Bill'}</button></div></form>`;
@@ -3150,6 +3152,8 @@ function openBillSheet(b) {
     root.querySelectorAll('#blBucket button').forEach(x => x.onclick = () => { bucket = x.dataset.b; const s0 = acct(source); if (!s0 || s0.kind !== bucket) source = bucket === 'now' ? defaultBank() : firstAcct('later'); sync(); });
     bindSrc(q('#blSrc'), v => { source = v; sync(); });
     bindSrc(q('#blSet'), v => { settleSrc = v; sync(); });
+    let startTouched = edit; q('#blStart').onchange = () => { startTouched = true; };
+    q('#blD').oninput = () => { if (!startTouched) q('#blStart').value = defStart(q('#blD').value); };
     refreshCombo('blC', S().expenseTypes); sync();
     q('#blForm').onsubmit = e => {
       e.preventDefault();
@@ -3159,7 +3163,7 @@ function openBillSheet(b) {
       if (kind === 'expense' && !(amount > 0) && !q('#blV').checked) return toast('Enter the expected amount', 'error');
       let cat = '';
       if (kind === 'expense') { cat = canonType('expense', q('#blC').value.trim() || 'Bills'); ensureType('expense', cat); }
-      const startMonth = b && b.startMonth ? b.startMonth : (ui.month < curMonth() ? ui.month : curMonth());
+      const startMonth = q('#blStart').value || (b && b.startMonth ? b.startMonth : defStart(dueDay));
       const endMonth = q('#blEnd').value || '';
       if (endMonth && endMonth < startMonth) return toast(X('Last month cannot be before the start month (' + startMonth + ')', 'Bulan terakhir tidak boleh sebelum bulan mula (' + startMonth + ')'), 'error');
       const obj = { ...(b || {}), id: b ? b.id : uid(), endMonth, title, amount: amount || 0, dueDay, kind, category: cat,
@@ -3871,16 +3875,17 @@ function openKidLogSheet(kid, l) {
     <div class="grid grid-cols-2 gap-3"><div><label class="lbl">Due date</label><input id="klDue" type="date" class="input" value="${l ? l.dueDate || '' : ''}"></div>
       <div><label class="lbl">Expected amount</label><input id="klAmt" class="input" inputmode="decimal" placeholder="Optional" value="${l && +l.amount ? l.amount : ''}"></div></div>
     <div><label class="lbl">Repeat</label><div class="seg" id="klRep"><button type="button" data-r="once">One-off</button><button type="button" data-r="monthly">Monthly</button><button type="button" data-r="yearly">Yearly</button></div></div>
+    <div id="klUntilRow" data-nt><label class="lbl">${X('Stop repeating after (optional)', 'Berhenti berulang selepas (pilihan)')}</label><input id="klUntil" type="date" class="input" value="${l && l.repeatUntil ? l.repeatUntil : ''}"><p class="hint">${X('No new item is created once the next due date passes this date. Setting Repeat to One-off also stops it.', 'Tiada item baharu dicipta selepas tarikh akan datang melepasi tarikh ini. Menukar Repeat kepada One-off juga menghentikannya.')}</p></div>
     <div class="flex gap-2">${edit ? '<button type="button" id="klDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? 'Save Changes' : 'Add Item'}</button></div></form>`;
   openSheet(edit ? 'Edit Item' : 'New Item', body, root => {
     const q = x => root.querySelector(x);
-    const sync = () => { q('#klTypes').innerHTML = KID_TYPES.map(t => `<button type="button" data-t="${esc(t)}" class="chip ${t === type ? 'chip-on' : ''}">${KID_ICO[t]} ${esc(kidTypeL(t))}</button>`).join(''); root.querySelectorAll('#klRep button').forEach(b => b.classList.toggle('on', b.dataset.r === repeat)); };
+    const sync = () => { q('#klTypes').innerHTML = KID_TYPES.map(t => `<button type="button" data-t="${esc(t)}" class="chip ${t === type ? 'chip-on' : ''}">${KID_ICO[t]} ${esc(kidTypeL(t))}</button>`).join(''); root.querySelectorAll('#klRep button').forEach(b => b.classList.toggle('on', b.dataset.r === repeat)); q('#klUntilRow').classList.toggle('hidden', repeat === 'once'); };
     q('#klTypes').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { type = b.dataset.t; sync(); } };
     q('#klRep').onclick = e => { const b = e.target.closest('[data-r]'); if (b) { repeat = b.dataset.r; sync(); } };
     sync();
     q('#klForm').onsubmit = e => {
       e.preventDefault();
-      store.put('kidlogs', { ...(l || {}), id: l ? l.id : uid(), kidId: kid.id, type, title: q('#klTitle').value.trim(), status: 'due', dueDate: q('#klDue').value || '', amount: parseAmt(q('#klAmt').value) || 0, repeat, loggedBy: l ? l.loggedBy : me, createdAt: l ? l.createdAt || Date.now() : Date.now(), updatedAt: Date.now() });
+      store.put('kidlogs', { ...(l || {}), id: l ? l.id : uid(), kidId: kid.id, type, title: q('#klTitle').value.trim(), status: 'due', dueDate: q('#klDue').value || '', amount: parseAmt(q('#klAmt').value) || 0, repeat, repeatUntil: repeat === 'once' ? '' : (q('#klUntil').value || ''), loggedBy: l ? l.loggedBy : me, createdAt: l ? l.createdAt || Date.now() : Date.now(), updatedAt: Date.now() });
       closeSheet(); toast('Saved', 'success');
     };
     const d = q('#klDel'); if (d) d.onclick = () => { if (!confirm('Delete this item?')) return; store.del('kidlogs', l.id); closeSheet(); toast('Log deleted'); };
@@ -3910,7 +3915,8 @@ function openKidPaySheet(l) {
       const tx = { ...(ex || {}), id: ex ? ex.id : uid(), type: 'expense', amount: amt, category: canonType('expense', 'Kids'), note: `${kid.name} - ${l.type}${l.title ? ' (' + l.title + ')' : ''}`, date, bucket: sa ? sa.kind : st.bucket, source: st.source, loggedBy: ex ? ex.loggedBy : me, createdAt: ex ? ex.createdAt || Date.now() : Date.now(), updatedAt: Date.now(), updatedBy: me, kidLogId: l.id };
       ['method', 'card', 'from', 'to'].forEach(k => delete tx[k]); saveTx(tx);
       store.put('kidlogs', { ...l, status: 'paid', amount: amt, paidDate: date, bucket: tx.bucket, source: st.source, txId: tx.id, paidBy: was ? l.paidBy || me : me });
-      if (!was && l.repeat && l.repeat !== 'once') store.put('kidlogs', { id: uid(), kidId: l.kidId, type: l.type, title: l.title || '', status: 'due', dueDate: addMonthsDate(l.dueDate || date, l.repeat === 'monthly' ? 1 : 12), amount: amt, repeat: l.repeat, loggedBy: me, createdAt: Date.now() });
+      const nextDue = addMonthsDate(l.dueDate || date, l.repeat === 'monthly' ? 1 : 12);
+      if (!was && l.repeat && l.repeat !== 'once' && !(l.repeatUntil && nextDue > l.repeatUntil)) store.put('kidlogs', { id: uid(), kidId: l.kidId, type: l.type, title: l.title || '', status: 'due', dueDate: nextDue, amount: amt, repeat: l.repeat, repeatUntil: l.repeatUntil || '', loggedBy: me, createdAt: Date.now() });
       closeSheet(); toast(`Logged · ${money(amt)} added to Family Finance`, 'success');
     };
   });
