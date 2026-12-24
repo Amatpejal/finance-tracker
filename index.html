@@ -2095,7 +2095,7 @@ function billStatus(b, m) {
   const due = `${m}-${pad(dd)}`;
   if (tx) return { paid: true, tx, due };
   const t = todayStr(); const days = dayDiff(t, due);
-  return { paid: false, due, days, state: days < 0 ? 'overdue' : days <= 5 ? 'soon' : 'upcoming' };
+  return { paid: false, due, days, state: days < 0 ? 'overdue' : days <= (b.remindDays >= 0 && b.remindDays !== '' && b.remindDays != null ? +b.remindDays : 7) ? 'soon' : 'upcoming' };
 }
 function billsFor(m) { return data.bills.filter(b => (!b.startMonth || b.startMonth <= m) && (!b.endMonth || b.endMonth >= m)).map(b => ({ b, st: billStatus(b, m) })).sort((x, y) => x.st.due.localeCompare(y.st.due) || x.b.title.localeCompare(y.b.title)); }
 function goalStats(g) { const cs = data.contribs.filter(c => c.goalId === g.id); let saved = 0, h = 0, w = 0;
@@ -3131,6 +3131,7 @@ function openBillSheet(b) {
     <div id="blRowCat"><label class="lbl">Category</label>${combo('blC', catL(b && b.category ? b.category : 'Bills'))}</div>
     <label id="blRowVar" class="flex items-start gap-3 rounded-2xl bg-slate-50 dark:bg-slate-800 p-3"><input id="blV" type="checkbox" class="mt-0.5 w-5 h-5 accent-teal-600" ${b && b.variable ? 'checked' : ''}>
       <span><span class="font-medium text-sm">Amount varies each month</span><span class="block hint">e.g. electricity — you'll confirm the actual amount when marking paid.</span></span></label>
+    <div data-nt><label class="lbl">${X('Remind me (days before due)', 'Ingatkan saya (hari sebelum tarikh)')}</label><input id="blRem" type="number" inputmode="numeric" min="0" max="60" class="input" value="${b && b.remindDays != null && b.remindDays !== '' ? b.remindDays : 7}"><p class="hint">${X('The bill shows as “Due in N days” and appears in Today\'s Family Alerts from this many days before the due date. Default 7.', 'Bil dipaparkan sebagai “Due in N hari” dan muncul dalam Peringatan Keluarga Hari Ini bermula sekian hari sebelum tarikh. Lalai 7.')}</p></div>
     <div data-nt><label class="lbl">${X('First due month', 'Bulan pertama perlu dibayar')}</label><input id="blStart" type="month" class="input" value="${b && b.startMonth ? b.startMonth : defStart(b ? b.dueDay : '')}"><p class="hint">${X('Months before this are not tracked, so no overdue bill is created for a date that has already passed. Example: today is 25 Dec and the first payment is 5 Jan, choose January.', 'Bulan sebelum ini tidak dijejak, jadi tiada bil tertunggak dicipta untuk tarikh yang telah berlalu. Contoh: hari ini 25 Dis dan bayaran pertama 5 Jan, pilih Januari.')}</p></div>
     <div data-nt><label class="lbl">${X('Last month of this bill (optional)', 'Bulan terakhir bil ini (pilihan)')}</label><input id="blEnd" type="month" class="input" value="${b && b.endMonth ? b.endMonth : ''}"><p class="hint">${X('Leave empty for an ongoing bill. After this month it stops appearing and alerting; past months and payments are kept. Use for instalments or finished subscriptions.', 'Biarkan kosong jika bil berterusan. Selepas bulan ini ia tidak lagi dipaparkan atau memberi amaran; bulan lepas dan bayaran dikekalkan. Gunakan untuk ansuran atau langganan yang tamat.')}</p></div>
     <div class="flex gap-2">${edit ? `<button type="button" id="blDel" class="btn-danger" aria-label="Delete bill"><i data-lucide="trash-2" class="w-5 h-5"></i></button>` : ''}
@@ -3164,9 +3165,9 @@ function openBillSheet(b) {
       let cat = '';
       if (kind === 'expense') { cat = canonType('expense', q('#blC').value.trim() || 'Bills'); ensureType('expense', cat); }
       const startMonth = q('#blStart').value || (b && b.startMonth ? b.startMonth : defStart(dueDay));
-      const endMonth = q('#blEnd').value || '';
+      const endMonth = q('#blEnd').value || '', rd = parseInt(q('#blRem').value, 10), remindDays = rd >= 0 && rd <= 60 ? rd : 7;
       if (endMonth && endMonth < startMonth) return toast(X('Last month cannot be before the start month (' + startMonth + ')', 'Bulan terakhir tidak boleh sebelum bulan mula (' + startMonth + ')'), 'error');
-      const obj = { ...(b || {}), id: b ? b.id : uid(), endMonth, title, amount: amount || 0, dueDay, kind, category: cat,
+      const obj = { ...(b || {}), id: b ? b.id : uid(), endMonth, remindDays, title, amount: amount || 0, dueDay, kind, category: cat,
         bucket: kind === 'expense' ? bucket : 'now', source: kind === 'expense' ? source : settleSrc,
         variable: kind === 'cardpay' ? true : q('#blV').checked, startMonth, paid: b ? b.paid || {} : {}, createdBy: b ? b.createdBy || me : me, createdAt: b ? b.createdAt || Date.now() : Date.now() };
       delete obj.method; delete obj.card;
