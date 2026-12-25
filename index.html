@@ -2047,7 +2047,7 @@ function sums(list) {
   for (const t of list) {
     const a = +t.amount || 0, p = r.by[t.loggedBy];
     if (t.type === 'income') { r.inc += a; if (t.bucket === 'later') r.incLater += a; if (p) p.inc += a; }
-    else if (t.type === 'cardpay') r.cardPay += a;               // settlement: never an expense
+    else if (t.type === 'cardpay') { if ((acct(t.from) || {}).kind !== 'later') r.cardPay += a; }               // settlement: never an expense
     else if (t.type === 'expense') { r.exp += a; if (t.bucket === 'later') r.cardExp += a; else r.cashExp += a; if (p) p.exp += a; }
     // 'transfer' between own wallets: neither income nor expense
   }
@@ -2173,7 +2173,7 @@ function txLegs(t) {
   const a = +t.amount || 0, later = t.bucket === 'later';
   if (t.type === 'income') return [[t.source, later ? 'later' : 'now', later ? -a : a]];
   if (t.type === 'expense') return [[t.source, later ? 'later' : 'now', later ? a : -a]];
-  if (t.type === 'cardpay') return [[t.source, 'later', -a], [t.from, 'now', -a]];
+  if (t.type === 'cardpay') return (acct(t.from) || {}).kind === 'later' ? [[t.source, 'later', -a], [t.from, 'later', a]] : [[t.source, 'later', -a], [t.from, 'now', -a]];   // paid from a card = debt moves from one Pay Later account to another
   if (t.type === 'transfer') return [[t.from, 'now', -a], [t.to, 'now', a]];
   return [];
 }
@@ -2233,6 +2233,11 @@ function addSourcePrompt(kind) {
   if (!n) return null;
   const a = newAcct(n, kind, 'shared'); toast(`"${n}" added as Shared — change owner in Settings → Accounts`, 'success', 3500);
   return a.id;
+}
+/* 'Paid from' chips for settlements: wallets (My Money) plus other Pay Later accounts / credit cards */
+function fromChips(sel, exclude, addable) {
+  const L = activeAccts('later').filter(a => a.id !== exclude), s = acct(sel);
+  return srcChips('now', sel, addable) + (L.length ? `<div class="w-full text-[11px] font-semibold text-slate-400 mt-1" data-nt>${X('or charge to a credit card / Pay Later', 'atau caj ke kad kredit / Pay Later')}</div>` + L.map(a => acctChip(a, s ? s.id : sel)).join('') : '');
 }
 function bindSrc(box, onPick) {
   box.onclick = e => {
@@ -2904,7 +2909,8 @@ function openTxSheet(t, preset = {}) {
       }
       root.querySelectorAll('#nOwner button').forEach(b => b.classList.toggle('on', b.dataset.o === newOwner));
       q('#setBox').innerHTML = srcChips('later', settleSrc, true);
-      q('#fromBox').innerHTML = srcChips('now', settleFrom, true);
+      if (settleFrom === settleSrc) settleFrom = defaultBank();
+      q('#fromBox').innerHTML = fromChips(settleFrom, settleSrc, true);
       q('#trFrom').innerHTML = srcChips('now', tFrom, true);
       q('#trTo').innerHTML = srcChips('now', tTo, true, tFrom);
       const bal = owedOf(settleSrc);
@@ -2985,7 +2991,7 @@ function openQuick(mode, id) {
     <p class="hint">${top ? 'Logged as an internal transfer — not income or an expense.' : 'Logged as a 🔄 settlement — lowers what you owe and the paying account, not counted as an expense again.'}</p></form>`;
   openSheet(top ? 'Top Up ' + esc(a.name) : 'Pay ' + esc(a.name) + ' Bill', body, root => {
     const q = x => root.querySelector(x), amt = q('#qAmt');
-    const sf = () => { q('#qFrom').innerHTML = srcChips('now', from, true, top ? id : null); icons(); };
+    const sf = () => { q('#qFrom').innerHTML = top ? srcChips('now', from, true, id) : fromChips(from, id, true); icons(); };
     bindSrc(q('#qFrom'), v => { from = v; sf(); }); sf();
     q('#qPre').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; amt.value = (b.dataset.p === 'full' ? r.bal : +b.dataset.p).toFixed(2); root.querySelectorAll('#qPre .chip').forEach(x => x.classList.toggle('chip-on', x === b)); };
     amt.oninput = () => root.querySelectorAll('#qPre .chip').forEach(x => x.classList.remove('chip-on'));
@@ -3207,7 +3213,7 @@ function openPaySheet(b) {
   openSheet('Mark Bill Paid', body, root => {
     const q = x => root.querySelector(x);
     let from = defaultBank();
-    if (isCP) { const sf = () => { q('#pFrom').innerHTML = srcChips('now', from, true); icons(); }; bindSrc(q('#pFrom'), v => { from = v; sf(); }); sf(); }
+    if (isCP) { const sf = () => { q('#pFrom').innerHTML = fromChips(from, (acct(b.source) || {}).id, true); icons(); }; bindSrc(q('#pFrom'), v => { from = v; sf(); }); sf(); }
     if (!isCP) {
       const sync = () => { root.querySelectorAll('#pB button').forEach(x => x.classList.toggle('on', x.dataset.b === bucket)); q('#pSrc').innerHTML = srcChips(bucket, source, true); icons(); };
       root.querySelectorAll('#pB button').forEach(x => x.onclick = () => { bucket = x.dataset.b; const s0 = acct(source); if (!s0 || s0.kind !== bucket) source = bucket === 'now' ? defaultBank() : firstAcct('later'); sync(); });
