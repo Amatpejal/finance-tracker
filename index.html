@@ -10,27 +10,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Family Finance">
-<meta name="application-name" content="Family Finance">
-<meta name="format-detection" content="telephone=no">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <script>
-/* ---------- PWA install support ----------
-   Normal case: manifest.webmanifest + icons/*.png + sw.js sit next to index.html, which makes Chrome on Android
-   install a real WebAPK ("Install app"). Fallback below: if the manifest file is missing (only index.html uploaded,
-   or opened from a file), an inline manifest is injected so the app still offers a plain home-screen shortcut. */
+/* ---------- Inline PWA manifest + icons (built at load so start_url is absolute) ---------- */
 (function () {
-  if (location.protocol === 'http:' || location.protocol === 'https:') {
-    fetch('manifest.webmanifest', { method: 'HEAD', cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; }).catch(function () { inlineFallback(); });
-  } else inlineFallback();
-  function inlineFallback() {
-    var old = document.querySelector('link[rel="manifest"]'); if (old) old.remove();
-    var oi = document.querySelector('link[rel="icon"]'); if (oi) oi.remove();
-    var oa = document.querySelector('link[rel="apple-touch-icon"]'); if (oa) oa.remove();
-    buildInline();
-  }
-  function buildInline() {
   var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#14b8a6'/><stop offset='1' stop-color='#065f46'/></linearGradient></defs><rect width='512' height='512' rx='112' fill='url(#g)'/><path d='M180 170c0-24 20-44 44-44h64c24 0 44 20 44 44' stroke='#ccfbf1' stroke-width='22' fill='none' stroke-linecap='round'/><rect x='104' y='166' width='304' height='216' rx='40' fill='#fff'/><rect x='104' y='166' width='304' height='60' rx='30' fill='#99f6e4'/><circle cx='344' cy='300' r='28' fill='#0f766e'/><path d='M176 300h96' stroke='#0f766e' stroke-width='22' stroke-linecap='round'/></svg>";
   var svgUri = 'data:image/svg+xml,' + encodeURIComponent(svg);
   var base = location.href.split('#')[0].split('?')[0];
@@ -55,7 +37,6 @@
     };
     img.src = svgUri;
   } catch (e) {}
-  }
 })();
 </script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -5999,14 +5980,6 @@ window.addEventListener('appinstalled', () => { deferredPrompt = null; localStor
   store.start(onData);
   if (!ready) renderLock();
 })();
-</script>
-<script>
-/* Service worker: makes the app installable as a real Android app (WebAPK) and lets it start offline. */
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () { /* app still works without it */ });
-  });
-}
 </script>
 </body>
 </html>
