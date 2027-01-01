@@ -551,6 +551,7 @@ const BM = {
 "Switch to local mode": "Tukar ke mod setempat",
 "Lock": "Kunci",
 "Search": "Cari",
+"Search everything": "Cari semua",
 "Show less": "Tunjuk kurang",
 "Increase": "Tambah",
 "Reconcile balance": "Selaraskan baki",
@@ -1988,7 +1989,18 @@ function CloudStore(fb) {
       });
       window.addEventListener('offline', () => setSync('offline'));
     },
-    put: (c, o) => w(base.collection(c).doc(o.id).set(clean(o))),
+    put: (c, o) => {
+      const ref = base.collection(c).doc(o.id), n = clean(o);
+      try { /* field-level merge: only changed fields are sent, so two phones editing different fields of one record don't overwrite each other */
+        const prev = ((c === 'tx' ? data.txAll : data[c]) || []).find(x => x && x.id === o.id), diff = {}; let any = false;
+        if (prev && !Object.keys(n).concat(Object.keys(prev)).some(k => k.includes('.'))) {
+          Object.keys(n).forEach(k => { if (JSON.stringify(n[k]) !== JSON.stringify(prev[k])) { diff[k] = n[k]; any = true; } });
+          Object.keys(prev).forEach(k => { if (!(k in n)) { diff[k] = FV.delete(); any = true; } });
+          if (any) return w(ref.update(diff).catch(() => ref.set(n)));
+        }
+      } catch (e) {}
+      return w(ref.set(n));
+    },
     del: (c, id) => w(base.collection(c).doc(id).delete()),
     putMany(c, arr) {
       for (let i = 0; i < arr.length; i += 400) { const b = db.batch(); arr.slice(i, i + 400).forEach(o => b.set(base.collection(c).doc(o.id), clean(o))); w(b.commit()); }
@@ -2116,7 +2128,7 @@ function billStatus(b, m) {
   const t = todayStr(); const days = dayDiff(t, due);
   return { paid: false, due, days, state: days < 0 ? 'overdue' : days <= (b.remindDays >= 0 && b.remindDays !== '' && b.remindDays != null ? +b.remindDays : 7) ? 'soon' : 'upcoming' };
 }
-function billsFor(m) { return data.bills.filter(b => (!b.startMonth || b.startMonth <= m) && (!b.endMonth || b.endMonth >= m)).map(b => ({ b, st: billStatus(b, m) })).sort((x, y) => x.st.due.localeCompare(y.st.due) || x.b.title.localeCompare(y.b.title)); }
+function billsFor(m) { return data.bills.filter(b => (!b.startMonth || b.startMonth <= m) && (!b.endMonth || b.endMonth >= m) && !(b.skip && b.skip[m])).map(b => ({ b, st: billStatus(b, m) })).sort((x, y) => x.st.due.localeCompare(y.st.due) || x.b.title.localeCompare(y.b.title)); }
 function goalStats(g) { const cs = data.contribs.filter(c => c.goalId === g.id); let saved = 0, h = 0, w = 0;
   const la = g.linkAcct ? acct(g.linkAcct) : null; if (la) { const rec = acctBalances().byId[la.id]; return { saved: Math.max(0, r2((rec ? rec.bal : 0) - (+g.linkBase || 0))), h: 0, w: 0, cs, linked: la }; } cs.forEach(c => { const a = +c.amount || 0; saved += a; if (c.by === 'husband') h += a; else if (c.by === 'wife') w += a; }); return { saved, h, w, cs }; }
 function canonType(kind, cat) { cat = String(cat || '').trim(); const L = kind === 'income' ? S().incomeTypes : S().expenseTypes, k = catKey(cat); return L.find(x => x.toLowerCase() === cat.toLowerCase()) || (k && L.find(x => catKey(x) === k)) || k || cat; }
@@ -2305,7 +2317,7 @@ function openDrawer() {
     <aside class="drawer-panel relative w-72 max-w-[82vw] h-full bg-white dark:bg-slate-900 shadow-2xl p-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] flex flex-col">
       <div class="flex items-center gap-3 mb-5"><div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-700 grid place-items-center text-white"><i data-lucide="wallet" class="w-6 h-6"></i></div>
         <div class="min-w-0"><div class="font-extrabold leading-tight">Family Hub</div><div class="text-xs text-slate-500 truncate">${esc(nm(me))} · ${syncStatus === 'synced' ? 'Cloud Synced' : syncStatus === 'local' ? 'Local Mode' : 'Syncing'}</div></div></div>
-      <nav class="space-y-1">${item('module', 'data-m="finance"', 'layout-dashboard', 'Family Finance', ui.module === 'finance')}${item('module', 'data-m="garage"', 'car-front', 'Vehicle Garage', ui.module === 'garage', al.length || '')}${item('module', 'data-m="kids"', 'baby', 'Family Profiles', ui.module === 'kids', kidAlertCount() || '')}${item('module', 'data-m="home"', 'house', 'Home &amp; Property Hub', ui.module === 'home', homeAlerts().length || '')}${item('module', 'data-m="sports"', 'trophy', 'Sports &amp; Race Hub', ui.module === 'sports', sportAlerts().length || '')}${item('module', 'data-m="shop"', 'shopping-cart', 'Shared Shopping List', ui.module === 'shop', shopOpenCount() || '')}${item('help', '', 'circle-help', 'Help &amp; Guide', false)}${item('drawerSettings', '', 'settings', 'Settings &amp; Sync', false)}</nav>
+      <nav class="space-y-1">${item('openSearch', '', 'search', 'Search everything', false)}${item('module', 'data-m="finance"', 'layout-dashboard', 'Family Finance', ui.module === 'finance')}${item('module', 'data-m="garage"', 'car-front', 'Vehicle Garage', ui.module === 'garage', al.length || '')}${item('module', 'data-m="kids"', 'baby', 'Family Profiles', ui.module === 'kids', kidAlertCount() || '')}${item('module', 'data-m="home"', 'house', 'Home &amp; Property Hub', ui.module === 'home', homeAlerts().length || '')}${item('module', 'data-m="sports"', 'trophy', 'Sports &amp; Race Hub', ui.module === 'sports', sportAlerts().length || '')}${item('module', 'data-m="shop"', 'shopping-cart', 'Shared Shopping List', ui.module === 'shop', shopOpenCount() || '')}${item('help', '', 'circle-help', 'Help &amp; Guide', false)}${item('drawerSettings', '', 'settings', 'Settings &amp; Sync', false)}</nav>
       <div class="mt-auto"><div class="flex items-center justify-between px-3 py-3"><span class="flex items-center gap-3 text-slate-500 font-medium"><i data-lucide="languages" class="w-5 h-5"></i>Language</span>${langPill(false)}</div><button data-act="drawerLock" class="w-full flex items-center gap-3 px-3 py-3 rounded-2xl text-left text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="lock" class="w-5 h-5"></i>Lock / Switch user</button></div></aside></div>`;
   icons();
 }
@@ -2325,7 +2337,7 @@ function renderView() {
   if (ui.module === 'home') { v.innerHTML = viewHome(); return; }
   if (ui.module === 'sports') { v.innerHTML = viewSports(); return; }
   if (ui.module === 'shop') {
-    const a = document.activeElement, ids = ['shName', 'shQty'], keep = ids.map(i => { const e = document.getElementById(i); return e ? [i, e.value] : null; }).filter(Boolean), fid = a && ids.includes(a.id) ? a.id : null, pos = fid ? a.selectionStart : 0;
+    const a = document.activeElement, ids = ['shName', 'shQty', 'shPrice'], keep = ids.map(i => { const e = document.getElementById(i); return e ? [i, e.value] : null; }).filter(Boolean), fid = a && ids.includes(a.id) ? a.id : null, pos = fid ? a.selectionStart : 0;
     v.innerHTML = viewShop(); keep.forEach(([i, val]) => { document.getElementById(i).value = val; }); bindShop();
     if (fid) { const e = document.getElementById(fid); e.focus(); try { e.setSelectionRange(pos, pos); } catch (_) {} }
     return;
@@ -2379,11 +2391,13 @@ function viewDash() {
     ${splitBar('Income contribution', s.by.husband.inc, s.by.wife.inc)}
     ${splitBar('Spending', s.by.husband.exp, s.by.wife.exp)}
   </div>
+  ${safeCard(m)}
   ${cardCard(m)}
   ${owedCard()}
   ${dueBillsCard(m)}
   ${budgetMini(m)}
   ${spendCard()}
+  ${momCard(m)}
   ${chartCard(m)}
   ${recentCard()}`;
 }
@@ -2475,7 +2489,7 @@ function billRow({ b, st }, m) {
   return `<div class="flex items-center gap-3 py-2.5">
     <div class="w-11 h-11 rounded-2xl grid place-items-center shrink-0 text-center leading-none ${tile}"><div><div class="text-[9px] uppercase font-semibold">${monthShort(m)}</div><div class="font-bold text-base">${d}</div></div></div>
     <button data-act="editBill" data-id="${b.id}" class="flex-1 min-w-0 text-left">
-      <div class="font-medium truncate">${esc(b.title)}${b.endMonth ? ` <span class="text-[10px] font-normal text-slate-400" data-nt>· ${X('ends', 'tamat')} ${esc(b.endMonth === m ? X('this month', 'bulan ini') : b.endMonth)}</span>` : ''}</div>
+      <div class="font-medium truncate">${esc(b.title)}${b.endMonth ? ` <span class="text-[10px] font-normal text-slate-400" data-nt>· ${X('ends', 'tamat')} ${esc(b.endMonth === m ? X('this month', 'bulan ini') : b.endMonth)}</span>` : ''}${billFlag(b, st)}</div>
       <div class="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5 min-w-0">${chip}<span class="truncate">${st.paid ? moneyAbs(st.tx.amount) + ' · ' + esc(nm(st.tx.loggedBy)) : (b.kind === 'cardpay' ? '🔄 Settles ' + esc(acctFull(b.source)) + (+b.amount ? ' · ~' + money(+b.amount) : '') : (b.source ? acctIcon(b.source) + ' ' + esc(acctFull(b.source)) + ' · ' : '') + money(+b.amount) + (b.variable ? ' est.' : ''))}</span></div></button>
     ${st.paid ? `<button data-act="unpay" data-id="${b.id}" class="btn-ghost !px-3 !py-2 text-xs">Undo</button>`
               : `<button data-act="pay" data-id="${b.id}" class="btn-primary !px-3 !py-2 text-xs"><i data-lucide="check" class="w-4 h-4"></i>Paid</button>`}
@@ -2795,7 +2809,7 @@ function goalPlan(g) {
   return P;
 }
 function goalPlanHtml(g) {
-  const P = goalPlan(g), st = P.st; let h = '';
+  const P = goalPlan(g), st = P.st; let h = goalMilestoneHtml(g);
   if (st.linked) h += `<div class="text-xs text-slate-500">🔗 ${X('Follows wallet', 'Mengikut dompet')} <b>${esc(acctFull(st.linked.id))}</b>${+g.linkBase ? ` · ${X('counting from', 'mengira dari')} ${money(+g.linkBase)}` : ''}</div>`;
   if (P.has && !P.done && P.days >= 0) {
     const chip = P.status === 'ahead' ? [LVL.green, X(`Ahead of plan by ${money(P.diff)}`, `Awal dari pelan sebanyak ${money(P.diff)}`)] : P.status === 'ok' ? [LVL.green, X('On track', 'Mengikut pelan')] : [LVL.amber, X(`Behind plan by ${money(-P.diff)}`, `Lewat dari pelan sebanyak ${money(-P.diff)}`)];
@@ -2953,6 +2967,8 @@ function openTxSheet(t, preset = {}) {
       else { cur.source = newAcct(n, cur.bucket, newOwner).id; toast(`"${n}" (${ownerLabel(newOwner)}) saved for both of you`, 'success'); }
       inp.value = ''; sync();
     };
+    let catTouched = edit; const fc = q('#fCat'); if (fc) fc.addEventListener('input', () => { catTouched = true; });
+    q('#fNote').addEventListener('change', () => { if (catTouched || !fc || (type !== 'expense' && type !== 'income')) return; const g = guessCategory(q('#fNote').value, type); if (g) { fc.value = catL(g); toast(X('Category filled from a previous entry', 'Kategori diisi daripada entri terdahulu'), 'info', 1800); } });
     q('#srcAdd').onclick = addNew;
     q('#srcNew').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addNew(); } };
     sync();
@@ -2982,6 +2998,7 @@ function openTxSheet(t, preset = {}) {
         if (type === 'expense') localStorage.setItem(LASTMETHODKEY, JSON.stringify({ bucket: obj.bucket, source: cur.source }));
         else if (obj.bucket === 'now') localStorage.setItem(LASTINCKEY, cur.source);
       }
+      if (!edit && dupTx(obj) && !confirm(X('A very similar entry already exists (same amount, account, date and note). Add it again?', 'Entri hampir sama sudah wujud (jumlah, akaun, tarikh dan nota sama). Tambah lagi?'))) return;
       vehApply(type === 'expense' ? root : null, obj); saveTx(obj); closeSheet();
       const cur = st[type];
       toast(edit ? 'Transaction updated' : type === 'cardpay' ? `🔄 ${acctFull(settleSrc)} settlement recorded` : type === 'transfer' ? `⇄ ${acctFull(tFrom)} → ${acctFull(tTo)} recorded`
@@ -3153,9 +3170,11 @@ function openBillSheet(b) {
     <div><label class="lbl">Bill type</label><div class="seg" id="blKind"><button type="button" data-k="expense">Regular bill</button><button type="button" data-k="cardpay">🔄 Pay Later bill</button></div><p class="hint" id="blKindHint"></p></div>
     <div id="blRowPay"><label class="lbl">Payment method</label>${BUCKET_SEG('blBucket')}<div id="blSrc" class="flex flex-wrap gap-1.5 mt-2"></div></div>
     <div id="blRowSettle"><label class="lbl">Which Pay Later account does it settle?</label><div id="blSet" class="flex flex-wrap gap-1.5"></div></div>
+    <div id="blRowStmt" data-nt><label class="lbl">${X('Statement day (optional)', 'Hari penyata (pilihan)')}</label><input id="blSt" type="number" inputmode="numeric" min="1" max="31" class="input" placeholder="e.g. 15" value="${b && +b.stmtDay ? b.stmtDay : ''}"><p class="hint">${X('The day your card / Pay Later statement is issued. You get a heads-up 3 days before, because the due date is usually later.', 'Hari penyata kad / Pay Later dikeluarkan. Anda diberi peringatan 3 hari sebelum itu, kerana tarikh bayaran biasanya kemudian.')}</p></div>
     <div id="blRowCat"><label class="lbl">Category</label>${combo('blC', catL(b && b.category ? b.category : 'Bills'))}</div>
     <label id="blRowVar" class="flex items-start gap-3 rounded-2xl bg-slate-50 dark:bg-slate-800 p-3"><input id="blV" type="checkbox" class="mt-0.5 w-5 h-5 accent-teal-600" ${b && b.variable ? 'checked' : ''}>
       <span><span class="font-medium text-sm">Amount varies each month</span><span class="block hint">e.g. electricity — you'll confirm the actual amount when marking paid.</span></span></label>
+    ${billExtraHtml(b)}
     <div data-nt><label class="lbl">${X('Remind me (days before due)', 'Ingatkan saya (hari sebelum tarikh)')}</label><input id="blRem" type="number" inputmode="numeric" min="0" max="60" class="input" value="${b && b.remindDays != null && b.remindDays !== '' ? b.remindDays : 7}"><p class="hint">${X('The bill shows as “Due in N days” and appears in Today\'s Family Alerts from this many days before the due date. Default 7.', 'Bil dipaparkan sebagai “Due in N hari” dan muncul dalam Peringatan Keluarga Hari Ini bermula sekian hari sebelum tarikh. Lalai 7.')}</p></div>
     <div data-nt><label class="lbl">${X('First due month', 'Bulan pertama perlu dibayar')}</label><input id="blStart" type="month" class="input" value="${b && b.startMonth ? b.startMonth : defStart(b ? b.dueDay : '')}"><p class="hint">${X('Months before this are not tracked, so no overdue bill is created for a date that has already passed. Example: today is 25 Dec and the first payment is 5 Jan, choose January.', 'Bulan sebelum ini tidak dijejak, jadi tiada bil tertunggak dicipta untuk tarikh yang telah berlalu. Contoh: hari ini 25 Dis dan bayaran pertama 5 Jan, pilih Januari.')}</p></div>
     <div data-nt><label class="lbl">${X('Last month of this bill (optional)', 'Bulan terakhir bil ini (pilihan)')}</label><input id="blEnd" type="month" class="input" value="${b && b.endMonth ? b.endMonth : ''}"><p class="hint">${X('Leave empty for an ongoing bill. After this month it stops appearing and alerting; past months and payments are kept. Use for instalments or finished subscriptions.', 'Biarkan kosong jika bil berterusan. Selepas bulan ini ia tidak lagi dipaparkan atau memberi amaran; bulan lepas dan bayaran dikekalkan. Gunakan untuk ansuran atau langganan yang tamat.')}</p></div>
@@ -3168,7 +3187,7 @@ function openBillSheet(b) {
       root.querySelectorAll('#blKind button').forEach(x => x.classList.toggle('on', x.dataset.k === kind));
       root.querySelectorAll('#blBucket button').forEach(x => x.classList.toggle('on', x.dataset.b === bucket));
       ['#blRowPay', '#blRowCat', '#blRowVar'].forEach(id => q(id).classList.toggle('hidden', cp));
-      q('#blRowSettle').classList.toggle('hidden', !cp);
+      q('#blRowSettle').classList.toggle('hidden', !cp); q('#blRowStmt').classList.toggle('hidden', !cp);
       q('#blSrc').innerHTML = srcChips(bucket, source, true);
       q('#blSet').innerHTML = srcChips('later', settleSrc, true);
       q('#blKindHint').textContent = cp ? 'For your credit card / SPayLater statement. Marking paid records a 🔄 settlement (not a new expense), pre-filled with the amount owed.' : 'Marking paid logs an expense that counts toward budgets.';
@@ -3190,14 +3209,16 @@ function openBillSheet(b) {
       let cat = '';
       if (kind === 'expense') { cat = canonType('expense', q('#blC').value.trim() || 'Bills'); ensureType('expense', cat); }
       const startMonth = q('#blStart').value || (b && b.startMonth ? b.startMonth : defStart(dueDay));
-      const endMonth = q('#blEnd').value || '', rd = parseInt(q('#blRem').value, 10), remindDays = rd >= 0 && rd <= 60 ? rd : 7;
+      const stmtDay = Math.max(0, Math.min(31, parseInt(q('#blSt').value, 10) || 0)), endMonth = q('#blEnd').value || '', rd = parseInt(q('#blRem').value, 10), remindDays = rd >= 0 && rd <= 60 ? rd : 7;
       if (endMonth && endMonth < startMonth) return toast(X('Last month cannot be before the start month (' + startMonth + ')', 'Bulan terakhir tidak boleh sebelum bulan mula (' + startMonth + ')'), 'error');
-      const obj = { ...(b || {}), id: b ? b.id : uid(), endMonth, remindDays, title, amount: amount || 0, dueDay, kind, category: cat,
+      const obj = { ...(b || {}), id: b ? b.id : uid(), endMonth, remindDays, stmtDay: kind === 'cardpay' ? stmtDay : 0, title, amount: amount || 0, dueDay, kind, category: cat,
         bucket: kind === 'expense' ? bucket : 'now', source: kind === 'expense' ? source : settleSrc,
         variable: kind === 'cardpay' ? true : q('#blV').checked, startMonth, paid: b ? b.paid || {} : {}, createdBy: b ? b.createdBy || me : me, createdAt: b ? b.createdAt || Date.now() : Date.now() };
       delete obj.method; delete obj.card;
       store.put('bills', obj); closeSheet(); toast(edit ? 'Bill updated' : 'Bill added', 'success');
     };
+    const sk = q('#blSkip'); if (sk) sk.onclick = () => { const o = { ...(b.skip || {}) }; if (o[ui.month]) delete o[ui.month]; else o[ui.month] = true; store.put('bills', { ...b, skip: o }); closeSheet(); toast(o[ui.month] ? X('Skipped ' + monthLabel(ui.month), 'Dilangkau ' + monthLabel(ui.month)) : X('Skip removed', 'Langkau dibatalkan'), 'success'); };
+    root.querySelectorAll('[data-unskip]').forEach(x => x.onclick = () => { const o = { ...(b.skip || {}) }; delete o[x.dataset.unskip]; store.put('bills', { ...b, skip: o }); closeSheet(); toast(X('Skip removed', 'Langkau dibatalkan'), 'success'); });
     const d = q('#blDel');
     if (d) d.onclick = () => { if (confirm(`Delete "${b.title}" completely? It disappears from ALL months (logged transactions are kept). To just stop it going forward, set “Last month” instead.`)) { store.del('bills', b.id); closeSheet(); toast('Bill deleted'); } };
   });
@@ -3226,7 +3247,7 @@ function openPaySheet(b) {
     ${isCP ? `<div class="rounded-2xl bg-blue-50 dark:bg-blue-500/10 p-3 text-sm flex justify-between gap-2"><span>Owed on ${acctIcon(b.source)} ${esc(acctFull(b.source))}</span><b>${money(bal)}</b></div><div><label class="lbl">Paid from</label><div id="pFrom" class="flex flex-wrap gap-1.5"></div></div>`
            : `<div><label class="lbl">Paid with</label>${BUCKET_SEG('pB')}<div id="pSrc" class="flex flex-wrap gap-1.5 mt-2"></div></div>`}
     <div><label class="lbl">Actual amount${isCP ? ' (full or partial)' : ''}</label><div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">${esc(S().currency)}</span>
-      <input id="pA" class="input !pl-14 !text-2xl !font-bold" inputmode="decimal" placeholder="0.00" value="${pre > 0 ? pre.toFixed(2) : ''}"></div></div>
+      <input id="pA" class="input !pl-14 !text-2xl !font-bold" inputmode="decimal" placeholder="0.00" value="${pre > 0 ? pre.toFixed(2) : ''}"></div><div id="pHint" class="hint mt-1" data-nt></div></div>
     <div><label class="lbl">Payment date</label><input id="pD" type="date" class="input" value="${todayStr()}"></div>
     <button type="submit" class="btn-primary w-full !py-3.5"><i data-lucide="check" class="w-5 h-5"></i>Confirm Paid</button></form>`;
   openSheet('Mark Bill Paid', body, root => {
@@ -3240,6 +3261,7 @@ function openPaySheet(b) {
       sync();
     }
     const a = q('#pA'); setTimeout(() => { a.focus(); a.select(); }, 300);
+    { const hs = billHist(b, 3), av = billAvg(b, 3), hint = () => { if (!hs.length || isCP) return; const v = parseAmt(a.value), hi = av > 0 && v > av * 1.15; q('#pHint').innerHTML = `${X('Recent', 'Terkini')}: ${hs.map(x => money(x.a)).join(', ')} · ${X('avg', 'purata')} ${money(av)}${hi ? ` <b class="text-rose-600 dark:text-rose-400">▲ ${Math.round((v - av) / av * 100)}% ${X('higher than usual — check the bill', 'lebih tinggi dari biasa — semak bil')}</b>` : ''}`; }; a.addEventListener('input', hint); hint(); }
     q('#pForm').onsubmit = e => {
       e.preventDefault(); const amt = parseAmt(a.value);
       if (!(amt > 0)) return toast('Enter the amount paid', 'error');
@@ -3320,7 +3342,8 @@ function openSavingsSheet(g) {
         c.txId = tx.id; saveTx(tx);
       }
       store.put('contribs', c); closeSheet();
-      toast(mode === 'add' ? `Added to ${g.name}` : `Withdrawn from ${g.name}`, 'success');
+      const _b = goalStats(g), _ms = g.linkAcct ? '' : goalMilestoneToast(g, _b.saved, _b.saved + (mode === 'add' ? amt : -amt));
+      toast((mode === 'add' ? `Added to ${g.name}` : `Withdrawn from ${g.name}`) + _ms, 'success');
     };
   });
 }
@@ -3368,6 +3391,9 @@ function openSettings() {
     <section><h3 class="sec">Security</h3>
       <label class="flex items-center justify-between gap-3 py-2"><span><span class="block font-medium text-sm">Ask for PIN every time the app opens</span><span class="hint block">Otherwise stays unlocked until you tap the lock icon.</span></span>
         <input id="stLockOpen" type="checkbox" class="w-5 h-5 accent-teal-600 shrink-0" ${lockOpen ? 'checked' : ''}></label>
+      <div class="py-2" data-nt><label class="lbl" for="stAutoLock">${X('Auto-lock when idle (this device)', 'Kunci automatik bila tidak aktif (peranti ini)')}</label><select id="stAutoLock" class="input">${[[0, X('Never', 'Tidak pernah')], [1, '1 ' + X('minute', 'minit')], [5, '5 ' + X('minutes', 'minit')], [15, '15 ' + X('minutes', 'minit')], [30, '30 ' + X('minutes', 'minit')]].map(([v, l]) => `<option value="${v}" ${(+localStorage.getItem(AUTOLOCKKEY) || 0) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <p class="hint mt-1">${X('Wrong PIN 5 times locks the screen for 30 seconds, then 2, 10 and 30 minutes. This also applies after closing and reopening the app.', 'PIN salah 5 kali mengunci skrin 30 saat, kemudian 2, 10 dan 30 minit. Ini juga terpakai selepas apl ditutup dan dibuka semula.')}</p></div>
+      <button id="stAlertPrefs" type="button" class="btn-ghost w-full" data-nt>🔔 ${X('Alerts & reminder notifications', 'Amaran & notifikasi peringatan')}</button>
       <div class="py-2" data-nt><label class="lbl" for="stPriv">${X('Amount privacy (this device)', 'Privasi jumlah (peranti ini)')}</label>
         <select id="stPriv" class="input">${[['hide', X('Always hidden — re-hide when I leave the app', 'Sentiasa tersembunyi — sembunyi semula bila saya keluar apl')], ['5', X('Hide if away 5+ minutes', 'Sembunyi jika tiada 5+ minit')], ['60', X('Hide if away 1+ hour', 'Sembunyi jika tiada 1+ jam')], ['show', X('Always visible', 'Sentiasa kelihatan')]].map(([v, n]) => `<option value="${v}" ${privMode() === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
         <p class="hint mt-1">${X('The 👁️ button still toggles amounts any time. Hidden is safest; the 1-hour option stays visible while you quickly switch apps.', 'Butang 👁️ masih boleh tukar bila-bila masa. Tersembunyi paling selamat; pilihan 1 jam kekal kelihatan semasa anda tukar apl sebentar.')}</p></div>
@@ -3411,6 +3437,8 @@ function openSettings() {
       toast(e.target.checked ? 'PIN will be required each time the app opens' : 'Session stays unlocked until you lock it');
     };
     root.querySelector('#stPin').onclick = openPinSheet;
+    root.querySelector('#stAutoLock').onchange = e => { try { localStorage.setItem(AUTOLOCKKEY, e.target.value); } catch (er) {} lastActive = Date.now(); toast(X('Saved', 'Disimpan'), 'success', 1500); };
+    root.querySelector('#stAlertPrefs').onclick = () => { closeSheet(); openAlertPrefs(); };
     root.querySelector('#stReset').onclick = () => {
       if (confirm(`Reset ${nm(other)}'s PIN? They'll create a new one the next time they unlock.`)) { store.setSettingSub('pins', other, null); toast(`${nm(other)}'s PIN was reset`); }
     };
@@ -3623,6 +3651,7 @@ function garageAlerts() {
     [['Road Tax', v.roadTaxExpiry], ['Insurance', v.insuranceExpiry]].forEach(([n, d]) => { const e = expiryState(d); if (e && e.n <= 30) out.push({ lvl: e.lvl, text: `${v.name}: ${partL(n)} ${e.n < 0 ? 'expired ' + (-e.n) + ' days ago' : e.n === 0 ? 'expires today' : 'expires in ' + e.n + ' days'}` }); });
     dueItems(v).filter(i => i.lvl !== 'green').forEach(i => out.push({ lvl: i.lvl, text: `${v.name}: ${partL(i.l.item)} — ${dueText(i)}` }));
   }
+  for (const v of data.vehicles) { const fd = fuelDrop(v); if (fd) out.push({ lvl: 'amber', text: `${v.name}: ${X(`fuel efficiency dropped ${fd.pct}% — check tyres & engine`, `kecekapan minyak turun ${fd.pct}% — semak tayar & enjin`)}` }); }
   return out.sort((a, b) => (a.lvl === 'red' ? 0 : 1) - (b.lvl === 'red' ? 0 : 1));
 }
 /* ---------------- Kids & Family ---------------- */
@@ -3706,7 +3735,7 @@ function kidMeasureHtml(k, adult) {
 const kidYtd = id => r2(klogsOf(id).filter(l => l.status === 'paid' && String(l.paidDate || l.date || '').startsWith(String(new Date().getFullYear()))).reduce((s, l) => s + (+l.amount || 0), 0));
 function addMonthsDate(d, k) { const [y, m, dd] = d.split('-').map(Number), last = new Date(y, m - 1 + k + 1, 0).getDate(), x = new Date(y, m - 1 + k, Math.min(dd, last)); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; }
 function kidDueState(l) { if (!l.dueDate) return { lvl: 'none', text: 'No due date', n: 9999 }; const n = daysTo(l.dueDate); return { n, lvl: n < 0 ? 'red' : n <= 14 ? 'amber' : 'green', text: n < 0 ? `${-n}d overdue` : n === 0 ? 'Due today' : `${n}d left` }; }
-const kidAlertCount = () => adultAlerts().length + kidBdayAlerts().length + data.kidlogs.filter(l => l.status !== 'paid' && l.dueDate && daysTo(l.dueDate) <= 14).length + data.exams.filter(e => upExam(e) && daysTo(e.date) <= 14).length;
+const kidAlertCount = () => adultAlerts().length + healthAlerts().length + kidBdayAlerts().length + data.kidlogs.filter(l => l.status !== 'paid' && l.dueDate && daysTo(l.dueDate) <= 14).length + data.exams.filter(e => upExam(e) && daysTo(e.date) <= 14).length;
 const mkMask = v => masked ? '••••••' : esc(v);
 
 /* =====================================================================
@@ -3734,7 +3763,7 @@ function adultAlerts() {
   data.adults.forEach(a => {
     const nmx = `<span data-nt>${esc(a.name || aWhoL(a))}</span>`, b = kidBday(a);
     if (b && b.n <= 14) out.push({ id: a.id, lvl: 'amber', n: b.n, ico: '🎂', node: `${nmx} · <span data-nt>${bdayText(b.n)}</span>` });
-    A_DOCS.forEach(([f, , ico, en, bm]) => { const s = docState(a[f]); if (s && s.n <= 30) out.push({ id: a.id, lvl: s.lvl, n: s.n, ico, node: `${nmx} · <span data-nt>${X(en, bm)} — ${docText(s.n)}</span>` }); });
+    A_DOCS.forEach(([f, , ico, en, bm]) => { const s = docState(a[f]); if (s && s.n <= docLead(a, f)) out.push({ id: a.id, lvl: s.n <= 7 ? 'red' : 'amber', n: s.n, ico, node: `${nmx} · <span data-nt>${X(en, bm)} — ${docText(s.n)}</span>` }); });
     const lc = lastCheckup(a); if (lc && lc.date && daysTo(lc.date) < -365) out.push({ id: a.id, lvl: 'amber', n: 25, ico: '🩺', node: `${nmx} · <span data-nt>${X('Annual health checkup due', 'Pemeriksaan kesihatan tahunan perlu dibuat')}</span>` });
   });
   return out;
@@ -3743,7 +3772,7 @@ function adultCard(a) {
   const age = kidAge(a), b = kBmi(a.weightKg, a.heightCm), bd = kidBday(a), ini = ((a.name || aWhoL(a) || '?')[0] || '?').toUpperCase(), lc = lastCheckup(a), open = !!(ui.aChk && ui.aChk[a.id]), cks = (a.checkups || []).slice().sort((x, y) => (y.date || '').localeCompare(x.date || ''));
   const box = (l, v, cls = '') => `<div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-2.5 min-w-0 ${cls}"><div class="text-[11px] text-slate-500">${l}</div><div class="font-semibold text-sm truncate" data-nt>${v ? esc(v) : '—'}</div></div>`;
   const docRow = ([f, nf, ico, en, bm]) => { const s = docState(a[f]); const chip = !s ? `<span class="chip">${X('Not set', 'Belum ditetapkan')}</span>` : `<span class="text-[11px] font-bold rounded-full px-2 py-0.5 whitespace-nowrap ${s.lvl === 'red' ? LVL.red : s.lvl === 'amber' ? LVL.amber : s.lvl === 'soon' ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' : LVL.green}">${s.n < 0 || s.n <= 90 ? docText(s.n) : X('Valid', 'Sah')}</span>`;
-    return `<div class="flex items-center gap-2 py-2 border-t border-slate-100 dark:border-slate-800 first:border-0"><span class="text-lg">${ico}</span><div class="flex-1 min-w-0"><div class="text-sm font-medium">${X(en, bm)}</div><div class="text-[11px] text-slate-500 truncate" data-nt>${a[f] ? esc(fmtDateY(a[f])) : '—'}${a[nf] ? ' · ' + mkMask(a[nf]) : ''}</div></div>${chip}</div>`; };
+    return `<div class="flex items-center gap-2 py-2 border-t border-slate-100 dark:border-slate-800 first:border-0"><span class="text-lg">${ico}</span><div class="flex-1 min-w-0"><div class="text-sm font-medium">${X(en, bm)}</div><div class="text-[11px] text-slate-500 truncate" data-nt>${a[f] ? esc(fmtDateY(a[f])) : '—'}${a[nf] ? ' · ' + mkMask(a[nf]) : ''}${a[f + 'Note'] ? ' · 📍 ' + mkMask(a[f + 'Note']) : ''}</div></div>${chip}</div>`; };
   return `<div class="card space-y-3"><div class="flex items-center gap-3"><div class="w-11 h-11 rounded-2xl grid place-items-center text-lg font-extrabold ${A_CLS[a.who] || A_CLS.other}" data-nt>${esc(ini)}</div>
       <div class="flex-1 min-w-0"><div class="font-bold truncate" data-nt>${esc(a.name || aWhoL(a))}</div><div class="text-xs text-slate-500" data-nt><span class="font-semibold">${esc(aWhoL(a))}</span>${age != null ? ` · ${X('Age', 'Umur')} ${age}` : ''}${bd && bd.n <= 30 ? `<div class="font-semibold text-amber-600 dark:text-amber-400">${bdayText(bd.n)}</div>` : ''}</div></div>
       <button data-act="editAdult" data-id="${a.id}" class="ibtn" aria-label="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button></div>
@@ -3776,7 +3805,8 @@ function openAdultSheet(a) {
     <div class="grid grid-cols-2 gap-3">${f('aJer', X('Jersey size', 'Saiz jersi'), a.jerseySize, 'e.g. M')}${f('aShoe', X('Shoe size', 'Saiz kasut'), a.shoeSize, 'e.g. 42')}</div>
     <div class="grid grid-cols-3 gap-2">${f('aWt', X('Weight (kg)', 'Berat (kg)'), +a.weightKg > 0 ? a.weightKg : '', '70.5', 'inputmode="decimal"')}${f('aHt', X('Height (cm)', 'Tinggi (cm)'), +a.heightCm > 0 ? a.heightCm : '', '170', 'inputmode="decimal"')}<div><label class="lbl">BMI</label><div id="aBmi" class="input flex items-center">${b0 != null ? b0 : '—'}</div></div></div>
     <div class="rounded-2xl border border-slate-200 dark:border-slate-700 p-3 space-y-3"><div class="text-xs font-semibold text-slate-500">📄 ${X('Document renewals (numbers are hidden with 👁️)', 'Pembaharuan dokumen (nombor disembunyi dengan 👁️)')}</div>
-      ${A_DOCS.map(([df, nf, ico, en, bm]) => `<div class="grid grid-cols-2 gap-2"><div><label class="lbl">${ico} ${X(en, bm)} — ${X('expiry', 'tamat')}</label><input id="a_${df}" type="date" class="input" value="${esc(a[df] || '')}"></div>${f('a_' + nf, X('Number (optional)', 'Nombor (pilihan)'), a[nf], '', `maxlength="30" ${pw}`)}</div>`).join('')}</div>
+      ${A_DOCS.map(([df, nf, ico, en, bm]) => `<div class="grid grid-cols-2 gap-2"><div><label class="lbl">${ico} ${X(en, bm)} — ${X('expiry', 'tamat')}</label><input id="a_${df}" type="date" class="input" value="${esc(a[df] || '')}"></div>${f('a_' + nf, X('Number (optional)', 'Nombor (pilihan)'), a[nf], '', `maxlength="30" ${pw}`)}</div>
+        <div class="grid grid-cols-2 gap-2 -mt-1"><div><label class="lbl !text-[11px]">📍 ${X('Where it is kept', 'Disimpan di mana')}</label><input id="a_${df}Note" class="input !py-2 !text-sm" maxlength="60" placeholder="${X('e.g. Safe, top drawer', 'cth. Peti besi, laci atas')}" value="${esc(a[df + 'Note'] || '')}" ${pw}></div><div><label class="lbl !text-[11px]">⏰ ${X('Remind me (days before)', 'Ingatkan (hari sebelum)')}</label><input id="a_${df}Lead" type="number" inputmode="numeric" min="0" max="730" class="input !py-2 !text-sm" placeholder="${A_LEAD[df] || 30}" value="${a[df + 'Lead'] != null && a[df + 'Lead'] !== '' ? a[df + 'Lead'] : ''}"></div></div>`).join('')}</div>
     <div class="flex gap-2">${edit ? '<button type="button" id="aDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${edit ? X('Save Changes', 'Simpan Perubahan') : X('Add Profile', 'Tambah Profil')}</button></div></form>`;
   openSheet(edit ? X('Edit Profile', 'Edit Profil') : X('New Adult Profile', 'Profil Dewasa Baharu'), body, root => {
     const q = x => root.querySelector(x); let manual = !!(dob0 && icDob(a.icNumber) !== dob0);
@@ -3797,7 +3827,7 @@ function openAdultSheet(a) {
       const OLD = { jerseySize: a.jerseySize || '', shoeSize: a.shoeSize || '', weightKg: +a.weightKg > 0 ? a.weightKg : '', heightCm: +a.heightCm > 0 ? a.heightCm : '' };
       Object.keys(TY).forEach(k => { const o = String(OLD[k] == null ? '' : OLD[k]), n = String(nv[k] == null ? '' : nv[k]); if (n !== '' && o !== n) { const t = TY[k]; hist.push({ id: uid(), date: todayStr(), ageYears: ageY, type: t, oldValue: o, newValue: n, bmiSnapshot: (t === 'weight' || t === 'height') ? bmiNow : null, ts: now }); } });
       const rec = { ...a, id: edit ? a.id : uid(), name, who, icNumber: ic, dob, age: dob ? ageY : (ageRaw === '' ? '' : parseInt(ageRaw, 10) || 0), ageYear: (dob || changedAge) ? yr : a.ageYear, bloodType: q('#aBlood').value, allergies: q('#aAll').value.trim(), ...nv, growthHistory: hist, checkups: a.checkups || [], createdAt: edit ? a.createdAt || now : now, updatedAt: now, updatedBy: me };
-      A_DOCS.forEach(([df, nf]) => { rec[df] = q('#a_' + df).value || ''; rec[nf] = q('#a_' + nf).value.trim(); });
+      A_DOCS.forEach(([df, nf]) => { rec[df] = q('#a_' + df).value || ''; rec[nf] = q('#a_' + nf).value.trim(); rec[df + 'Note'] = q('#a_' + df + 'Note').value.trim(); const ld = parseInt(q('#a_' + df + 'Lead').value, 10); rec[df + 'Lead'] = ld >= 0 && ld <= 730 ? ld : ''; });
       store.put('adults', rec); closeSheet(); toast(X('Saved', 'Disimpan'), 'success');
     };
     const d = q('#aDel'); if (d) d.onclick = () => { if (!confirm(X('Delete this profile and its history?', 'Padam profil ini dan sejarahnya?'))) return; store.del('adults', a.id); closeSheet(); toast(X('Deleted', 'Dipadam')); };
@@ -3958,16 +3988,16 @@ function viewShop() {
   const row = i => `<div class="flex items-center gap-3 py-2.5 border-t border-slate-100 dark:border-slate-800 first:border-0">
     <button data-act="shopToggle" data-id="${i.id}" class="w-7 h-7 shrink-0 rounded-full border-2 grid place-items-center ${i.checked ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 dark:border-slate-600'}" aria-label="${i.checked ? 'Uncheck' : 'Check'}">${i.checked ? '<i data-lucide="check" class="w-4 h-4"></i>' : ''}</button>
     <button data-act="shopToggle" data-id="${i.id}" class="flex-1 min-w-0 text-left"><div class="font-medium truncate ${i.checked ? 'line-through text-slate-400' : ''}" data-nt>${esc(i.name)}</div>
-      <div class="text-xs text-slate-500 truncate">${i.qty ? `<span data-nt>${esc(i.qty)}</span> · ` : ''}${ui.shopTab === 'all' ? shopTabL(i.tab)[1] + ' · ' : ''}${esc(nm(i.addedBy))}</div></button>
+      <div class="text-xs text-slate-500 truncate">${i.qty ? `<span data-nt>${esc(i.qty)}</span> · ` : ''}${+i.price > 0 ? `<span data-nt>${money(+i.price)}</span> · ` : ''}${ui.shopTab === 'all' ? shopTabL(i.tab)[1] + ' · ' : ''}${esc(nm(i.addedBy))}</div></button>
     <button data-act="shopEdit" data-id="${i.id}" class="ibtn" aria-label="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button></div>`;
   const tabs = [['all', 'All'], ...SHOP_TABS.map(t => [t[0], t[2]])];
   let h = `<div class="flex items-center justify-between"><h2 class="text-lg font-extrabold">🛒 Shared Shopping List</h2><span class="st inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${syncStatus === 'synced' ? 'Live' : 'This phone'}</span></div>
     <div class="seg" id="shTabs">${tabs.map(([k, l]) => `<button type="button" data-act="shopTabSet" data-t="${k}" style="font-size:11px" class="${ui.shopTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <form id="shopForm" class="card space-y-2"><input id="shName" class="input" maxlength="60" placeholder="Item name (e.g. Milk)" autocomplete="off" autocapitalize="sentences">
-      <input id="shQty" class="input" maxlength="60" placeholder="Quantity / note (e.g. 2 packs, Less Sweet, MR.DIY)" autocomplete="off">
+    ${shopToolsHtml(act)}<form id="shopForm" class="card space-y-2"><input id="shName" class="input" maxlength="60" placeholder="Item name (e.g. Milk)" autocomplete="off" autocapitalize="sentences">
+      <div class="grid grid-cols-3 gap-2"><input id="shQty" class="input col-span-2" maxlength="60" placeholder="Quantity / note (e.g. 2 packs, Less Sweet, MR.DIY)" autocomplete="off"><input id="shPrice" class="input" inputmode="decimal" placeholder="RM (est.)" autocomplete="off"></div>
       <div class="flex gap-2 items-center"><div class="seg flex-1" id="shAddTab">${SHOP_TABS.map(t => `<button type="button" data-t="${t[0]}" style="font-size:11px" class="${ui.shopAddTab === t[0] ? 'on' : ''}">${t[1]} ${t[2]}</button>`).join('')}</div><button type="submit" class="btn-primary !px-4 !py-2.5">Add</button></div>
       <div class="text-[11px] text-slate-400">Added by ${esc(nm(me))}</div></form>`;
-  h += `<div class="card !py-2">${act.length ? act.map(row).join('') : '<p class="text-sm text-slate-400 py-4 text-center">Nothing to buy — add an item above.</p>'}</div>`;
+  h += `<div class="card !py-2">${act.length ? shopGrouped(act, row) : '<p class="text-sm text-slate-400 py-4 text-center">Nothing to buy — add an item above.</p>'}</div>`;
   if (done.length) h += `<div class="card !py-2"><button data-act="shopDone" class="w-full flex items-center justify-between py-2 text-sm font-semibold text-slate-600 dark:text-slate-300"><span>In Cart / Checked (${done.length})</span><i data-lucide="${ui.shopDone ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i></button>${ui.shopDone ? done.map(row).join('') : ''}</div>`;
   if (done.length) h += `<div class="h-20"></div><div class="fixed bottom-0 inset-x-0 z-30 p-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] bg-gradient-to-t from-slate-50 dark:from-slate-950 to-transparent"><div class="max-w-lg mx-auto"><button data-act="shopCheckout" class="btn-primary w-full !py-3.5 shadow-xl">Checkout (${done.length} item${done.length === 1 ? '' : 's'}) → Log Expense</button></div></div>`;
   return h;
@@ -3976,20 +4006,21 @@ function bindShop() {
   const f = document.getElementById('shopForm'); if (!f) return;
   f.onsubmit = e => {
     e.preventDefault(); const name = f.querySelector('#shName').value.trim(); if (!name) return toast('Enter the item name', 'error');
-    store.put('shop', { id: uid(), name, qty: f.querySelector('#shQty').value.trim(), tab: ui.shopAddTab, checked: false, addedBy: me, createdAt: Date.now() });
-    f.querySelector('#shName').value = ''; f.querySelector('#shQty').value = ''; f.querySelector('#shName').focus();
+    store.put('shop', { id: uid(), name, qty: f.querySelector('#shQty').value.trim(), price: parseAmt(f.querySelector('#shPrice').value) || 0, cat: shopGuess(name), tab: ui.shopAddTab, checked: false, addedBy: me, createdAt: Date.now() }); shopBump(name);
+    f.querySelector('#shName').value = ''; f.querySelector('#shQty').value = ''; f.querySelector('#shPrice').value = ''; f.querySelector('#shName').focus();
   };
   f.querySelector('#shAddTab').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; ui.shopAddTab = b.dataset.t; f.querySelectorAll('#shAddTab button').forEach(x => x.classList.toggle('on', x.dataset.t === ui.shopAddTab)); };
 }
 function openShopSheet(i) {
   const body = `<form id="siForm" class="space-y-4"><div><label class="lbl">Item name</label><input id="siName" class="input" maxlength="60" value="${esc(i.name)}"></div>
     <div><label class="lbl">Quantity / note</label><input id="siQty" class="input" maxlength="60" value="${esc(i.qty || '')}"></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl">${X('Est. price (RM)', 'Harga anggaran (RM)')}</label><input id="siPrice" class="input" inputmode="decimal" value="${+i.price > 0 ? i.price : ''}"></div><div><label class="lbl">${X('Aisle', 'Lorong')}</label><select id="siCat" class="input">${SHOP_CATS.map(c => `<option value="${c[0]}" ${shopCatOf(i) === c[0] ? 'selected' : ''}>${c[1]} ${X(c[2], c[3])}</option>`).join('')}</select></div></div>
     <div><label class="lbl">Tab</label><div class="seg" id="siTab">${SHOP_TABS.map(t => `<button type="button" data-t="${t[0]}" style="font-size:11px" class="${i.tab === t[0] ? 'on' : ''}">${t[1]} ${t[2]}</button>`).join('')}</div></div>
     <div class="flex gap-2"><button type="button" id="siDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button><button type="submit" class="btn-primary flex-1 !py-3.5">Save Changes</button></div></form>`;
   openSheet('Edit Item', body, root => {
     const q = x => root.querySelector(x); let tab = i.tab;
     q('#siTab').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; tab = b.dataset.t; root.querySelectorAll('#siTab button').forEach(x => x.classList.toggle('on', x.dataset.t === tab)); };
-    q('#siForm').onsubmit = e => { e.preventDefault(); const name = q('#siName').value.trim(); if (!name) return toast('Enter the item name', 'error'); store.put('shop', { ...i, name, qty: q('#siQty').value.trim(), tab, updatedAt: Date.now() }); closeSheet(); };
+    q('#siForm').onsubmit = e => { e.preventDefault(); const name = q('#siName').value.trim(); if (!name) return toast('Enter the item name', 'error'); store.put('shop', { ...i, name, qty: q('#siQty').value.trim(), price: parseAmt(q('#siPrice').value) || 0, cat: q('#siCat').value, tab, updatedAt: Date.now() }); closeSheet(); };
     q('#siDel').onclick = () => { store.del('shop', i.id); closeSheet(); };
   });
 }
@@ -4184,7 +4215,7 @@ const raceDist = r => r.dist === 'Custom' ? (r.customDist ? r.customDist + 'km' 
 function shoeCard(s) {
   const p = shoePct(s), lvl = p >= 100 ? 'bg-rose-500' : p >= 80 ? 'bg-amber-500' : 'bg-emerald-500', km = r2(+s.km || 0);
   return `<div class="card space-y-2 ${s.retired ? 'opacity-70' : ''}"><div class="flex items-center gap-2"><button data-act="editShoe" data-id="${s.id}" class="flex-1 min-w-0 text-left"><div class="font-bold truncate">👟 <span data-nt>${esc(s.model)}</span> ${ownBadge(s)}</div><div class="text-xs text-slate-500">${esc(s.cat === 'trail' ? 'Trail' : 'Road')}${s.purchase ? ' · ' + esc(fmtDateY(s.purchase)) : ''}</div></button><div class="text-right"><div class="font-bold text-sm">${km} / ${+s.max} km</div><div class="text-[11px] font-semibold ${p >= 100 ? 'text-rose-600' : p >= 80 ? 'text-amber-600' : 'text-slate-500'}">${Math.round(p)}%${p >= 100 ? ' · Replace' : p >= 80 ? ' · Rotate soon' : ''}</div></div></div>
-    <div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full ${lvl} transition-all" style="width:${Math.min(100, p)}%"></div></div>
+    ${shoeEtaHtml(s)}<div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full ${lvl} transition-all" style="width:${Math.min(100, p)}%"></div></div>
     ${s.retired ? '' : `<div class="flex gap-1.5">${[5, 10, 21.1].map(k => `<button data-act="shoeKm" data-id="${s.id}" data-km="${k}" class="flex-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold py-2 active:scale-95 transition">+${k} km</button>`).join('')}<button data-act="shoeKm" data-id="${s.id}" data-km="" class="flex-1 rounded-xl bg-teal-600 text-white text-xs font-bold py-2 active:scale-95 transition">+ Log Run km</button></div>${(s.runs || []).length ? `<button data-act="shoeUndo" data-id="${s.id}" class="text-[11px] text-slate-500 underline">Undo last run (${(s.runs[s.runs.length - 1] || {}).km} km)</button>` : ''}`}</div>`;
 }
 function openRaceSheet(r, opt) {
@@ -4586,7 +4617,7 @@ function viewRun() {
   const mons = []; rest.forEach(r => { const k = r.date.slice(0, 7); let g = mons.find(x => x[0] === k); if (!g) mons.push(g = [k, []]); g[1].push(r); });
   mons.forEach(([k, a]) => { h += `<h4 class="text-xs font-bold text-slate-500 uppercase tracking-wide mt-3 mb-1.5" data-nt>${esc(monthLabel(k))}</h4>${a.map(raceCard).join('')}`; });
   if (wait.length) h += `<h4 class="text-xs font-bold text-slate-500 uppercase tracking-wide mt-3 mb-1.5">Awaiting Result</h4>${wait.map(raceCard).join('')}`;
-  h += `</div>${viewWatch()}<div><div class="flex items-center justify-between mb-2"><h3 class="sec !mb-0">Race History &amp; PRs</h3><button data-act="addPast" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>Past race</button></div>${prPanel()}${hist.length ? hist.map(raceCard).join('') : '<p class="text-sm text-slate-400 px-1">No finished races yet.</p>'}</div>`;
+  h += `</div>${mileageCard()}${viewWatch()}<div><div class="flex items-center justify-between mb-2"><h3 class="sec !mb-0">Race History &amp; PRs</h3><button data-act="addPast" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>Past race</button></div>${prPanel()}${hist.length ? hist.map(raceCard).join('') : '<p class="text-sm text-slate-400 px-1">No finished races yet.</p>'}</div>`;
   const act = data.shoes.filter(s => !s.retired && ownVis(s)), ret = data.shoes.filter(s => s.retired && ownVis(s));
   h += `<div><div class="flex items-center justify-between mb-2"><h3 class="sec !mb-0">Running Shoes</h3><button data-act="addShoe" class="text-teal-600 dark:text-teal-400 text-sm font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>Shoe</button></div>`;
   h += !data.shoes.length ? `<div class="card text-center py-6"><p class="text-sm text-slate-500">Track mileage and know when to rotate or replace your shoes.</p><button data-act="quickShoes" class="btn-primary w-full mt-3">Quick add: Trail shoes + Road shoes</button></div>` : act.map(shoeCard).join('');
@@ -4624,17 +4655,386 @@ function openOutcomeSheet(r) {
   });
 }
 
+/* =====================================================================
+   v7 · Finance upgrades: safe to spend, month-over-month, restore diff, auto-category, duplicate check
+   ===================================================================== */
+function safeCard(m) {
+  if (m !== curMonth() || !activeAccts('now').length) return '';
+  const td = todayStr(), left = daysInMonth(m) - (+td.slice(8)) + 1, AB = acctBalances();
+  let due = 0, n = 0;
+  billsFor(m).forEach(({ b, st }) => { if (st.paid) return; let a = +b.amount || 0; if (b.kind === 'cardpay' && !a) { const r = AB.byId[(acct(b.source) || {}).id]; a = r ? Math.max(0, r.bal) : 0; } due += a; n++; });
+  const have = walletBalances().total, safe = have - due, per = safe / Math.max(1, left), bad = safe < 0;
+  return `<div class="card" data-nt><div class="flex items-center gap-2"><i data-lucide="shield-check" class="w-5 h-5 text-teal-600"></i><h3 class="ctitle">${X('Safe to spend', 'Selamat untuk dibelanjakan')}</h3></div>
+    <div class="mt-2 flex items-end justify-between gap-3"><div><div class="text-[11px] text-slate-500">${X('Per day for the rest of this month', 'Sehari untuk baki bulan ini')}</div><div class="text-3xl font-extrabold tracking-tight ${!masked && bad ? 'text-rose-600 dark:text-rose-400' : 'text-teal-700 dark:text-teal-300'}">${money(Math.max(per, bad ? per : 0))}</div></div>
+    <div class="text-right text-[11px] text-slate-500 leading-relaxed">${X('Today is day', 'Hari ini hari ke')} ${+td.slice(8)}<br>${left} ${X('days left', 'hari lagi')}</div></div>
+    <div class="mt-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 p-2.5 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">${X('In accounts', 'Dalam akaun')} ${money(have)} − ${X('unpaid bills this month', 'bil belum bayar bulan ini')} (${n}) ${money(due)} = <b>${money(safe)}</b>${bad ? `<br><span class="text-rose-600 dark:text-rose-400 font-semibold">${X('Your accounts do not cover the bills still due. Move money in or plan the payments.', 'Akaun anda tidak cukup untuk bil yang belum dibayar. Masukkan wang atau rancang bayaran.')}</span>` : ''}</div>
+    <p class="hint mt-1.5">${X('Does not count income you have not received yet, or Pay Later balances that are not due as a bill.', 'Tidak termasuk pendapatan yang belum diterima, atau baki Pay Later yang bukan bil.')}</p></div>`;
+}
+function momRows(m) {
+  const d = +todayStr().slice(8), pm = addMonths(m, -1), cut = m === curMonth() ? d : daysInMonth(m), cutP = Math.min(cut, daysInMonth(pm)), cur = {}, prv = {};
+  data.tx.forEach(t => { if (t.type !== 'expense' || t.isSplitPassThrough || t.splitRole === 'owed') return; const a = +t.amount || 0, k = t.category || 'Other';
+    if (t.date.slice(0, 7) === m && +t.date.slice(8) <= cut) cur[k] = (cur[k] || 0) + a; else if (t.date.slice(0, 7) === pm && +t.date.slice(8) <= cutP) prv[k] = (prv[k] || 0) + a; });
+  return Object.keys({ ...cur, ...prv }).map(k => ({ k, c: cur[k] || 0, p: prv[k] || 0 })).sort((a, b) => Math.max(b.c, b.p) - Math.max(a.c, a.p)).slice(0, 6);
+}
+function momCard(m) {
+  const rows = momRows(m); if (!rows.length) return '';
+  const pm = addMonths(m, -1), totC = rows.reduce((t, r) => t + r.c, 0), totP = rows.reduce((t, r) => t + r.p, 0);
+  const row = r => { const dl = r.c - r.p, pc = r.p > 0 ? Math.round(dl / r.p * 100) : null, up = dl > 0;
+    const chip = pc === null ? `<span class="st bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">${X('New', 'Baharu')}</span>` : dl === 0 ? `<span class="st bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">0%</span>` : `<span class="st ${up ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'}">${up ? '▲' : '▼'} ${Math.abs(pc)}%</span>`;
+    return `<div class="flex items-center gap-2 py-2 border-t border-slate-100 dark:border-slate-800 first:border-0"><div class="flex-1 min-w-0"><div class="text-sm font-medium truncate">${esc(catL(r.k))}</div><div class="text-[11px] text-slate-500">${monthShort(pm)} ${money(r.p)} → ${monthShort(m)} ${money(r.c)}</div></div>${chip}</div>`; };
+  return `<div class="card" data-nt><div class="flex items-center gap-2"><i data-lucide="trending-up" class="w-5 h-5 text-teal-600"></i><h3 class="ctitle">${X('Compared with last month', 'Berbanding bulan lepas')}</h3></div>
+    <p class="hint mb-1">${X('Same days of each month · top categories · expenses only', 'Hari yang sama setiap bulan · kategori teratas · perbelanjaan sahaja')}</p>${rows.map(row).join('')}
+    <div class="text-[11px] text-slate-500 mt-2 pt-2 border-t border-slate-100 dark:border-slate-800">${X('Top categories total', 'Jumlah kategori teratas')}: ${money(totC)} ${X('vs', 'berbanding')} ${money(totP)}</div></div>`;
+}
+function restoreDiff(c, p) {
+  const cur = {}; bkCur(c).forEach(x => cur[String(x.id)] = x); let nw = 0, ch = 0, same = 0;
+  (p.cols[c] || []).forEach(x => { const o = cur[String(x.id)]; if (!o) nw++; else if (Object.keys(x).some(k => JSON.stringify(x[k]) !== JSON.stringify(o[k]))) ch++; else same++; });
+  if (!nw && !ch && !same) return '';
+  return `<span class="block text-[10px] font-normal text-slate-400">+${nw} ${X('new', 'baharu')} · ~${ch} ${X('overwritten', 'ditimpa')} · ${same} ${X('same', 'sama')}</span>`;
+}
+/* remembers the category used last time for the same note */
+function guessCategory(note, type) {
+  const n = (note || '').trim().toLowerCase(); if (n.length < 3) return '';
+  const hit = data.tx.find(t => t.type === type && t.category && (t.note || '').trim().toLowerCase() === n) || data.tx.find(t => t.type === type && t.category && (t.note || '').trim().toLowerCase().startsWith(n));
+  return hit ? hit.category : '';
+}
+function dupTx(obj) {
+  if (obj.type === 'transfer' || obj.type === 'cardpay') return data.tx.find(t => t.id !== obj.id && t.type === obj.type && +t.amount === +obj.amount && t.date === obj.date && t.from === obj.from && (t.to || t.source) === (obj.to || obj.source));
+  return data.tx.find(t => t.id !== obj.id && t.type === obj.type && +t.amount === +obj.amount && t.date === obj.date && t.source === obj.source && (t.note || '') === (obj.note || ''));
+}
+
+/* =====================================================================
+   v7 · Bills (history, higher-than-usual, skip month, statement day), goals (milestones, ETA), split reminders
+   ===================================================================== */
+function billHist(b, n) {
+  return data.tx.filter(t => t.billId === b.id && (t.type === 'expense' || t.type === 'cardpay')).map(t => ({ id: t.id, m: t.billMonth || String(t.date).slice(0, 7), a: +t.amount || 0 }))
+    .sort((x, y) => x.m.localeCompare(y.m)).slice(-(n || 6));
+}
+function billAvg(b, k, exceptId) { const h = billHist(b, 12).filter(x => x.id !== exceptId).slice(-(k || 3)); return h.length ? r2(h.reduce((t, x) => t + x.a, 0) / h.length) : 0; }
+function billFlag(b, st) {
+  let h = '';
+  if (st.paid && st.tx && b.kind !== 'cardpay') { const av = billAvg(b, 3, st.tx.id), a = +st.tx.amount || 0; if (av > 0 && a > av * 1.15) h += ` <span class="text-[10px] font-semibold text-rose-600 dark:text-rose-400" data-nt>▲ ${X('higher than usual', 'lebih tinggi dari biasa')} (+${Math.round((a - av) / av * 100)}%)</span>`; }
+  else if (!st.paid && b.variable && b.kind !== 'cardpay') { const av = billAvg(b, 3); if (av > 0) h += ` <span class="text-[10px] font-normal text-slate-400" data-nt>· ${X('avg', 'purata')} ${money(av)}</span>`; }
+  if (b.kind === 'cardpay' && +b.stmtDay >= 1) h += ` <span class="text-[10px] font-normal text-slate-400" data-nt>· ${X('statement', 'penyata')} ${b.stmtDay}</span>`;
+  return h;
+}
+function sparkSvg(pts) {
+  if (pts.length < 2) return '';
+  const W = 260, H = 60, P = 8, mx = Math.max(...pts.map(p => p.a)), mn = Math.min(...pts.map(p => p.a)), rg = mx - mn || 1;
+  const xy = pts.map((p, i) => [P + i * (W - 2 * P) / (pts.length - 1), H - P - (p.a - mn) / rg * (H - 2 * P)]);
+  return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-14"><polyline points="${xy.map(a => a.join(',')).join(' ')}" fill="none" stroke="#0d9488" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${xy.map(a => `<circle cx="${a[0]}" cy="${a[1]}" r="3.5" fill="#0d9488"/>`).join('')}</svg>`;
+}
+function billExtraHtml(b) {
+  if (!b) return '';
+  const h = billHist(b, 6), sk = Object.keys(b.skip || {}).filter(k => b.skip[k]).sort();
+  let o = '';
+  if (h.length >= 2) o += `<div class="rounded-2xl bg-slate-50 dark:bg-slate-800 p-3" data-nt><div class="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">${X('Payment history', 'Sejarah bayaran')}</div>${sparkSvg(h)}<div class="flex justify-between text-[10px] text-slate-500"><span>${monthShort(h[0].m)} ${money(h[0].a)}</span><span>${X('avg', 'purata')} ${money(billAvg(b, 6))}</span><span>${monthShort(h[h.length - 1].m)} ${money(h[h.length - 1].a)}</span></div></div>`;
+  const cur = ui.month, skipped = b.skip && b.skip[cur];
+  o += `<div class="rounded-2xl bg-slate-50 dark:bg-slate-800 p-3 space-y-2" data-nt><div class="text-xs font-semibold text-slate-600 dark:text-slate-300">${X('Skip a month', 'Langkau satu bulan')}</div>
+    <button type="button" id="blSkip" class="btn-ghost w-full !py-2 text-sm">${skipped ? X('Un-skip', 'Batal langkau') : X('Skip', 'Langkau')} ${monthLabel(cur)}</button>
+    ${sk.length ? `<div class="flex flex-wrap gap-1.5 text-xs">${sk.map(k => `<button type="button" data-unskip="${k}" class="chip">${monthLabel(k)} ✕</button>`).join('')}</div>` : ''}
+    <p class="hint">${X('A skipped month does not show up, alert or count as unpaid. The bill carries on next month.', 'Bulan yang dilangkau tidak dipaparkan, tiada amaran dan tidak dikira belum bayar. Bil diteruskan bulan depan.')}</p></div>`;
+  return o;
+}
+function billExtraAlerts() {
+  const out = [], td = todayStr(), cm = curMonth();
+  data.bills.forEach(b => { if (b.kind !== 'cardpay' || !(+b.stmtDay >= 1)) return;
+    [cm, addMonths(cm, 1)].forEach(m => { if (b.skip && b.skip[m]) return; const d = `${m}-${pad(Math.min(+b.stmtDay, daysInMonth(m)))}`, n = dayDiff(td, d); if (n >= 0 && n <= 3) out.push({ lvl: 'amber', n, node: `<span data-nt>${esc(b.title)}</span> · <span>${X(n === 0 ? 'Statement today — amount is now final' : `Statement in ${n}d`, n === 0 ? 'Penyata hari ini — jumlah muktamad' : `Penyata dalam ${n} hari`)}</span>` }); }); });
+  return out;
+}
+/* goals */
+function goalPace(g, st) {
+  if (st.linked) return 0; const cut = ymd(new Date(Date.now() - 90 * 864e5));
+  return r2(st.cs.filter(c => c.date >= cut).reduce((t, c) => t + (+c.amount || 0), 0) / 3);
+}
+function goalMilestoneHtml(g) {
+  const st = goalStats(g), tgt = +g.target || 0; if (!(tgt > 0)) return '';
+  const p = st.saved / tgt * 100, done = p >= 100, chips = [25, 50, 75, 100].map(m => `<span class="text-[10px] font-bold rounded-full px-2 py-0.5 ${p >= m ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-slate-100 text-slate-400 dark:bg-slate-800'}">${p >= m ? '🏁' : ''}${m}%</span>`).join('');
+  let h = `<div class="flex items-center gap-1.5 flex-wrap" data-nt>${chips}`;
+  const nx = [25, 50, 75, 100].find(m => p < m);
+  if (nx && !done) h += `<span class="text-[11px] text-slate-500">${money(Math.max(0, tgt * nx / 100 - st.saved))} ${X('to reach', 'lagi untuk')} ${nx}%</span>`;
+  h += '</div>';
+  const pace = goalPace(g, st), rem = Math.max(0, tgt - st.saved);
+  if (!done && pace > 0 && rem > 0) { const mo = Math.ceil(rem / pace), d = new Date(); d.setMonth(d.getMonth() + mo); h += `<div class="text-[11px] text-slate-500" data-nt>⏳ ${X('At your pace', 'Pada kadar anda')} (${money(pace)}/${X('month', 'bulan')}) → ~${mo} ${X('months', 'bulan')} (${monthLabel(ymd(d).slice(0, 7))})</div>`; }
+  else if (!done && !st.linked && rem > 0) h += `<div class="text-[11px] text-slate-400" data-nt>${X('Add savings to see how long it will take at your pace.', 'Tambah simpanan untuk lihat tempoh pada kadar anda.')}</div>`;
+  return h;
+}
+function goalMilestoneToast(g, before, after) {
+  const tgt = +g.target || 0; if (!(tgt > 0)) return '';
+  const hit = [25, 50, 75, 100].filter(m => before / tgt * 100 < m && after / tgt * 100 >= m).pop();
+  return hit ? ` · 🏁 ${hit}% ${X('reached!', 'tercapai!')}` : '';
+}
+/* split reminders / partial payments */
+const spLeft = p => r2(Math.max(0, (+p.expectedAmount || 0) - (+p.partialPaid || 0)));
+function spRemindText(s, p) {
+  return lang === 'bm' ? `Hai ${p.name}, peringatan mesra untuk "${s.title}" (${fmtDateY(s.date)}): baki ${plain(spLeft(p))}. Terima kasih! 🙏` : `Hi ${p.name}, friendly reminder for "${s.title}" (${fmtDateY(s.date)}): ${plain(spLeft(p))} outstanding. Thank you! 🙏`;
+}
+
+/* =====================================================================
+   v7 · Vehicles, profiles, shopping, home, sports upgrades
+   ===================================================================== */
+/* vehicles */
+function fuelDrop(v) {
+  const st = vehStats(v), s = st.segs; if (s.length < 4) return null;
+  const last = s[s.length - 1].kmPerL, prev = s.slice(Math.max(0, s.length - 6), s.length - 1), av = prev.reduce((t, x) => t + x.kmPerL, 0) / prev.length;
+  const drop = (av - last) / av * 100; return drop >= 15 ? { pct: Math.round(drop), last, av } : null;
+}
+function vehTrendHtml(v, st) {
+  const sg = st.segs.slice(-8); if (sg.length < 2) return '';
+  const fd = fuelDrop(v);
+  return `<div class="grid grid-cols-2 gap-2 mt-2" data-nt><div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-2.5"><div class="text-[11px] font-semibold text-slate-500">${X('Cost per km trend', 'Trend kos sekm')}</div>${sparkSvg(sg.map(x => ({ a: x.costPerKm })))}</div>
+    <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-2.5"><div class="text-[11px] font-semibold text-slate-500">${X('km per litre trend', 'Trend km seliter')}</div>${sparkSvg(sg.map(x => ({ a: x.kmPerL })))}</div></div>
+    ${fd ? `<div class="mt-2 rounded-2xl ${LVL.amber} p-3 text-xs font-semibold">⚠️ ${X(`Fuel efficiency dropped ${fd.pct}% (${fd.last.toFixed(1)} vs usual ${fd.av.toFixed(1)} km/L). Check tyre pressure, air filter and engine.`, `Kecekapan minyak turun ${fd.pct}% (${fd.last.toFixed(1)} berbanding biasa ${fd.av.toFixed(1)} km/L). Semak tekanan tayar, penapis udara dan enjin.`)}</div>` : ''}`;
+}
+/* adult documents */
+const A_LEAD = { passportExpiry: 180, licenseExpiry: 60, medicalCardExpiry: 30 };
+const docLead = (a, f) => { const v = a[f + 'Lead']; return v !== '' && v != null && !isNaN(+v) && +v >= 0 ? +v : (A_LEAD[f] || 30); };
+/* kids: health log + yearly progress */
+const HEALTH_KINDS = [['vaccine', '💉', 'Vaccination', 'Vaksin'], ['clinic', '🩺', 'Clinic visit', 'Lawatan klinik'], ['dental', '🦷', 'Dental', 'Gigi'], ['other', '📋', 'Other', 'Lain-lain']];
+const hkL = k => { const x = HEALTH_KINDS.find(h => h[0] === k) || HEALTH_KINDS[3]; return `${x[1]} ${X(x[2], x[3])}`; };
+function healthDue(k) {
+  const h = (k.health || []), out = [];
+  h.filter(x => x.next).forEach(x => { const done = h.some(y => y.id !== x.id && (y.title || '').toLowerCase() === (x.title || '').toLowerCase() && y.kind === x.kind && y.date >= x.next.slice(0, 0) + x.date && y.date > x.date); if (!done) out.push({ k, x, n: daysTo(x.next) }); });
+  return out;
+}
+function healthAlerts() { const out = []; data.kids.forEach(k => healthDue(k).filter(d => d.n <= 30).forEach(d => out.push({ id: k.id, lvl: d.n < 0 || d.n <= 7 ? 'red' : 'amber', n: d.n, node: `<span data-nt>${esc(k.name)}</span> · ${hkL(d.x.kind)} <span data-nt>${esc(d.x.title || '')}</span> · <span>${d.n < 0 ? X(`${-d.n}d overdue`, `${-d.n} hari lewat`) : d.n === 0 ? X('Due today', 'Hari ini') : X(`${d.n}d left`, `${d.n} hari lagi`)}</span>` }))); return out; }
+function healthPanel(k) {
+  const h = (k.health || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')), due = healthDue(k).sort((a, b) => a.n - b.n);
+  return `<div class="space-y-3" data-nt><div class="flex items-center justify-between"><h3 class="sec !mb-0">${X('Health log', 'Rekod kesihatan')}</h3><button data-act="addHealth" data-id="${k.id}" class="text-teal-700 dark:text-teal-300 text-xs font-semibold">+ ${X('Add record', 'Tambah rekod')}</button></div>
+    ${due.length ? `<div class="rounded-2xl ${LVL.amber} p-3 space-y-1 text-xs font-semibold">${due.map(d => `<div>${hkL(d.x.kind)} ${esc(d.x.title || '')} — ${d.n < 0 ? X(`${-d.n}d overdue`, `${-d.n} hari lewat`) : X(`due ${fmtDateY(d.x.next)} (${d.n}d)`, `${fmtDateY(d.x.next)} (${d.n} hari)`)}</div>`).join('')}</div>` : ''}
+    ${h.length ? h.map(x => `<button data-act="editHealth" data-id="${k.id}" data-h="${x.id}" class="w-full text-left rounded-2xl border border-slate-100 dark:border-slate-800 p-3"><div class="flex items-center justify-between gap-2"><span class="text-sm font-semibold">${hkL(x.kind)}${x.title ? ' · ' + esc(x.title) : ''}</span><span class="text-[11px] text-slate-500">${fmtDateY(x.date)}</span></div>${x.notes ? `<div class="text-xs text-slate-500 mt-1">${esc(x.notes)}</div>` : ''}${x.next ? `<div class="text-[11px] text-slate-400 mt-1">${X('Next', 'Seterusnya')}: ${fmtDateY(x.next)}</div>` : ''}</button>`).join('') : `<p class="text-sm text-slate-400 text-center py-4">${X('No records yet. Log vaccinations, clinic and dental visits so the next due date is never missed.', 'Tiada rekod. Catat vaksin, lawatan klinik dan gigi supaya tarikh seterusnya tidak terlepas.')}</p>`}</div>`;
+}
+function openHealthSheet(k, x) {
+  const edit = !!x; x = x || { kind: 'vaccine', date: todayStr() }; let kind = x.kind;
+  const body = `<form id="hlForm" class="space-y-4"><div class="text-sm">🧒 <b data-nt>${esc(k.name)}</b></div>
+    <div><label class="lbl">${X('Type', 'Jenis')}</label><div id="hlKind" class="flex flex-wrap gap-1.5">${HEALTH_KINDS.map(h => `<button type="button" data-k="${h[0]}" class="chip">${h[1]} ${X(h[2], h[3])}</button>`).join('')}</div></div>
+    <div><label class="lbl">${X('Title', 'Tajuk')}</label><input id="hlTitle" class="input" maxlength="60" placeholder="e.g. MMR dose 2, Check-up" value="${esc(x.title || '')}"></div>
+    <div class="grid grid-cols-2 gap-3"><div><label class="lbl">${X('Date', 'Tarikh')}</label><input id="hlDate" type="date" class="input" value="${x.date || todayStr()}"></div><div><label class="lbl">${X('Next due (optional)', 'Tarikh seterusnya (pilihan)')}</label><input id="hlNext" type="date" class="input" value="${x.next || ''}"></div></div>
+    <div><label class="lbl">${X('Notes', 'Nota')}</label><input id="hlNotes" class="input" maxlength="160" value="${esc(x.notes || '')}"></div>
+    <div class="flex gap-2">${edit ? '<button type="button" id="hlDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" class="btn-primary flex-1 !py-3.5">${X('Save', 'Simpan')}</button></div></form>`;
+  openSheet(edit ? X('Edit record', 'Edit rekod') : X('New health record', 'Rekod kesihatan baharu'), body, root => {
+    const q = y => root.querySelector(y), sync = () => root.querySelectorAll('#hlKind .chip').forEach(c => c.classList.toggle('chip-on', c.dataset.k === kind)); sync();
+    q('#hlKind').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { kind = b.dataset.k; sync(); } };
+    q('#hlForm').onsubmit = e => { e.preventDefault(); const date = q('#hlDate').value, next = q('#hlNext').value; if (!date) return toast(X('Pick the date', 'Pilih tarikh'), 'error'); if (next && next < date) return toast(X('Next due must be after the date', 'Tarikh seterusnya mesti selepas tarikh'), 'error');
+      const rec = { id: edit ? x.id : uid(), kind, title: q('#hlTitle').value.trim(), date, next: next || '', notes: q('#hlNotes').value.trim() };
+      store.put('kids', { ...k, health: edit ? (k.health || []).map(y => y.id === x.id ? rec : y) : (k.health || []).concat([rec]), updatedAt: Date.now() }); closeSheet(); toast(X('Saved', 'Disimpan'), 'success'); };
+    const d = q('#hlDel'); if (d) d.onclick = () => { if (!confirm(X('Delete this record?', 'Padam rekod ini?'))) return; store.put('kids', { ...k, health: (k.health || []).filter(y => y.id !== x.id) }); closeSheet(); };
+  });
+}
+function yearSummaryHtml(k) {
+  const by = {}; exOf(k.id).forEach(e => { const a = exAvg(e); if (a == null || !e.date) return; const y = e.date.slice(0, 4); (by[y] = by[y] || { n: 0, sum: 0, subj: {} }); by[y].n++; by[y].sum += a; scored(e).forEach(s => { (by[y].subj[s.n] = by[y].subj[s.n] || []).push(+s.s); }); });
+  const ys = Object.keys(by).sort(); if (!ys.length) return '';
+  const avg = a => a.reduce((t, x) => t + x, 0) / a.length;
+  const rows = ys.map((y, i) => { const b = by[y], av = r2(b.sum / b.n), pv = i ? r2(by[ys[i - 1]].sum / by[ys[i - 1]].n) : null, d = pv != null ? r2(av - pv) : null, sub = Object.entries(b.subj).map(([n, a]) => [n, avg(a)]).sort((p, q) => q[1] - p[1]);
+    return `<div class="py-2.5 border-t border-slate-100 dark:border-slate-800 first:border-0"><div class="flex items-center justify-between"><span class="font-bold text-sm">${y}</span><span class="text-sm"><b>${av}%</b> ${gradeOf(av)} ${d == null ? '' : `<span class="text-[11px] font-bold ${d >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d)}</span>`}</span></div>
+      <div class="text-[11px] text-slate-500">${b.n} ${X('exams', 'peperiksaan')}${sub.length ? ` · ${X('Best', 'Terbaik')}: ${esc(sub[0][0])} ${r2(sub[0][1])}%${sub.length > 1 ? ` · ${X('Needs work', 'Perlu diperbaiki')}: ${esc(sub[sub.length - 1][0])} ${r2(sub[sub.length - 1][1])}%` : ''}` : ''}</div></div>`; }).reverse().join('');
+  return `<div class="rounded-2xl border border-slate-100 dark:border-slate-800 p-3 mt-3" data-nt><h3 class="sec">${X('Yearly progress', 'Kemajuan tahunan')}</h3>${rows}</div>`;
+}
+/* shopping */
+const SHOP_CATS = [['prod', '🥬', 'Fresh produce', 'Sayur & buah', /sayur|vegetable|veggie|fruit|buah|tomato|tomato|onion|bawang|garlic|cabbage|kobis|kangkung|lettuce|carrot|lobak|potato|kentang|apple|epal|banana|pisang|orange|oren|chili|cili|ginger|halia|lemon|limau|cucumber|timun|mango|papaya|watermelon/i],
+  ['meat', '🥩', 'Meat & fish', 'Daging & ikan', /chicken|ayam|beef|daging|fish|ikan|prawn|udang|squid|sotong|lamb|kambing|sausage|sosej|salmon|crab|ketam/i],
+  ['dairy', '🥛', 'Dairy & eggs', 'Tenusu & telur', /milk|susu|cheese|keju|yogurt|yoghurt|butter|mentega|egg|telur|cream|krim/i],
+  ['pantry', '🍚', 'Pantry & dry goods', 'Barang kering', /rice|beras|flour|tepung|sugar|gula|salt|garam|oil|minyak|noodle|mee|maggi|bread|roti|sauce|sos|cereal|biscuit|biskut|pasta|spaghetti|oat|snack|tin|sardine|sardin|kicap|spice|rempah|cooking/i],
+  ['drink', '🥤', 'Drinks', 'Minuman', /juice|jus|coffee|kopi|tea|teh|nescafe|milo|water|air mineral|soda|cordial|drink|minuman|100plus|beer/i],
+  ['house', '🧴', 'Household & cleaning', 'Rumah & pembersihan', /detergent|sabun|soap|tissue|toilet|dishwash|clean|bleach|trash|garbage|plastic|foil|sponge|softener|fabric|mop|broom|freshener|pewangi/i],
+  ['care', '🧼', 'Personal care & baby', 'Penjagaan diri & bayi', /shampoo|syampu|toothpaste|ubat gigi|toothbrush|lotion|diaper|pampers|wipes|deodorant|razor|pad|vitamin|medicine|ubat|panadol|baby|formula/i],
+  ['diy', '🔧', 'DIY & hardware', 'DIY & perkakasan', /screw|skru|nail|paku|paint|cat |tool|drill|bulb|lampu|tape|wire|wayar|battery|bateri|glue|gam|hinge|hammer|plug|socket|ladder|sandpaper/i],
+  ['other', '🛍️', 'Other', 'Lain-lain', /$^/]];
+const shopGuess = n => { const x = SHOP_CATS.find(c => c[4].test(n || '')); return x ? x[0] : 'other'; };
+const shopCatOf = i => i.cat && SHOP_CATS.some(c => c[0] === i.cat) ? i.cat : shopGuess(i.name);
+const SHOPFREQ = 'fft_shop_freq';
+function shopFreq() { try { return JSON.parse(localStorage.getItem(SHOPFREQ)) || {}; } catch (e) { return {}; } }
+function shopBump(name) { try { const f = shopFreq(), k = name.trim().toLowerCase(); if (!k) return; f[k] = { n: ((f[k] || {}).n || 0) + 1, name: name.trim() }; localStorage.setItem(SHOPFREQ, JSON.stringify(f)); } catch (e) {} }
+function shopFrequent() {
+  const f = shopFreq(); data.shop.forEach(i => { const k = (i.name || '').trim().toLowerCase(); if (k && !f[k]) f[k] = { n: 1, name: i.name }; });
+  const open = new Set(data.shop.filter(i => !i.checked).map(i => (i.name || '').trim().toLowerCase()));
+  return Object.entries(f).filter(([k, v]) => !open.has(k) && v.n >= 2).sort((a, b) => b[1].n - a[1].n).slice(0, 8).map(e => e[1].name);
+}
+function catSpentMonth(cat, m) { return r2(data.tx.filter(t => t.type === 'expense' && !t.isSplitPassThrough && t.splitRole !== 'owed' && sameCat(t.category, cat) && String(t.date).startsWith(m)).reduce((s, t) => s + (+t.amount || 0), 0)); }
+function shopToolsHtml(act) {
+  const est = r2(act.reduce((t, i) => t + (+i.price || 0), 0)), priced = act.filter(i => +i.price > 0).length, fr = shopFrequent(), bud = +(S().budgets || {}).Groceries || 0;
+  let h = `<div class="flex items-center gap-2" data-nt><div class="seg flex-1" id="shSort"><button type="button" data-act="shopSort" data-k="added" style="font-size:11px" class="${ui.shopSort !== 'cat' ? 'on' : ''}">${X('As added', 'Ikut tambahan')}</button><button type="button" data-act="shopSort" data-k="cat" style="font-size:11px" class="${ui.shopSort === 'cat' ? 'on' : ''}">${X('By aisle', 'Ikut lorong')}</button></div></div>`;
+  if (est > 0) { const left = bud ? r2(bud - catSpentMonth('Groceries', curMonth())) : null; h += `<div class="card !py-3" data-nt><div class="flex items-center justify-between text-sm"><span class="text-slate-500">${X('Estimated total', 'Anggaran jumlah')} (${priced}/${act.length} ${X('priced', 'berharga')})</span><b>${money(est)}</b></div>${left != null ? `<div class="text-[11px] mt-1 ${left - est < 0 && !masked ? 'text-rose-600 dark:text-rose-400 font-semibold' : 'text-slate-500'}">${X('Groceries budget left this month', 'Baki bajet runcit bulan ini')}: ${money(left)} → ${X('after this trip', 'selepas pembelian ini')} ${money(r2(left - est))}${left - est < 0 ? ' ⚠️' : ''}</div>` : ''}</div>`; }
+  if (fr.length) h += `<div data-nt><div class="text-[11px] font-semibold text-slate-500 mb-1">${X('Buy again', 'Beli semula')}</div><div class="flex flex-wrap gap-1.5">${fr.map(n => `<button type="button" data-act="shopQuick" data-n="${esc(n)}" class="chip">+ ${esc(n)}</button>`).join('')}</div></div>`;
+  return h;
+}
+function shopGrouped(act, row) {
+  if (ui.shopSort !== 'cat') return act.map(row).join('');
+  return SHOP_CATS.map(c => { const a = act.filter(i => shopCatOf(i) === c[0]); return a.length ? `<div class="text-[11px] font-bold uppercase tracking-wide text-slate-400 pt-2 pb-0.5" data-nt>${c[1]} ${X(c[2], c[3])} (${a.length})</div>${a.map(row).join('')}` : ''; }).join('');
+}
+/* home: renovation forecast + over-budget alert */
+function projForecast(p) {
+  const cap = +p.budget || 0, spent = pSpent(p), pend = pPend(p), proj = r2(spent + pend); if (!(cap > 0) && !pend) return null;
+  return { cap, spent, pend, proj, over: cap > 0 ? r2(proj - cap) : 0 };
+}
+function projForecastHtml(p) {
+  const f = projForecast(p); if (!f || !(f.pend > 0 || f.cap > 0)) return '';
+  const bad = f.cap > 0 && f.over > 0, warn = f.cap > 0 && !bad && f.proj > f.cap * 0.9;
+  return `<div class="rounded-2xl ${bad ? LVL.red : warn ? LVL.amber : 'bg-slate-50 dark:bg-slate-800/60'} p-2.5 text-xs" data-nt><div class="flex justify-between"><span>${X('Spent', 'Dibelanjakan')} ${money(f.spent)} + ${X('still to buy (est.)', 'belum dibeli (anggaran)')} ${money(f.pend)}</span><b>${money(f.proj)}</b></div>${f.cap > 0 ? `<div class="mt-0.5 font-semibold">${bad ? X(`Projected ${money(f.over)} over the ${money(f.cap)} budget`, `Dijangka melebihi bajet ${money(f.cap)} sebanyak ${money(f.over)}`) : X(`Projected ${money(r2(f.cap - f.proj))} under budget`, `Dijangka ${money(r2(f.cap - f.proj))} di bawah bajet`)}</div>` : ''}</div>`;
+}
+function projAlerts() { const out = []; data.hprojects.filter(p => p.status !== 'done').forEach(p => { const f = projForecast(p); if (f && f.cap > 0 && f.over > 0) out.push({ lvl: 'amber', n: 18, node: `<span data-nt>${esc(p.title)}</span> · <span data-nt>${X(`projected ${money(f.over)} over budget`, `dijangka melebihi bajet ${money(f.over)}`)}</span>` }); }); return out; }
+/* sports: weekly mileage, load, shoe ETA, taper */
+const weekStart = d => ymd(monIdx(d));
+function weeklyKm(nWeeks) {
+  const map = {}; data.shoes.filter(ownVis).forEach(s => (s.runs || []).forEach(r => { if (!r.d) return; const w = weekStart(r.d); map[w] = (map[w] || 0) + (+r.km || 0); }));
+  const out = [], cur = monIdx(todayStr()); for (let i = nWeeks - 1; i >= 0; i--) { const d = new Date(cur); d.setDate(d.getDate() - i * 7); const k = ymd(d); out.push({ w: k, km: r2(map[k] || 0) }); } return out;
+}
+function loadInfo() { const w = weeklyKm(5), cur = w[4].km, prev = w.slice(0, 4), av = prev.reduce((t, x) => t + x.km, 0) / 4; return { cur, av: r2(av), pct: av > 0 ? Math.round((cur - av) / av * 100) : null }; }
+function mileageCard() {
+  const w = weeklyKm(8); if (!w.some(x => x.km > 0)) return '';
+  const mx = Math.max(...w.map(x => x.km), 1), L = loadInfo(), warn = L.pct != null && L.pct > 30 && L.cur > 10;
+  return `<div class="card" data-nt><div class="flex items-center gap-2"><i data-lucide="activity" class="w-5 h-5 text-teal-600"></i><h3 class="ctitle">${X('Weekly mileage', 'Jarak mingguan')}</h3></div>
+    <div class="flex items-end gap-1.5 h-24 mt-3">${w.map((x, i) => `<div class="flex-1 flex flex-col items-center justify-end gap-1 h-full"><span class="text-[9px] text-slate-500">${x.km ? x.km : ''}</span><div class="w-full rounded-t-lg ${i === w.length - 1 ? 'bg-teal-500' : 'bg-teal-200 dark:bg-teal-900'}" style="height:${Math.max(3, x.km / mx * 70)}%"></div></div>`).join('')}</div>
+    <div class="flex justify-between text-[10px] text-slate-400 mt-1"><span>${fmtDate(w[0].w)}</span><span>${X('this week', 'minggu ini')}</span></div>
+    <div class="mt-2 text-xs ${warn ? LVL.amber + ' rounded-xl p-2.5 font-semibold' : 'text-slate-500'}">${X('This week', 'Minggu ini')} <b>${L.cur} km</b> · ${X('4-week average', 'Purata 4 minggu')} ${L.av} km${L.pct != null ? ` (${L.pct >= 0 ? '+' : ''}${L.pct}%)` : ''}${warn ? `<br>⚠️ ${X('Load jumped more than 30% — ease off to avoid injury.', 'Beban naik melebihi 30% — kurangkan untuk elak kecederaan.')}` : ''}</div></div>`;
+}
+function shoeEtaHtml(s) {
+  if (s.retired || !(+s.max > 0)) return ''; const left = (+s.max) - (+s.km || 0); if (left <= 0) return `<div class="text-[11px] text-rose-600 font-semibold" data-nt>${X('Past its limit — time to retire it', 'Melepasi had — masa untuk bersara')}</div>`;
+  const cut = ymd(new Date(Date.now() - 28 * 864e5)), k4 = (s.runs || []).filter(r => r.d >= cut).reduce((t, r) => t + (+r.km || 0), 0), wk = k4 / 4; if (!(wk > 0)) return '';
+  const weeks = Math.ceil(left / wk), d = new Date(); d.setDate(d.getDate() + weeks * 7);
+  return `<div class="text-[11px] text-slate-500" data-nt>⏳ ${X('At', 'Pada')} ${r2(wk)} km/${X('week', 'minggu')} → ~${weeks} ${X('weeks left', 'minggu lagi')} (${monthLabel(ymd(d).slice(0, 7))})</div>`;
+}
+function taperAlerts() {
+  const out = []; data.races.filter(r => r.date && !raceOut(r) && !ownMuted(r) && r.status !== 'target').forEach(r => { const n = raceDays(r), km = parseFloat(String(r.dist || '').replace(/[^0-9.]/g, '')) || 0; if (km >= 21 && n >= 0 && n <= 14) out.push({ lvl: n <= 7 ? 'red' : 'amber', n: n + 0.5, node: `<span data-nt>${esc(r.name)}</span> · <span>${n <= 7 ? X('Taper week — keep runs short and easy, sleep well', 'Minggu taper — larian pendek dan ringan, tidur cukup') : X('Taper starts — cut mileage by about 30–40%', 'Taper bermula — kurangkan jarak kira-kira 30–40%')}</span>` }); }); return out;
+}
+
+/* =====================================================================
+   v7 · Alerts (snooze / mute), on-device reminders, backup nudge, annual report, auto-lock, global search
+   ===================================================================== */
+const ALERT_CATS = [['bills', '💳', 'Bills & card statements', 'Bil & penyata kad'], ['goals', '🎯', 'Savings goals', 'Matlamat simpanan'], ['family', '👪', 'Family profiles, kids & documents', 'Profil keluarga, anak & dokumen'], ['home', '🏠', 'Home & property', 'Rumah & hartanah'], ['garage', '🚘', 'Vehicles', 'Kenderaan'], ['sports', '🏃', 'Sports & races', 'Sukan & larian'], ['money', '🤝', 'Split bills & backup', 'Bil kongsi & sandaran']];
+const MUTEKEY = 'fft_alert_mute', SNZKEY = 'fft_alert_snooze', NOTIFKEY = 'fft_notify', NOTIFSENT = 'fft_notified', LASTBK = 'fft_last_backup', AUTOLOCKKEY = 'fft_autolock', PINLOCKKEY = 'fft_pin_lock';
+const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+function alertCat(go) { const m = go && go.m; return m === 'finance' ? (go.v === 'goals' ? 'goals' : go.v === 'bb' ? 'bills' : 'money') : m === 'garage' ? 'garage' : m === 'home' ? 'home' : m === 'kids' ? 'family' : m === 'sports' ? 'sports' : 'money'; }
+const alertText = node => String(node || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const alertKey = (ico, node) => ico + '|' + alertText(node).replace(/\d+/g, '#').slice(0, 90);
+function alertFilter(all) {
+  const mute = jget(MUTEKEY, {}), snz = jget(SNZKEY, {}), td = todayStr();
+  return all.filter(a => !mute[a.cat] && !(snz[a.key] && snz[a.key] > td));
+}
+function alertSnoozed(all) { const mute = jget(MUTEKEY, {}), snz = jget(SNZKEY, {}), td = todayStr(); return all.filter(a => mute[a.cat] || (snz[a.key] && snz[a.key] > td)); }
+function backupAlert() {
+  const recs = data.tx.length + data.bills.length + data.kids.length + data.adults.length + data.goals.length; if (recs < 20) return null;
+  const last = localStorage.getItem(LASTBK), n = last ? dayDiff(last, todayStr()) : null; if (n !== null && n < 30) return null;
+  return { n: n === null ? 40 : n, node: `<span>${n === null ? X('You have never exported a backup — save one now', 'Anda belum pernah eksport sandaran — simpan sekarang') : X(`Last backup was ${n} days ago — export a fresh one`, `Sandaran terakhir ${n} hari lalu — eksport yang baharu`)}</span>` };
+}
+function openAlertPrefs() {
+  const mute = jget(MUTEKEY, {}), all = familyAlertsAll(), sn = alertSnoozed(all).length, supported = 'Notification' in window, perm = supported ? Notification.permission : 'unsupported', on = notifOn();
+  const body = `<div class="space-y-4" data-nt>
+    <section><h3 class="sec">${X('Show alerts for', 'Papar amaran untuk')}</h3>${ALERT_CATS.map(c => `<label class="flex items-center justify-between gap-3 py-2 border-t border-slate-100 dark:border-slate-800 first:border-0"><span class="text-sm">${c[1]} ${X(c[2], c[3])}</span><input type="checkbox" data-cat="${c[0]}" class="w-5 h-5 accent-teal-600" ${mute[c[0]] ? '' : 'checked'}></label>`).join('')}
+      <p class="hint">${X('Turn a category off to stop it showing in Today’s Family Alerts on this phone. Tap 💤 on any alert to hide it until tomorrow.', 'Matikan kategori untuk berhenti memaparkannya pada telefon ini. Tekan 💤 pada amaran untuk sembunyi hingga esok.')}</p>
+      ${sn ? `<button id="apClear" class="btn-ghost w-full mt-2">${X('Show snoozed / muted again', 'Papar semula yang ditangguh / disenyapkan')} (${sn})</button>` : ''}</section>
+    <section><h3 class="sec">${X('Reminder notifications', 'Notifikasi peringatan')}</h3>
+      <p class="text-sm text-slate-600 dark:text-slate-300">${on ? '✅ ' + X('On for this phone.', 'Aktif untuk telefon ini.') : perm === 'denied' ? '⛔ ' + X('Blocked in your browser settings. Allow notifications for this site, then come back.', 'Disekat dalam tetapan pelayar. Benarkan notifikasi untuk laman ini, kemudian kembali.') : !supported ? X('This browser does not support notifications.', 'Pelayar ini tidak menyokong notifikasi.') : X('Off. You are only reminded when you open the app.', 'Tutup. Anda hanya diingatkan bila membuka apl.')}</p>
+      ${supported && perm !== 'denied' ? `<div class="flex gap-2 mt-2">${on ? `<button id="apNoOff" class="btn-ghost flex-1">${X('Turn off', 'Matikan')}</button><button id="apTest" class="btn-ghost flex-1">${X('Send test', 'Hantar ujian')}</button>` : `<button id="apNoOn" class="btn-primary flex-1">${X('Turn on notifications', 'Hidupkan notifikasi')}</button>`}</div>` : ''}
+      <p class="hint mt-2">${X('Urgent items (overdue, due today or tomorrow) are sent when you open the app. On an installed Android app it also checks in the background about twice a day. Android decides the exact timing, so this is a nudge, not an alarm clock.', 'Item mendesak (lewat, hari ini atau esok) dihantar bila anda buka apl. Pada apl Android yang dipasang, ia juga menyemak di latar belakang kira-kira dua kali sehari. Android menentukan masa tepat, jadi ini peringatan, bukan jam penggera.')}</p></section></div>`;
+  openSheet(X('Alerts & reminders', 'Amaran & peringatan'), body, root => {
+    root.querySelectorAll('[data-cat]').forEach(x => x.onchange = () => { const m = jget(MUTEKEY, {}); if (x.checked) delete m[x.dataset.cat]; else m[x.dataset.cat] = 1; jset(MUTEKEY, m); render(); });
+    const c = root.querySelector('#apClear'); if (c) c.onclick = () => { jset(MUTEKEY, {}); jset(SNZKEY, {}); closeSheet(); render(); toast(X('All alerts shown again', 'Semua amaran dipaparkan semula'), 'success'); };
+    const a = root.querySelector('#apNoOn'); if (a) a.onclick = async () => { await enableNotify(); closeSheet(); openAlertPrefs(); };
+    const b = root.querySelector('#apNoOff'); if (b) b.onclick = () => { localStorage.removeItem(NOTIFKEY); closeSheet(); openAlertPrefs(); };
+    const t = root.querySelector('#apTest'); if (t) t.onclick = () => showNotif('Family Finance', X('Notifications are working ✅', 'Notifikasi berfungsi ✅'), 'fft-test');
+  });
+}
+/* on-device reminders */
+const notifOn = () => 'Notification' in window && Notification.permission === 'granted' && localStorage.getItem(NOTIFKEY) === '1';
+async function enableNotify() {
+  if (!('Notification' in window)) return toast(X('Notifications are not supported here', 'Notifikasi tidak disokong di sini'), 'error');
+  const p = await Notification.requestPermission(); if (p !== 'granted') return toast(X('Permission was not granted', 'Kebenaran tidak diberi'), 'error');
+  localStorage.setItem(NOTIFKEY, '1');
+  try { const reg = await navigator.serviceWorker.ready; if ('periodicSync' in reg) await reg.periodicSync.register('fft-remind', { minInterval: 12 * 3600 * 1000 }); } catch (e) {}
+  notifyCheck(); toast(X('Notifications turned on', 'Notifikasi dihidupkan'), 'success');
+}
+async function showNotif(title, body, tag) {
+  try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg && reg.showNotification) return await reg.showNotification(title, { body, tag, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: './' } }); } catch (e) {}
+  try { new Notification(title, { body, tag, icon: 'icons/icon-192.png' }); } catch (e) {}
+}
+const shortAlert = a => alertText(a.node).split(/ · | — |: /)[0].slice(0, 60);
+function notifyCheck() {
+  if (!me || !notifOn()) return;
+  const al = familyAlerts(), td = todayStr(), sent = jget(NOTIFSENT, {}), keep = {}; Object.keys(sent).forEach(k => { if (sent[k] === td) keep[k] = td; });
+  const urgent = al.filter(a => a.lvl === 'red' || a.n <= 1), fresh = urgent.filter(a => keep[a.key] !== td);
+  if (fresh.length) {
+    const title = fresh.length === 1 ? alertText(fresh[0].node).slice(0, 80) : X(`${fresh.length} reminders need attention`, `${fresh.length} peringatan perlu perhatian`);
+    showNotif('Family Finance · ' + title, fresh.slice(0, 5).map(a => a.ico + ' ' + alertText(a.node)).join('\n'), 'fft-' + td); fresh.forEach(a => keep[a.key] = td);
+  }
+  jset(NOTIFSENT, keep);
+  try { caches.open('fftdata-remind').then(c => c.put('reminders.json', new Response(JSON.stringify({ day: td, sent: Object.keys(keep), items: urgent.slice(0, 8).map(a => ({ key: a.key, lvl: a.lvl, t: shortAlert(a) })) })))); } catch (e) {}
+}
+/* annual / period summary report */
+function repAnnual(tf) {
+  const list = txIn(tf.from, tf.to), s = sums(list), S_ = [], months = []; let m = tf.from.slice(0, 7); const end = tf.to.slice(0, 7); while (m <= end && months.length < 60) { months.push(m); m = addMonths(m, 1); }
+  const perM = months.map(k => { const z = sums(list.filter(t => String(t.date).startsWith(k))); return { k, inc: z.inc, exp: z.exp }; });
+  const best = perM.slice().sort((a, b) => b.exp - a.exp)[0], rate = s.inc > 0 ? Math.round((s.inc - s.exp) / s.inc * 100) : null;
+  const kidsX = r2(list.filter(t => t.type === 'expense' && sameCat(t.category, 'Kids')).reduce((t, x) => t + (+x.amount || 0), 0)), vehX = r2(list.filter(t => t.type === 'expense' && vehOf(t)).reduce((t, x) => t + (+x.amount || 0), 0));
+  const goalIn = r2(data.contribs.filter(c => inTf(tf, c.date)).reduce((t, c) => t + (+c.amount || 0), 0)), bills = list.filter(t => t.billId).length;
+  S_.push({ h: X('Summary', 'Ringkasan'), kv: [[X('Period', 'Tempoh'), tf.label], [X('Total Income (+)', 'Jumlah Pendapatan (+)'), M(s.inc)], [X('Total Expenses (-)', 'Jumlah Perbelanjaan (-)'), M(s.exp)], [X('Net Saved', 'Bersih Disimpan'), M(s.inc - s.exp)], [X('Savings Rate', 'Kadar Simpanan'), rate == null ? '—' : rate + '%'],
+    [X('Average Monthly Spending', 'Purata Perbelanjaan Bulanan'), M(months.length ? s.exp / months.length : 0)], [X('Highest Spending Month', 'Bulan Perbelanjaan Tertinggi'), best && best.exp > 0 ? `${monthLabel(best.k)} · ${ct(M(best.exp))}` : '—'], [X('Transactions', 'Transaksi'), String(list.length)],
+    [X('Recurring Bills Paid', 'Bil Berulang Dibayar'), String(bills)], [X('Kids & School Spending', 'Perbelanjaan Anak & Sekolah'), M(kidsX)], [X('Vehicle Spending', 'Perbelanjaan Kenderaan'), M(vehX)], [X('Added to Savings Goals', 'Ditambah ke Matlamat Simpanan'), M(goalIn)],
+    [X('My Money Now', 'Wang Saya Kini'), M(walletBalances().total)], [X('Pay Later Owed Now', 'Baki Pay Later Kini'), M(cardBalances().total)]] });
+  S_.push({ h: X('Month by Month', 'Bulan demi Bulan'), head: [X('Month', 'Bulan'), X('Income (RM)', 'Pendapatan (RM)'), X('Expenses (RM)', 'Perbelanjaan (RM)'), X('Net (RM)', 'Bersih (RM)'), X('Saved %', 'Simpan %')], rows: perM.map(p => [monthLabel(p.k), M(p.inc), M(p.exp), M(p.inc - p.exp), p.inc > 0 ? Math.round((p.inc - p.exp) / p.inc * 100) + '%' : '—']) });
+  const cats = {}; list.forEach(t => { if (t.type === 'expense') cats[t.category] = (cats[t.category] || 0) + (+t.amount || 0); });
+  S_.push({ h: X('Top Spending Categories', 'Kategori Perbelanjaan Teratas'), head: [X('Category', 'Kategori'), X('Share', 'Kongsi'), X('Amount (RM)', 'Jumlah (RM)')], rows: Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([c, v]) => [catL(c), pctOf(v, s.exp) + '%', M(v)]) });
+  S_.push({ h: X('Largest Expenses', 'Perbelanjaan Terbesar'), head: [X('Date', 'Tarikh'), X('Category', 'Kategori'), X('Note', 'Nota'), X('Amount (RM)', 'Jumlah (RM)')], rows: list.filter(t => t.type === 'expense').sort((a, b) => b.amount - a.amount).slice(0, 5).map(t => [t.date, catL(t.category), txNote(t) || '', M(t.amount)]) });
+  S_.push({ h: X('Savings Goals Now', 'Matlamat Simpanan Kini'), head: [X('Goal', 'Matlamat'), X('Saved (RM)', 'Disimpan (RM)'), X('Target (RM)', 'Sasaran (RM)'), '%'], rows: data.goals.map(g => { const st = goalStats(g), t = +g.target || 0; return [g.name, M(st.saved), M(t), t ? Math.round(st.saved / t * 100) + '%' : '—']; }) });
+  return S_;
+}
+/* global search */
+function searchAll(qs) {
+  const q = qs.trim().toLowerCase(); if (q.length < 2) return [];
+  const has = (...a) => a.some(x => String(x == null ? '' : x).toLowerCase().includes(q)), G = [], add = (g, ico, rows) => { if (rows.length) G.push({ g, ico, rows: rows.slice(0, 6) }); };
+  add(X('Transactions', 'Transaksi'), '💸', data.tx.filter(t => has(t.note, t.category, catL(t.category), t.amount, t.date)).slice(0, 6).map(t => ({ t: txNote(t) || catL(t.category), s: `${fmtDateY(t.date)} · ${money(+t.amount)}`, a: 'srTx', id: t.id })));
+  add(X('Recurring bills', 'Bil berulang'), '💳', data.bills.filter(b => has(b.title)).map(b => ({ t: b.title, s: `${X('Due day', 'Hari bayar')} ${b.dueDay}`, a: 'srBill', id: b.id })));
+  add(X('Savings goals', 'Matlamat simpanan'), '🎯', data.goals.filter(g => has(g.name)).map(g => ({ t: g.name, s: money(goalStats(g).saved), a: 'srGoal', id: g.id })));
+  add(X('Split bills', 'Bil kongsi'), '🤝', data.splits.filter(s => has(s.title, ...spParts(s).map(p => p.name))).map(s => ({ t: s.title, s: spStat(s), a: 'srSplit', id: s.id })));
+  add(X('Vehicles', 'Kenderaan'), '🚘', data.vehicles.filter(v => has(v.name, v.plate)).map(v => ({ t: v.name, s: v.plate || '', a: 'srMod', m: 'garage', id: v.id })).concat(data.vlogs.filter(l => has(l.item, l.shop, l.note)).map(l => ({ t: l.item || 'Log', s: fmtDateY(l.date), a: 'srMod', m: 'garage', id: l.id }))));
+  add(X('Kids', 'Anak-anak'), '🧒', data.kids.filter(k => has(k.name, k.school)).map(k => ({ t: k.name, s: k.school || '', a: 'srKid', id: k.id })).concat(data.kidlogs.filter(l => has(l.title, l.type)).map(l => ({ t: `${(kidById(l.kidId) || {}).name || ''} · ${kidTypeL(l.type)} ${l.title || ''}`, s: l.status === 'paid' ? X('Paid', 'Dibayar') : X('Due', 'Perlu bayar') + ' ' + (l.dueDate ? fmtDateY(l.dueDate) : ''), a: 'srKid', id: l.kidId })), data.exams.filter(e => has(e.term)).map(e => ({ t: `${(kidById(e.kidId) || {}).name || ''} · ${e.term}`, s: fmtDateY(e.date), a: 'srKid', id: e.kidId, tab: 'a' }))));
+  add(X('Adults', 'Ibu bapa'), '🧑', data.adults.filter(a => has(a.name, aWhoL(a))).map(a => ({ t: a.name || aWhoL(a), s: aWhoL(a), a: 'srAdult', id: a.id })));
+  add(X('Shopping list', 'Senarai membeli-belah'), '🛒', data.shop.filter(i => has(i.name, i.qty)).map(i => ({ t: i.name, s: i.checked ? X('In cart', 'Dalam troli') : X('To buy', 'Untuk dibeli'), a: 'srMod', m: 'shop', id: i.id })));
+  add(X('Home & property', 'Rumah & hartanah'), '🏠', data.houses.filter(h => has(h.name)).map(h => ({ t: h.name, s: '', a: 'srMod', m: 'home', id: h.id })).concat(data.hitems.filter(i => has(i.name, i.type)).map(i => ({ t: i.name || renL(i.type), s: '', a: 'srMod', m: 'home', id: i.id })), data.hprojects.filter(p => has(p.title)).map(p => ({ t: p.title, s: X('Project', 'Projek'), a: 'srMod', m: 'home', id: p.id }))));
+  add(X('Sports', 'Sukan'), '🏃', data.races.filter(r => has(r.name, r.location)).map(r => ({ t: r.name, s: r.date ? fmtDateY(r.date) : '', a: 'srMod', m: 'sports', id: r.id })).concat(data.shoes.filter(s => has(s.model)).map(s => ({ t: s.model, s: `${r2(+s.km || 0)} km`, a: 'srMod', m: 'sports', id: s.id })), (data.rwatch || []).filter(w => has(w.name)).map(w => ({ t: w.name, s: X('Watchlist', 'Senarai pantau'), a: 'srMod', m: 'sports', id: w.id }))));
+  return G;
+}
+function searchHtml(qs) {
+  const G = searchAll(qs); if (qs.trim().length < 2) return `<p class="text-sm text-slate-400 text-center py-8" data-nt>${X('Type at least 2 letters or an amount.', 'Taip sekurang-kurangnya 2 huruf atau jumlah.')}</p>`;
+  if (!G.length) return `<p class="text-sm text-slate-400 text-center py-8" data-nt>${X('Nothing found.', 'Tiada hasil.')}</p>`;
+  return G.map(g => `<div data-nt><h3 class="sec mt-3">${g.ico} ${esc(g.g)}</h3>${g.rows.map(r => `<button data-act="${r.a}" data-id="${esc(r.id)}"${r.m ? ` data-m="${r.m}"` : ''}${r.tab ? ` data-tab="${r.tab}"` : ''} class="w-full text-left py-2.5 border-t border-slate-100 dark:border-slate-800 first:border-0 flex items-center gap-2"><span class="flex-1 min-w-0"><span class="block text-sm font-medium truncate">${esc(r.t)}</span>${r.s ? `<span class="block text-[11px] text-slate-500 truncate">${esc(r.s)}</span>` : ''}</span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-300 shrink-0"></i></button>`).join('')}</div>`).join('');
+}
+function openSearch() {
+  openSheet(X('Search everything', 'Cari semua'), `<div class="space-y-2"><input id="srQ" class="input" placeholder="${X('Search transactions, bills, kids, vehicles, races…', 'Cari transaksi, bil, anak, kenderaan, larian…')}" autocomplete="off" autocapitalize="off"><div id="srOut" class="max-h-[60vh] overflow-y-auto">${searchHtml('')}</div></div>`, root => {
+    const i = root.querySelector('#srQ'), o = root.querySelector('#srOut'); let t; setTimeout(() => i.focus(), 300);
+    i.oninput = () => { clearTimeout(t); t = setTimeout(() => { o.innerHTML = searchHtml(i.value); icons(); }, 150); };
+  });
+}
+function srNav(fn) { closeSheet(); fn(); render(); window.scrollTo(0, 0); }
+/* PIN lockout that survives a page reload, and auto-lock */
+const PIN_STEPS = [30, 120, 600, 1800];
+const pinState = () => jget(PINLOCKKEY, { fails: 0, level: 0, until: 0 });
+function pinFailed() { const s = pinState(); s.fails++; if (s.fails >= 5) { s.level = Math.min(s.level + 1, PIN_STEPS.length); s.fails = 0; s.until = Date.now() + PIN_STEPS[s.level - 1] * 1000; } jset(PINLOCKKEY, s); return s; }
+function pinOk() { try { localStorage.removeItem(PINLOCKKEY); } catch (e) {} }
+const waitText = ms => { const s = Math.ceil(ms / 1000); return s >= 90 ? Math.ceil(s / 60) + ' min' : s + 's'; };
+let lastActive = Date.now();
+function autoLockCheck() { const m = +localStorage.getItem(AUTOLOCKKEY) || 0; if (m > 0 && me && Date.now() - lastActive > m * 60000) { lockApp(); toast(X('Locked after inactivity', 'Dikunci kerana tidak aktif'), 'info'); } }
+['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(e => window.addEventListener(e, () => { if (!document.hidden) lastActive = Date.now(); }, { passive: true, capture: true }));
+setInterval(autoLockCheck, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { autoLockCheck(); setTimeout(notifyCheck, 1500); } });
+setInterval(notifyCheck, 20 * 60 * 1000); setTimeout(notifyCheck, 6000);
+
 /* ---------- Today's Family Alerts ---------- */
-function familyAlerts() {
-  const out = [], add = (lvl, n, ico, node, go) => out.push({ lvl, n, ico, node, go }), cm = curMonth(), td = todayStr();
+function familyAlerts() { return alertFilter(familyAlertsAll()); }
+function familyAlertsAll() {
+  const out = [], add = (lvl, n, ico, node, go) => out.push({ lvl, n, ico, node, go, cat: alertCat(go), key: alertKey(ico, node) }), cm = curMonth(), td = todayStr();
   const dl = n => n < 0 ? `${-n}d overdue` : n === 0 ? 'Due today' : `${n}d left`;
   [cm, addMonths(cm, 1)].forEach(m => billsFor(m).forEach(({ b, st }) => { if (st.paid || !(st.state === 'overdue' || st.state === 'soon')) return; add(st.days < 0 || st.days <= 1 ? 'red' : 'amber', st.days, '💳', `<span data-nt>${esc(b.title)}</span> · <span>${dl(st.days)}</span>`, { m: 'finance', v: 'bb', t: 'bills' }); }));
+  billExtraAlerts().forEach(a => add(a.lvl, a.n, '🧾', a.node, { m: 'finance', v: 'bb', t: 'bills' }));
   garageAlerts().forEach(a => add(a.lvl, a.lvl === 'red' ? -1 : 15, '🚘', esc(a.text), { m: 'garage' }));
-  data.houses.forEach(h => houseDues(h).filter(x => x.d.n <= 30 && x.i.cat !== 'warranty').forEach(x => add(x.d.n < 15 ? 'red' : 'amber', x.d.n, '🏠', esc(`${h.name}: ${x.i.kind === 'ren' ? renL(x.i.type) : x.i.name} — ${x.d.text}`), { m: 'home' })));
+  data.houses.forEach(h => houseDues(h).filter(x => x.i.cat === 'warranty' ? (x.d.n >= 0 && x.d.n <= 60) : x.d.n <= 30).forEach(x => add(x.i.cat === 'warranty' ? 'amber' : x.d.n < 15 ? 'red' : 'amber', x.d.n, '🏠', esc(`${h.name}: ${x.i.kind === 'ren' ? renL(x.i.type) : x.i.name} — ${x.d.text}`), { m: 'home' })));
   { const grp = {}; data.kidlogs.filter(l => l.status !== 'paid' && l.dueDate && daysTo(l.dueDate) <= 14).forEach(l => { const k = kidById(l.kidId); if (!k) return; const key = [l.type, (l.title || '').trim().toLowerCase(), l.dueDate].join('|'); (grp[key] = grp[key] || []).push({ l, k }); });
     Object.values(grp).forEach(g => { const { l, k } = g[0], s = kidDueState(l), names = g.map(x => esc(x.k.name)).join(' &amp; ');
       add(s.lvl === 'red' ? 'red' : 'amber', s.n, '🧒', `<span data-nt>${names}</span> · ${esc(kidTypeL(l.type))}${l.title ? ` <span data-nt>${esc(l.title)}</span>` : ''} · <span>${esc(s.text)}</span>`, { m: 'kids', id: g.length === 1 ? k.id : '', t: 'p' }); }); }
   adultAlerts().forEach(a => add(a.lvl, a.n, a.ico, a.node, { m: 'kids', t: 'adult', id: a.id }));
+  healthAlerts().forEach(a => add(a.lvl, a.n, '💉', a.node, { m: 'kids', t: 'h', id: a.id }));
+  projAlerts().forEach(a => add(a.lvl, a.n, '🛠️', a.node, { m: 'home' }));
+  taperAlerts().forEach(a => add(a.lvl, a.n, '🏃', a.node, { m: 'sports' }));
   kidBdayAlerts().forEach(({ k, b }) => add('amber', b.n, '🎂', `<span data-nt>${esc(k.name)}</span> · <span data-nt>${bdayText(b.n)}</span>`, { m: 'kids' }));
   data.exams.filter(upExam).forEach(e => { const k = kidById(e.kidId), n = daysTo(e.date); if (k && n <= 14) add(n <= 3 ? 'red' : 'amber', n, '🎓', `<span data-nt>${esc(k.name)} · ${esc(e.term)}</span> · <span>${n === 0 ? 'Exam today' : n === 1 ? 'Exam tomorrow' : `Exam in ${n} days`}</span>`, { m: 'kids', id: k.id, t: 'a' }); });
   data.splits.filter(x => x.status !== 'Settled').forEach(x => { const st = spStat(x);
@@ -4642,17 +5042,18 @@ function familyAlerts() {
     else if (spOverdue(x)) add(spAge(x) > 30 ? 'red' : 'amber', -spAge(x), '🤝', `<span data-nt>${esc(x.title)}</span> · <span>Owed to me, overdue</span> <span data-nt>${money(spPend(x))}</span>`, { m: 'finance', v: 'dash' }); });
   sportRaceAlerts().forEach(a => add(a.lvl, a.n, '🏃', a.node, { m: 'sports' }));
   goalAlerts().forEach(a => add(a.lvl, a.n, '🎯', a.node, { m: 'finance', v: 'goals' }));
+  { const ba = backupAlert(); if (ba) add('amber', ba.n, '💾', ba.node, { m: 'finance', v: 'dash', x: 'backup' }); }
   const rk = { red: 0, amber: 1 }; return out.sort((a, b) => (rk[a.lvl] ?? 2) - (rk[b.lvl] ?? 2) || a.n - b.n);
 }
 function familyBanner() {
   if (ui.famOff) return ''; const al = familyAlerts(), sh = shopOpenCount(); if (!al.length && !sh) return '';
   const red = al.some(a => a.lvl === 'red'), open = ui.famOpen !== false, vis = ui.famMore ? al : al.slice(0, 3), more = al.length - 3;
   const tone = red ? 'border-rose-200 bg-rose-50 dark:bg-rose-500/10 dark:border-rose-500/30' : al.length ? 'border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30' : 'border-teal-200 bg-teal-50 dark:bg-teal-500/10 dark:border-teal-500/30';
-  const pill = a => `<button data-act="famGo" data-m="${a.go.m}"${a.go.v ? ` data-v="${a.go.v}"` : ''}${a.go.t ? ` data-t="${a.go.t}"` : ''}${a.go.id ? ` data-id="${a.go.id}"` : ''} class="w-full flex items-start gap-2 rounded-xl px-3 py-2 text-xs font-semibold leading-snug text-left active:scale-[.98] transition ${LVL[a.lvl] || LVL.none}"><span class="shrink-0 text-sm leading-none mt-0.5">${a.ico}</span><span class="min-w-0 flex-1 break-words">${a.node}</span><i data-lucide="chevron-right" class="w-3.5 h-3.5 shrink-0 mt-0.5 opacity-50"></i></button>`;
+  const pill = a => `<button data-act="famGo" data-m="${a.go.m}"${a.go.v ? ` data-v="${a.go.v}"` : ''}${a.go.t ? ` data-t="${a.go.t}"` : ''}${a.go.id ? ` data-id="${a.go.id}"` : ''} class="flex-1 min-w-0 flex items-start gap-2 rounded-xl px-3 py-2 text-xs font-semibold leading-snug text-left active:scale-[.98] transition ${LVL[a.lvl] || LVL.none}"><span class="shrink-0 text-sm leading-none mt-0.5">${a.ico}</span><span class="min-w-0 flex-1 break-words">${a.node}</span><i data-lucide="chevron-right" class="w-3.5 h-3.5 shrink-0 mt-0.5 opacity-50"></i></button>`;
   return `<div id="famBanner" class="rounded-3xl border ${tone}"><div class="flex items-center gap-1 pr-2">
     <button data-act="famToggle" class="flex-1 min-w-0 flex items-center gap-2 pl-4 py-3 text-left"><i data-lucide="bell-ring" class="w-5 h-5 shrink-0 ${red ? 'text-rose-600 dark:text-rose-400' : al.length ? 'text-amber-600 dark:text-amber-400' : 'text-teal-600'}"></i><span class="font-semibold text-sm truncate">Today's Family Alerts</span>${al.length ? `<span class="min-w-5 h-5 px-1.5 rounded-full ${red ? 'bg-rose-500' : 'bg-amber-500'} text-white text-[11px] font-bold grid place-items-center">${al.length}</span>` : ''}<i data-lucide="${open ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 shrink-0"></i></button>
     ${helpBtn('alerts')}<button data-act="famDismiss" class="ibtn" aria-label="Dismiss"><i data-lucide="x" class="w-4 h-4"></i></button></div>
-    ${open ? `<div class="px-3 pb-3 flex flex-col gap-1.5">${al.length ? vis.map(pill).join('') + (more > 0 ? `<button data-act="famMore" class="self-start rounded-full px-3 py-1.5 text-xs font-bold bg-white/70 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">${ui.famMore ? 'Show less' : `+${more} more`}</button>` : '') : '<span class="text-sm text-slate-500 px-1">All clear — nothing urgent today.</span>'}${sh ? `<button data-act="famGo" data-m="shop" class="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold bg-white/70 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-left"><span class="text-sm">🛒</span><span class="flex-1">${X('Shopping list', 'Senarai membeli-belah')} · ${sh} ${X('items to buy', 'item untuk dibeli')}</span><i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-50"></i></button>` : ''}</div>` : ''}</div>`;
+    ${open ? `<div class="px-3 pb-3 flex flex-col gap-1.5">${al.length ? vis.map(a => `<div class="flex items-stretch gap-1">${pill(a)}<button data-act="famSnooze" data-k="${esc(a.key)}" class="shrink-0 rounded-xl px-2.5 text-sm bg-white/60 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700" aria-label="Snooze until tomorrow">💤</button></div>`).join('') + (more > 0 ? `<button data-act="famMore" class="self-start rounded-full px-3 py-1.5 text-xs font-bold bg-white/70 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">${ui.famMore ? 'Show less' : `+${more} more`}</button>` : '') : '<span class="text-sm text-slate-500 px-1">All clear — nothing urgent today.</span>'}${sh ? `<button data-act="famGo" data-m="shop" class="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold bg-white/70 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-left"><span class="text-sm">🛒</span><span class="flex-1">${X('Shopping list', 'Senarai membeli-belah')} · ${sh} ${X('items to buy', 'item untuk dibeli')}</span><i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-50"></i></button>` : ''}<button data-act="alertPrefs" class="self-end text-[11px] font-semibold text-slate-500 underline px-1">${X('Alert settings', 'Tetapan amaran')}</button></div>` : ''}</div>`;
 }
 
 /* ---------- Home projects & renovation ---------- */
@@ -4678,6 +5079,7 @@ function projCard(p) {
     <button data-act="projToggle" data-id="${p.id}" class="ibtn" aria-label="Expand"><i data-lucide="${open ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i></button></div>
     <div class="flex items-center justify-between text-sm"><span class="text-slate-500">Progress</span><b data-nt>${done} / ${it.length} tasks done</b></div>
     <div class="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-teal-500" style="width:${it.length ? done / it.length * 100 : 0}%"></div></div>
+    ${projForecastHtml(p)}
     <div><div class="flex items-center justify-between text-sm"><span class="text-slate-500">Spent</span><span><b>${money(spent)}</b>${cap ? ` <span class="text-slate-500">/ ${money(cap)}</span>` : ''}</span></div>
       ${cap ? `<div class="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden mt-1.5"><div class="h-full ${bar} transition-all" style="width:${Math.min(100, pct)}%"></div></div><div class="flex items-center justify-between text-[11px] mt-1 font-semibold ${pct > 100 ? 'text-rose-600' : pct >= 80 ? 'text-amber-600' : 'text-slate-500'}"><span data-nt>${Math.round(pct)}%</span><span>${pct > 100 ? 'Over budget by' : 'Left'} <span data-nt>${money(Math.abs(cap - spent))}</span></span></div>` : '<div class="text-[11px] text-slate-400 mt-1">No budget cap set</div>'}
       ${pPend(p) > 0 ? `<div class="text-[11px] text-slate-500 mt-1">Pending items (est.) <span data-nt>${money(pPend(p))}</span></div>` : ''}</div>
@@ -4744,12 +5146,15 @@ function studyStats(k) {
   if (goal) { let w = cur; if (n < goal) w = prevWk(w); while ((cnt[w] || 0) >= goal && streak < 520) { streak++; w = prevWk(w); } }
   return { goal, n, streak };
 }
-function kidTabs(k) { const t = ui.kTab[k.id] || 'p'; return `<div class="seg">${[['p', 'Profile'], ['a', 'Academic & Study']].map(([v, l]) => `<button type="button" data-act="kidTab" data-id="${k.id}" data-t="${v}" class="${t === v ? 'on' : ''}">${l}</button>`).join('')}</div>`; }
+function kidTabs(k) { const t = ui.kTab[k.id] || 'p'; return `<div class="seg">${[['p', 'Profile'], ['a', 'Academic & Study'], ['h', X('Health', 'Kesihatan')]].map(([v, l]) => `<button type="button" data-act="kidTab" data-id="${k.id}" data-t="${v}" class="${t === v ? 'on' : ''}">${l}</button>`).join('')}</div>`; }
 function kidCard(k) {
+  if ((ui.kTab[k.id] || 'p') === 'h') return `<div class="card space-y-3"><div class="flex items-center gap-3"><div class="w-11 h-11 rounded-2xl bg-teal-100 dark:bg-teal-500/15 grid place-items-center text-xl">🧒</div>
+    <div class="flex-1 min-w-0"><div class="font-bold truncate" data-nt>${esc(k.name)}</div><div class="text-xs text-slate-500">${kidSub(k)}</div></div>
+    <button data-act="editKid" data-id="${k.id}" class="ibtn" aria-label="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button></div>${kidTabs(k)}${healthPanel(k)}</div>`;
   if ((ui.kTab[k.id] || 'p') !== 'a') return kidCardProfile(k); const age = kidAge(k);
   return `<div class="card space-y-3"><div class="flex items-center gap-3"><div class="w-11 h-11 rounded-2xl bg-teal-100 dark:bg-teal-500/15 grid place-items-center text-xl">🧒</div>
     <div class="flex-1 min-w-0"><div class="font-bold truncate" data-nt>${esc(k.name)}</div><div class="text-xs text-slate-500">${kidSub(k)}</div></div>
-    <button data-act="editKid" data-id="${k.id}" class="ibtn" aria-label="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button></div>${kidTabs(k)}${acadPanel(k)}</div>`;
+    <button data-act="editKid" data-id="${k.id}" class="ibtn" aria-label="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button></div>${kidTabs(k)}${acadPanel(k)}${yearSummaryHtml(k)}</div>`;
 }
 function examCard(k, e, prev) {
   const up = upExam(e), avg = exAvg(e), n = daysTo(e.date), pa = prev ? exAvg(prev) : null, d = avg != null && pa != null ? r2(avg - pa) : null, g = gradeOf(avg);
@@ -4863,7 +5268,7 @@ function parseBackup(raw) {
 }
 function openRestoreSheet(p) {
   const row = (label, n, cur) => `<div class="flex items-center justify-between py-1.5 border-t border-slate-100 dark:border-slate-800 first:border-0 text-sm"><span class="flex-1 min-w-0 truncate">${label}</span><span class="w-16 text-right font-bold" data-nt>${n}</span><span class="w-16 text-right text-slate-500" data-nt>${cur}</span></div>`, lab = Object.fromEntries(BK.map(b => [b[1], b[2]]));
-  const grp = BK_GROUPS.map(([g, cs]) => `<div><h3 class="sec">${g}</h3>${cs.map(c => row(lab[c], (p.cols[c] || []).length, bkCur(c).length)).join('')}${g === 'Family Finance' ? row('Budgets', p.nBud, Object.keys(S().budgets || {}).length) + row('Custom categories & sources', p.nCat, '') : ''}</div>`).join('');
+  const grp = BK_GROUPS.map(([g, cs]) => `<div><h3 class="sec">${g}</h3>${cs.map(c => row(lab[c] + restoreDiff(c, p), (p.cols[c] || []).length, bkCur(c).length)).join('')}${g === 'Family Finance' ? row('Budgets', p.nBud, Object.keys(S().budgets || {}).length) + row('Custom categories & sources', p.nCat, '') : ''}</div>`).join('');
   const lg = p.ap.language === 'bm' ? 'BM' : p.ap.language === 'en' ? 'EN' : '—';
   const body = `<div class="space-y-4"><p class="text-sm text-slate-500">Check what is inside this backup before restoring.</p><div class="flex items-center justify-between text-[11px] font-bold text-slate-500"><span>Module</span><span class="flex"><span class="w-16 text-right">In backup</span><span class="w-16 text-right">In app now</span></span></div>${grp}
     <div><h3 class="sec">App settings</h3><div class="flex items-center justify-between py-1.5 text-sm"><span>Language</span><b data-nt>${lg}</b></div><div class="flex items-center justify-between py-1.5 text-sm border-t border-slate-100 dark:border-slate-800"><span>Privacy mask</span><b>${p.ap.privacyMasked === true ? 'Hidden' : p.ap.privacyMasked === false ? 'Shown' : '—'}</b></div></div>
@@ -4889,8 +5294,8 @@ const X = (en, bm) => lang === 'bm' ? bm : en;
 const M = n => ({ t: money(+n || 0), n: r2(+n || 0) });
 const ct = c => c && typeof c === 'object' ? c.t : (c == null ? '' : String(c));
 const cn = c => c && typeof c === 'object' ? c.n : (c == null ? '' : c);
-const RTYPES = [['fin', 'Family Finance Report', 'Laporan Kewangan Keluarga'], ['sports', 'Sports & Race Report', 'Laporan Sukan & Larian'], ['home', 'Home & Property Report', 'Laporan Rumah & Hartanah'], ['vehicle', 'Vehicle Garage Report', 'Laporan Garaj Kenderaan'], ['kids', 'Family Profiles & Kids Report', 'Laporan Profil Keluarga & Anak']];
-const RTITLE = { fin: () => X('Family Finance Summary', 'Ringkasan Kewangan Keluarga'), sports: () => X('Sports & Race Report', 'Laporan Sukan & Larian'), home: () => X('Home & Property Report', 'Laporan Rumah & Hartanah'), vehicle: () => X('Vehicle Garage Report', 'Laporan Garaj Kenderaan'), kids: () => X('Family Profiles & Kids Report', 'Laporan Profil Keluarga & Anak') };
+const RTYPES = [['fin', 'Family Finance Report', 'Laporan Kewangan Keluarga'], ['sports', 'Sports & Race Report', 'Laporan Sukan & Larian'], ['home', 'Home & Property Report', 'Laporan Rumah & Hartanah'], ['vehicle', 'Vehicle Garage Report', 'Laporan Garaj Kenderaan'], ['kids', 'Family Profiles & Kids Report', 'Laporan Profil Keluarga & Anak'], ['annual', 'Annual / Period Summary', 'Ringkasan Tahunan / Tempoh']];
+const RTITLE = { fin: () => X('Family Finance Summary', 'Ringkasan Kewangan Keluarga'), sports: () => X('Sports & Race Report', 'Laporan Sukan & Larian'), home: () => X('Home & Property Report', 'Laporan Rumah & Hartanah'), vehicle: () => X('Vehicle Garage Report', 'Laporan Garaj Kenderaan'), kids: () => X('Family Profiles & Kids Report', 'Laporan Profil Keluarga & Anak'), annual: () => X('Annual / Period Summary', 'Ringkasan Tahunan / Tempoh') };
 const TFK = [['date', 'Specific Date', 'Tarikh Tertentu'], ['week', 'Specific Week', 'Minggu Tertentu'], ['month', 'Month & Year', 'Bulan & Tahun'], ['year', 'Full Year', 'Setahun Penuh'], ['range', 'Custom Range', 'Julat Tersuai'], ['all', 'All-Time', 'Sepanjang Masa']];
 const monIdx = d => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
 function tfResolve(f, rt) {
@@ -5003,7 +5408,7 @@ const repHome = tf => repStatus(tf).slice(0, 4), repKids = tf => repStatus(tf).s
 /* ---------- build + render ---------- */
 function repBuild(rt, tf, real) {
   return withAmounts(real, () => {
-    const secs = (rt === 'fin' ? (t => repFin(t).concat(repSplits(t))) : rt === 'sports' ? repSports : rt === 'home' ? repHome : rt === 'vehicle' ? repVehicle : repKids)(tf);
+    const secs = (rt === 'fin' ? (t => repFin(t).concat(repSplits(t))) : rt === 'sports' ? repSports : rt === 'home' ? repHome : rt === 'vehicle' ? repVehicle : rt === 'annual' ? repAnnual : repKids)(tf);
     return { title: RTITLE[rt](), sub: `${X('Period', 'Tempoh')}: ${tf.label} · ${X('Generated', 'Dijana')} ${fmtDateY(todayStr())} ${X('by', 'oleh')} ${nm(me)}`, secs: secs.filter(s => (s.kv && s.kv.length) || (s.rows && s.rows.length) || s.head && !s.rows) };
   });
 }
@@ -5021,9 +5426,9 @@ function repHTML(R) {
   const e = esc, tbl = (h, rows) => `<table><thead><tr>${h.map(x => `<th>${e(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${typeof c === 'object' ? 'r' : ''}">${e(ct(c))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   return `<h1>${e(R.title)}</h1><div class="sub">${e(R.sub)}</div>` + R.secs.map(s => `<h2>${e(s.h)}</h2>${s.kv && s.kv.length ? tbl(['', ''], s.kv.map(([k, v]) => [k, typeof v === 'object' ? v : String(v)])).replace(/<thead>.*?<\/thead>/, '') : ''}${s.rows && s.rows.length && s.head ? tbl(s.head, s.rows) : ''}`).join('');
 }
-function repSlug(rt, tf) { return `${rt === 'fin' ? 'family-finance' : rt === 'sports' ? 'sports-race' : rt === 'home' ? 'home-property' : rt === 'vehicle' ? 'vehicle-garage' : 'kids-academic'}-${tf.k === 'all' ? 'all-time' : tf.from === tf.to ? tf.from : tf.k === 'month' ? tf.from.slice(0, 7) : tf.k === 'year' ? tf.from.slice(0, 4) : tf.from + '_to_' + tf.to}`; }
+function repSlug(rt, tf) { return `${rt === 'fin' ? 'family-finance' : rt === 'sports' ? 'sports-race' : rt === 'home' ? 'home-property' : rt === 'vehicle' ? 'vehicle-garage' : rt === 'annual' ? 'annual-summary' : 'kids-academic'}-${tf.k === 'all' ? 'all-time' : tf.from === tf.to ? tf.from : tf.k === 'month' ? tf.from.slice(0, 7) : tf.k === 'year' ? tf.from.slice(0, 4) : tf.from + '_to_' + tf.to}`; }
 function openReportSheet(kind) {
-  const td = todayStr(); let rt = ['fin', 'sports', 'home', 'vehicle', 'kids'].includes(kind) ? kind : 'fin';
+  const td = todayStr(); let rt = ['fin', 'sports', 'home', 'vehicle', 'kids', 'annual'].includes(kind) ? kind : 'fin';
   const f = ui.rep && ui.rep.f ? { ...ui.rep.f } : { k: 'month', date: td, m: +ui.month.slice(5, 7), y: +ui.month.slice(0, 4), from: td.slice(0, 8) + '01', to: td };
   if (!(ui.rep && ui.rep.f)) { if (ui.tf === 'today' && rt === 'fin') f.k = 'date'; else if (ui.tf === 'week' && rt === 'fin') f.k = 'week'; }
   const yrs = (() => { const ys = new Set([+td.slice(0, 4) - 1, +td.slice(0, 4), +td.slice(0, 4) + 1, f.y]); data.tx.forEach(t => ys.add(+String(t.date).slice(0, 4))); data.races.forEach(r => r.date && ys.add(+r.date.slice(0, 4))); return [...ys].filter(y => y > 1999 && y < 2100).sort((a, b) => b - a); })();
@@ -5107,6 +5512,7 @@ function vehPanel(v) {
     ${tile('Total Fuel Spend', `<b>${money(st.fuelAll)}</b>`, `<span>This Month</span>: <span data-nt>${money(st.fuelM)}</span>`)}${tile('Maintenance / Other Spend', `<b>${money(st.othAll)}</b>`, `<span>This Month</span>: <span data-nt>${money(st.othM)}</span>`)}
     ${tile('Latest Odometer', `<span data-nt>${st.odo ? fmtKm(st.odo) : '—'}</span>`, '')}${tile('Fuel Efficiency', `<span data-nt>${kl(st.avg)}</span>`, `<span>Latest</span>: <span data-nt>${kl(st.latest)}</span>`)}
     ${tile('Cost per km', `<span data-nt>${rk(st.rkm)}</span>`, `<span>Latest</span>: <span data-nt>${rk(st.rkmLatest)}</span>`)}${tile('Refuels', `<span data-nt>${st.nFuel}</span>`, `<span data-nt>${st.litersTot} L</span>`)}</div>
+    ${vehTrendHtml(v, st)}
     <button data-act="logRefuel" data-id="${v.id}" class="btn-primary w-full mt-3"><i data-lucide="fuel" class="w-4 h-4"></i>+ Log Refuel / Expense</button>
     ${rows.length ? `<h4 class="sec mt-4 !mb-0">Fuel &amp; Expense History</h4><div class="divide-y divide-slate-100 dark:divide-slate-800">${shown.map(row).join('')}</div>${rows.length > 6 ? `<button data-act="vAllF" data-id="${v.id}" class="text-xs font-semibold text-teal-600 dark:text-teal-400 mt-1">${all ? 'Show less' : 'Show all ' + rows.length}</button>` : ''}` : ''}`;
 }
@@ -5159,8 +5565,8 @@ function repVehicle(tf) {
 const spById = id => data.splits.find(s => s.id === id);
 const spParts = s => s.participants || [];
 const spIsPaid = p => p.status === 'Paid';
-const spColl = s => r2(spParts(s).reduce((a, p) => a + (spIsPaid(p) ? +p.paidAmount || 0 : 0), 0));
-const spPend = s => r2(spParts(s).filter(p => !spIsPaid(p)).reduce((a, p) => a + (+p.expectedAmount || 0), 0));
+const spColl = s => r2(spParts(s).reduce((a, p) => a + (spIsPaid(p) ? +p.paidAmount || 0 : +p.partialPaid || 0), 0));
+const spPend = s => r2(spParts(s).filter(p => !spIsPaid(p)).reduce((a, p) => a + Math.max(0, (+p.expectedAmount || 0) - (+p.partialPaid || 0)), 0));
 const spSur = s => r2(Math.max(0, spColl(s) - (+s.totalOwed || 0)));
 const spShort = s => r2(Math.max(0, (+s.totalOwed || 0) - spColl(s)));
 const spAllPaid = s => spParts(s).length > 0 && spParts(s).every(spIsPaid);
@@ -5198,14 +5604,17 @@ function createSplit(f) {
 
 /* ---- repayments ---- */
 function spRepay(s, pid, amt, src, date) {
-  const p = spParts(s).find(x => x.pid === pid), wa = acct(src), txid = 'sp_' + s.id + '_r_' + pid;
-  store.put('tx', { id: txid, type: 'income', amount: amt, category: 'Split Repayment', note: `${s.title} – ${p.name}`, date, bucket: wa ? wa.kind : 'now', source: src, loggedBy: me, createdAt: Date.now(), splitId: s.id, splitRole: 'repay', pid, isSplitPassThrough: true });
-  return spSave(s, { participants: spParts(s).map(x => x.pid === pid ? { ...x, paidAmount: amt, paidWallet: src, paidDate: date, status: 'Paid', txId: txid } : x) });
+  const p = spParts(s).find(x => x.pid === pid), wa = acct(src), left = spLeft(p), prior = +p.partialPaid || 0, partial = amt < left - 0.005, n = (p.payments || []).length;
+  const txid = 'sp_' + s.id + '_r_' + pid + (partial || n ? '_' + (n + 1) : '');
+  store.put('tx', { id: txid, type: 'income', amount: amt, category: 'Split Repayment', note: `${s.title} – ${p.name}${partial ? ' (partial)' : ''}`, date, bucket: wa ? wa.kind : 'now', source: src, loggedBy: me, createdAt: Date.now(), splitId: s.id, splitRole: 'repay', pid, isSplitPassThrough: true });
+  const payments = (p.payments || []).concat([{ id: txid, amt, date, src }]);
+  if (partial) return spSave(s, { participants: spParts(s).map(x => x.pid === pid ? { ...x, partialPaid: r2(prior + amt), payments, paidWallet: src } : x) });
+  return spSave(s, { participants: spParts(s).map(x => x.pid === pid ? { ...x, paidAmount: r2(prior + amt), partialPaid: 0, payments, paidWallet: src, paidDate: date, status: 'Paid', txId: txid } : x) });
 }
 function spUndo(s, pid) {
   const p = spParts(s).find(x => x.pid === pid); if (!p) return s;
-  store.del('tx', p.txId || 'sp_' + s.id + '_r_' + pid);
-  return spSave(s, { participants: spParts(s).map(x => x.pid === pid ? { pid: x.pid, name: x.name, expectedAmount: x.expectedAmount, paidAmount: 0, paidWallet: '', paidDate: '', status: 'Pending' } : x) });
+  store.del('tx', p.txId || 'sp_' + s.id + '_r_' + pid); (p.payments || []).forEach(y => store.del('tx', y.id));
+  return spSave(s, { participants: spParts(s).map(x => x.pid === pid ? { pid: x.pid, name: x.name, expectedAmount: x.expectedAmount, partialPaid: 0, payments: [], paidAmount: 0, paidWallet: '', paidDate: '', status: 'Pending' } : x) });
 }
 
 /* ---- settle (surplus / shortfall) ---- */
@@ -5278,8 +5687,8 @@ function openSplitDetail(id) {
   const s = spById(id); if (!s) return closeSheet();
   const st = spStat(s), owed = +s.totalOwed || 0, col = spColl(s), pct = owed ? Math.min(100, col / owed * 100) : 100, sur = spSur(s), short = spShort(s), settled = st === 'Settled';
   const prow = p => { const paid = spIsPaid(p); return `<div class="py-2.5 border-t border-slate-100 dark:border-slate-800 first:border-0 flex items-center gap-2"><div class="flex-1 min-w-0"><div class="font-medium truncate" data-nt>${esc(p.name)}</div>
-      <div class="text-xs text-slate-500">${paid ? `<span>Paid</span> <span data-nt>${money(p.paidAmount)}</span> · <span data-nt>${esc(acctName(p.paidWallet))}</span> · <span data-nt>${p.paidDate ? fmtDate(p.paidDate) : ''}</span>` : `<span>Owes</span> <span data-nt>${money(p.expectedAmount)}</span>`}</div></div>
-      ${paid ? (settled ? '<span class="text-emerald-600 text-lg">✓</span>' : `<button data-act="spUndo" data-id="${s.id}" data-p="${p.pid}" class="text-[11px] text-slate-500 underline">Undo</button><span class="text-emerald-600 text-lg">✓</span>`) : `<button data-act="spPay" data-id="${s.id}" data-p="${p.pid}" class="btn-primary !py-2 !px-3 text-xs">Mark Paid</button>`}</div>`; };
+      <div class="text-xs text-slate-500">${paid ? `<span>Paid</span> <span data-nt>${money(p.paidAmount)}</span> · <span data-nt>${esc(acctName(p.paidWallet))}</span> · <span data-nt>${p.paidDate ? fmtDate(p.paidDate) : ''}</span>` : `<span>Owes</span> <span data-nt>${money(spLeft(p))}</span>${+p.partialPaid > 0 ? ` <span class="text-emerald-600" data-nt>· ${X('paid so far', 'dibayar setakat ini')} ${money(p.partialPaid)}</span>` : ''}`}</div></div>
+      ${paid ? (settled ? '<span class="text-emerald-600 text-lg">✓</span>' : `<button data-act="spUndo" data-id="${s.id}" data-p="${p.pid}" class="text-[11px] text-slate-500 underline">Undo</button><span class="text-emerald-600 text-lg">✓</span>`) : `<button data-act="spRemind" data-id="${s.id}" data-p="${p.pid}" class="btn-ghost !py-2 !px-2.5 text-xs" aria-label="Copy reminder">💬</button><button data-act="spPay" data-id="${s.id}" data-p="${p.pid}" class="btn-primary !py-2 !px-3 text-xs">${+p.partialPaid > 0 ? 'Add Payment' : 'Mark Paid'}</button>`}</div>`; };
   const body = `<div class="space-y-4">
     <div class="flex items-center justify-between gap-2"><span class="text-xs text-slate-500" data-nt>${fmtDateY(s.date)}</span><span class="text-[11px] font-bold rounded-full px-2 py-1 ${SP_CLS[st]}">${st}</span></div>
     <div class="grid grid-cols-2 gap-2 text-sm"><div class="rounded-2xl bg-slate-50 dark:bg-slate-800 p-3"><div class="text-[11px] text-slate-500">Total paid</div><div class="font-bold" data-nt>${money(s.totalPaid)}</div><div class="text-[11px] text-slate-500 truncate" data-nt>${esc(acctName(s.paidWallet))}</div></div>
@@ -5298,8 +5707,8 @@ function openSplitPay(sid, pid) {
   const s = spById(sid), p = s && spParts(s).find(x => x.pid === pid); if (!p) return;
   const prev = spParts(s).find(x => spIsPaid(x) && acct(x.paidWallet) && acct(x.paidWallet).kind === 'now'), pw = acct(s.paidWallet);
   const st = { src: prev ? prev.paidWallet : pw && pw.kind === 'now' ? s.paidWallet : defaultBank() };
-  const body = `<form id="spPayF" class="space-y-4"><div class="text-sm text-slate-500"><b class="text-slate-900 dark:text-white" data-nt>${esc(p.name)}</b> · <span>Owes</span> <span data-nt>${money(p.expectedAmount)}</span></div>
-    <div><label class="lbl">Amount received</label><input id="spPAmt" class="input text-2xl font-extrabold" inputmode="decimal" value="${p.expectedAmount}" required></div>
+  const body = `<form id="spPayF" class="space-y-4"><div class="text-sm text-slate-500"><b class="text-slate-900 dark:text-white" data-nt>${esc(p.name)}</b> · <span>Owes</span> <span data-nt>${money(spLeft(p))}</span></div>
+    <div><label class="lbl">Amount received</label><input id="spPAmt" class="input text-2xl font-extrabold" inputmode="decimal" value="${spLeft(p)}" required><p id="spPHint" class="hint mt-1" data-nt></p></div>
     <div><label class="lbl">Received into (wallet)</label><div id="spRcv" class="flex flex-wrap gap-1.5"></div></div>
     <div><label class="lbl">Date</label><input id="spPDate" type="date" class="input" value="${todayStr()}"></div>
     <p class="hint">The money is added to that wallet but is not counted as your income.</p>
@@ -5307,10 +5716,11 @@ function openSplitPay(sid, pid) {
   openSheet('Mark Paid', body, root => {
     const q = x => root.querySelector(x), box = q('#spRcv'), draw = () => { box.innerHTML = srcChips('now', st.src, true); icons(); };
     bindSrc(box, x => { st.src = x; draw(); }); draw(); setTimeout(() => { q('#spPAmt').focus(); q('#spPAmt').select(); }, 300);
+    { const ph = () => { const v = parseAmt(q('#spPAmt').value), l = spLeft(p); q('#spPHint').textContent = v > 0 && v < l - 0.005 ? X(`Partial payment — ${plain(r2(l - v))} will still be owed.`, `Bayaran separa — ${plain(r2(l - v))} masih berbaki.`) : ''; }; q('#spPAmt').addEventListener('input', ph); ph(); }
     q('#spPayF').onsubmit = e => {
       e.preventDefault(); const amt = parseAmt(q('#spPAmt').value), date = q('#spPDate').value || todayStr();
       if (!(amt > 0)) return toast('Enter the amount received', 'error'); if (!st.src) return toast('Pick the wallet that received it', 'error');
-      const n = spRepay(s, pid, amt, st.src, date); toast('Repayment recorded', 'success');
+      const n = spRepay(s, pid, amt, st.src, date); toast(amt < spLeft(p) - 0.005 ? X('Partial payment recorded', 'Bayaran separa direkodkan') : 'Repayment recorded', 'success');
       if (spAllPaid(n)) {
         if (spSur(n) > 0) return openSurplusSheet(n);
         if (spShort(n) === 0) { spSettle(n, null); toast('Split bill settled', 'success'); }
@@ -5636,6 +6046,7 @@ function openVLogSheet(v, l, preset = {}) {
     <div id="lSvc" class="space-y-4"><div class="grid grid-cols-2 gap-3"><div><label class="lbl">Odometer at service (km)</label><input id="lOdo" class="input" inputmode="numeric" placeholder="${v.odo || 0}" value="${l && l.odo ? l.odo : (!edit && v.odo ? v.odo : '')}"></div>
       <div><label class="lbl">Next due (km)</label><input id="lNOdo" class="input" inputmode="numeric" placeholder="e.g. ${(+v.odo || 0) + 3000}" value="${l && l.nextOdo ? l.nextOdo : ''}"></div></div>
       <div><label class="lbl">Next due date</label><input id="lNDate" type="date" class="input" value="${l ? l.nextDate || '' : ''}"></div></div>
+    <div class="flex flex-wrap gap-1.5 items-center" data-nt><span class="text-[11px] text-slate-500">${X('Remind me in', 'Ingatkan dalam')}:</span>${[3, 6, 12].map(n => `<button type="button" data-nm="${n}" class="chip">+${n} ${X('mo', 'bln')}</button>`).join('')}${[3000, 5000, 10000].map(n => `<button type="button" data-nk="${n}" class="chip">+${n.toLocaleString()} km</button>`).join('')}</div>
     <div><label class="lbl">Workshop / shop note</label><input id="lShop" class="input" maxlength="80" placeholder="Optional" value="${esc(l ? l.shop || '' : '')}"></div>
     <div class="flex gap-2">${edit ? '<button type="button" id="lDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : ''}<button type="submit" id="lSubmit" class="btn-primary flex-1 !py-3.5"></button></div></form>`;
   openSheet(edit ? 'Edit Log' : 'Log for ' + esc(v.name), body, root => {
@@ -5652,6 +6063,8 @@ function openVLogSheet(v, l, preset = {}) {
     };
     q('#lKind').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; kind = b.dataset.k; if (kind === 'renewal' && !renewTarget(item)) { item = 'Road Tax'; newExp = defExp(item); } if (kind !== 'renewal' && renewTarget(item)) item = ''; sync(); };
     q('#lChips').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; item = b.dataset.c; if (renewTarget(item)) { kind = 'renewal'; newExp = defExp(item); } else if (kind === 'renewal') kind = 'service'; sync(); };
+    root.querySelectorAll('[data-nm]').forEach(b => b.onclick = () => { q('#lNDate').value = addMonthsDate(q('#lDate').value || todayStr(), +b.dataset.nm); });
+    root.querySelectorAll('[data-nk]').forEach(b => b.onclick = () => { const o = parseInt(String(q('#lOdo').value).replace(/[^0-9]/g, ''), 10) || +v.odo || 0; q('#lNOdo').value = o + +b.dataset.nk; });
     q('#lSt').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { status = b.dataset.s; sync(); } };
     root.querySelectorAll('#lBucket button').forEach(b => b.onclick = () => { bucket = b.dataset.b; const s0 = acct(source); if (!s0 || s0.kind !== bucket) source = bucket === 'now' ? defaultBank() : firstAcct('later'); sync(); });
     bindSrc(q('#lSrc'), x => { source = x; sync(); });
@@ -5693,6 +6106,7 @@ function openVLogSheet(v, l, preset = {}) {
 
 /* ---- Backup ---- */
 function exportJSON() {
+  try { localStorage.setItem(LASTBK, todayStr()); } catch (e) {}
   const fbx = document.getElementById('stFbInc'), o = buildBackup({ fb: !!(fbx && fbx.checked) });
   const name = `family-finance-backup-${todayStr()}.json`, blob = new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' });
   const dl = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast('Backup downloaded', 'success'); };
@@ -5731,12 +6145,12 @@ function renderLock() {
   } else {
     const creating = !pins[L.profile];
     const title = creating ? (L.stage === 'confirm' ? 'Confirm your new PIN' : 'Create a 4–6 digit PIN') : 'Enter your PIN';
-    const locked = L.until > Date.now();
+    const locked = L.until > Date.now(); if (locked && !L._t) L._t = setTimeout(() => { L._t = 0; if (!me) renderLock(); }, L.until - Date.now() + 150);
     inner = `<button data-act="lockBack" class="self-start text-teal-50 flex items-center gap-1 text-sm mb-4"><i data-lucide="chevron-left" class="w-4 h-4"></i>Switch profile</button>
       <div class="w-16 h-16 rounded-full ${L.profile === 'husband' ? 'bg-sky-500' : 'bg-pink-500'} grid place-items-center text-2xl font-bold text-white shadow-lg">${esc((N[L.profile] || '?')[0].toUpperCase())}</div>
       <div class="text-white font-semibold mt-3 text-lg">${esc(N[L.profile])}</div><div class="text-teal-100/80 text-sm">${title}</div>
       <div class="flex gap-3 my-6 ${L.err ? 'shake' : ''}">${[0, 1, 2, 3, 4, 5].map(i => `<span class="w-3.5 h-3.5 rounded-full border-2 border-white/80 ${i < L.buf.length ? 'bg-white' : ''} ${i >= 4 && i >= L.buf.length ? 'opacity-40' : ''}"></span>`).join('')}</div>
-      <div class="h-5 text-rose-100 text-sm font-medium">${esc(locked ? 'Too many attempts — wait ' + Math.ceil((L.until - Date.now()) / 1000) + 's' : L.err)}</div>
+      <div class="h-5 text-rose-100 text-sm font-medium">${esc(locked ? 'Too many attempts — wait ' + waitText(L.until - Date.now()) : L.err)}</div>
       <div class="grid grid-cols-3 gap-3 mt-3 w-full max-w-[290px]">${['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(k => `
         <button data-act="key" data-k="${k}" class="key ${k === 'ok' ? '!bg-white !text-teal-800' : ''} ${k === 'del' ? '!bg-transparent' : ''}" aria-label="${k === 'del' ? 'Delete' : k === 'ok' ? 'Unlock' : k}">${k === 'del' ? '<i data-lucide="delete" class="w-6 h-6"></i>' : k === 'ok' ? '<i data-lucide="arrow-right" class="w-6 h-6"></i>' : k}</button>`).join('')}</div>`;
   }
@@ -5745,7 +6159,7 @@ function renderLock() {
     <div class="flex-1 flex flex-col items-center justify-center max-w-sm w-full mx-auto py-6">${inner}</div></div>`;
   icons();
 }
-function resetLock() { ui.lock = { step: 'pick', profile: null, buf: '', stage: 'enter', first: '', err: '', fails: 0, until: 0 }; }
+function resetLock() { ui.lock = { step: 'pick', profile: null, buf: '', stage: 'enter', first: '', err: '', fails: 0, until: pinState().until || 0 }; }
 async function pressKey(k) {
   const L = ui.lock; if (L.step !== 'pin') return;
   if (L.until > Date.now()) return renderLock();
@@ -5765,9 +6179,9 @@ async function submitPin() {
     store.setSettingSub('pins', L.profile, h); data.settings.pins[L.profile] = h;
     return login(L.profile);
   }
-  if (h === pins[L.profile]) return login(L.profile);
-  L.fails++; L.buf = ''; L.err = 'Incorrect PIN';
-  if (L.fails >= 5) { L.until = Date.now() + 30000; L.fails = 0; setTimeout(() => { if (!me) renderLock(); }, 30100); }
+  if (h === pins[L.profile]) { pinOk(); return login(L.profile); }
+  L.buf = ''; L.err = 'Incorrect PIN'; const ps = pinFailed();
+  if (ps.until > Date.now()) { L.until = ps.until; L.err = ''; setTimeout(() => { if (!me) renderLock(); }, ps.until - Date.now() + 150); }
   if (navigator.vibrate) navigator.vibrate(120);
   renderLock();
 }
@@ -5833,7 +6247,7 @@ const ACT = {
   sportTab(d) { ui.sportTab = d.t; render(); },
   sportF(d) { lset(SPK, d.f); render(); }, sportMute() { lset(SPM, sportMute() ? '0' : '1'); render(); },
   raceIcs(d) { const r = raceById(d.id); if (r) raceIcs(r); }, raceOut(d) { const r = raceById(d.id); if (r) openOutcomeSheet(r); }, addPast() { openRaceSheet(null, { past: true }); },
-  famGo(d) { ui.module = d.m; if (d.m === 'finance') { ui.view = d.v || 'dash'; if (d.t) ui.bbTab = d.t; } if (d.m === 'kids') { if (d.t === 'adult') ui.fpTab = 'adults'; else { ui.fpTab = 'kids'; if (d.id) ui.kTab[d.id] = d.t || 'p'; } } if (d.m === 'sports') ui.sportTab = 'run'; if (d.m === 'home') ui.homeTab = 'houses'; render(); window.scrollTo(0, 0); },
+  famGo(d) { ui.module = d.m; if (d.m === 'finance') { ui.view = d.v || 'dash'; if (d.t) ui.bbTab = d.t; } if (d.x === 'backup') setTimeout(openSettings, 80); if (d.m === 'kids') { if (d.t === 'adult') ui.fpTab = 'adults'; else { ui.fpTab = 'kids'; if (d.id) ui.kTab[d.id] = d.t || 'p'; } } if (d.m === 'sports') ui.sportTab = 'run'; if (d.m === 'home') ui.homeTab = 'houses'; render(); window.scrollTo(0, 0); },
   famToggle() { ui.famOpen = ui.famOpen === false; render(); }, famMore() { ui.famMore = !ui.famMore; render(); }, famDismiss() { ui.famOff = true; render(); },
   homeTab(d) { ui.homeTab = d.t; render(); }, addProj() { openProjSheet(null); }, editProj(d) { const p = projById(d.id); if (p) openProjSheet(p); }, projToggle(d) { ui.pOpen[d.id] = ui.pOpen[d.id] === false; render(); }, quickProj() { quickProj(); },
   addPItem(d) { const p = projById(d.p); if (p) openPItemSheet(p, null); }, editPItem(d) { const p = projById(d.p), i = p && pItems(p).find(x => x.id === d.id); if (i) openPItemSheet(p, i); }, pDone(d) { pDone(d); }, pUndo(d) { pUndo(d); },
@@ -5862,6 +6276,20 @@ const ACT = {
   aChk(d) { ui.aChk = ui.aChk || {}; ui.aChk[d.id] = !ui.aChk[d.id]; render(); },
   addCheckup(d) { const a = adultById(d.id); if (a) openCheckupSheet(a); },
   delCheckup(d) { const a = adultById(d.id); if (!a || !confirm(X('Delete this checkup entry?', 'Padam entri pemeriksaan ini?'))) return; store.put('adults', { ...a, checkups: (a.checkups || []).filter(c => c.id !== d.g), updatedAt: Date.now(), updatedBy: me }); },
+  spRemind(d) { const s = spById(d.id), p = s && spParts(s).find(x => x.pid === d.p); if (p) copyText(spRemindText(s, p), X('Reminder copied — paste it in WhatsApp', 'Peringatan disalin — tampal di WhatsApp')); },
+  shopSort(d) { ui.shopSort = d.k; render(); },
+  shopQuick(d) { const n = d.n; if (!n) return; store.put('shop', { id: uid(), name: n, qty: '', price: 0, cat: shopGuess(n), tab: ui.shopAddTab || 'groc', checked: false, addedBy: me, createdAt: Date.now() }); shopBump(n); },
+  addHealth(d) { const k = kidById(d.id); if (k) openHealthSheet(k, null); },
+  editHealth(d) { const k = kidById(d.id), x = k && (k.health || []).find(y => y.id === d.h); if (k && x) openHealthSheet(k, x); },
+  famSnooze(d) { const s = jget(SNZKEY, {}), t = new Date(); t.setDate(t.getDate() + 1); s[d.k] = ymd(t); const td = todayStr(); Object.keys(s).forEach(k => { if (s[k] <= td) delete s[k]; }); jset(SNZKEY, s); render(); toast(X('Hidden until tomorrow', 'Disembunyi hingga esok'), 'info', 1800); },
+  alertPrefs() { openAlertPrefs(); }, openSearch() { closeDrawer(); openSearch(); },
+  srTx(d) { const t = data.txAll.find(x => x.id === d.id); closeSheet(); if (t) openTxSheet(t); },
+  srBill() { srNav(() => { ui.module = 'finance'; ui.view = 'bb'; ui.bbTab = 'bills'; }); },
+  srGoal(d) { srNav(() => { ui.module = 'finance'; ui.view = 'goals'; }); },
+  srSplit(d) { srNav(() => { ui.module = 'finance'; ui.view = 'bb'; ui.bbTab = 'split'; }); },
+  srMod(d) { srNav(() => { ui.module = d.m; }); },
+  srKid(d) { srNav(() => { ui.module = 'kids'; ui.fpTab = 'kids'; ui.kTab[d.id] = d.tab || 'p'; }); },
+  srAdult() { srNav(() => { ui.module = 'kids'; ui.fpTab = 'adults'; }); },
   quickKids() { const t = Date.now(), y = new Date().getFullYear(); [['Child 1', '', '']].forEach(([name, age, school], i) => store.put('kids', { id: uid(), name, age, ageYear: y, school, studentId: '', uniform: '', sports: '', shoe: '', notes: '', createdAt: t + i, updatedBy: me })); toast('Saved', 'success'); },
   addKid() { openKidSheet(null); },
   editKid(d) { const k = kidById(d.id); if (k) openKidSheet(k); },
