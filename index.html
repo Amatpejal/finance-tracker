@@ -552,6 +552,7 @@ const BM = {
 "Lock": "Kunci",
 "Search": "Cari",
 "Search everything": "Cari semua",
+"Tax Relief (LHDN)": "Pelepasan Cukai (LHDN)",
 "Show less": "Tunjuk kurang",
 "Increase": "Tambah",
 "Reconcile balance": "Selaraskan baki",
@@ -1896,7 +1897,8 @@ function normSettings(s) {
     budgets: { ...(s.budgets || {}) },
     pins: { ...(s.pins || {}) },
     lowBal: { ...DEF.lowBal, ...(s.lowBal || {}) },
-    openBal: { ...(s.openBal || {}) }
+    openBal: { ...(s.openBal || {}) },
+    taxConfig: s.taxConfig && typeof s.taxConfig === 'object' ? clone(s.taxConfig) : {}
   };
 }
 
@@ -2317,7 +2319,7 @@ function openDrawer() {
     <aside class="drawer-panel relative w-72 max-w-[82vw] h-full bg-white dark:bg-slate-900 shadow-2xl p-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] flex flex-col">
       <div class="flex items-center gap-3 mb-5"><div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-700 grid place-items-center text-white"><i data-lucide="wallet" class="w-6 h-6"></i></div>
         <div class="min-w-0"><div class="font-extrabold leading-tight">Family Hub</div><div class="text-xs text-slate-500 truncate">${esc(nm(me))} · ${syncStatus === 'synced' ? 'Cloud Synced' : syncStatus === 'local' ? 'Local Mode' : 'Syncing'}</div></div></div>
-      <nav class="space-y-1">${item('openSearch', '', 'search', 'Search everything', false)}${item('module', 'data-m="finance"', 'layout-dashboard', 'Family Finance', ui.module === 'finance')}${item('module', 'data-m="garage"', 'car-front', 'Vehicle Garage', ui.module === 'garage', al.length || '')}${item('module', 'data-m="kids"', 'baby', 'Family Profiles', ui.module === 'kids', kidAlertCount() || '')}${item('module', 'data-m="home"', 'house', 'Home &amp; Property Hub', ui.module === 'home', homeAlerts().length || '')}${item('module', 'data-m="sports"', 'trophy', 'Sports &amp; Race Hub', ui.module === 'sports', sportAlerts().length || '')}${item('module', 'data-m="shop"', 'shopping-cart', 'Shared Shopping List', ui.module === 'shop', shopOpenCount() || '')}${item('help', '', 'circle-help', 'Help &amp; Guide', false)}${item('drawerSettings', '', 'settings', 'Settings &amp; Sync', false)}</nav>
+      <nav class="space-y-1">${item('openSearch', '', 'search', 'Search everything', false)}${item('module', 'data-m="finance"', 'layout-dashboard', 'Family Finance', ui.module === 'finance')}${item('module', 'data-m="garage"', 'car-front', 'Vehicle Garage', ui.module === 'garage', al.length || '')}${item('module', 'data-m="kids"', 'baby', 'Family Profiles', ui.module === 'kids', kidAlertCount() || '')}${item('module', 'data-m="home"', 'house', 'Home &amp; Property Hub', ui.module === 'home', homeAlerts().length || '')}${item('module', 'data-m="sports"', 'trophy', 'Sports &amp; Race Hub', ui.module === 'sports', sportAlerts().length || '')}${item('module', 'data-m="shop"', 'shopping-cart', 'Shared Shopping List', ui.module === 'shop', shopOpenCount() || '')}${item('module', 'data-m="tax"', 'receipt', 'Tax Relief (LHDN)', ui.module === 'tax', taxBadge())}${item('help', '', 'circle-help', 'Help &amp; Guide', false)}${item('drawerSettings', '', 'settings', 'Settings &amp; Sync', false)}</nav>
       <div class="mt-auto"><div class="flex items-center justify-between px-3 py-3"><span class="flex items-center gap-3 text-slate-500 font-medium"><i data-lucide="languages" class="w-5 h-5"></i>Language</span>${langPill(false)}</div><button data-act="drawerLock" class="w-full flex items-center gap-3 px-3 py-3 rounded-2xl text-left text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="lock" class="w-5 h-5"></i>Lock / Switch user</button></div></aside></div>`;
   icons();
 }
@@ -2332,6 +2334,7 @@ function renderNav() {
 
 function renderView() {
   const v = $('#view');
+  if (ui.module === 'tax') { v.innerHTML = viewTax(); return; }
   if (ui.module === 'garage') { v.innerHTML = viewGarage(); return; }
   if (ui.module === 'kids') { v.innerHTML = viewKids(); return; }
   if (ui.module === 'home') { v.innerHTML = viewHome(); return; }
@@ -2629,7 +2632,7 @@ function txRow(t) {
   return `<button data-act="editTx" data-id="${t.id}" class="w-full flex items-center gap-3 py-2.5 px-1 text-left">
     <div class="w-10 h-10 rounded-2xl grid place-items-center shrink-0 ${tileCls}"><i data-lucide="${tr ? 'arrow-left-right' : cp ? 'refresh-cw' : inc ? 'arrow-down-left' : 'arrow-up-right'}" class="w-5 h-5"></i></div>
     <div class="flex-1 min-w-0">
-      <div class="flex items-center gap-1.5 min-w-0">${badges}${t.billId ? '<i data-lucide="receipt" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>' : ''}${t.goalId ? '<i data-lucide="piggy-bank" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>' : ''}${t.vehicleLogId ? '<i data-lucide="car-front" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>' : ''}</div>
+      <div class="flex items-center gap-1.5 min-w-0">${badges}${t.billId ? '<i data-lucide="receipt" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>' : ''}${t.goalId ? '<i data-lucide="piggy-bank" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>' : ''}${t.vehicleLogId ? '<i data-lucide="car-front" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>' : ''}${t.isTaxEligible ? '<span class="text-[11px] shrink-0" title="LHDN tax relief">🧾</span>' : ''}</div>
       <div class="text-sm truncate mt-0.5">${note}</div>
       <div class="text-[11px] text-slate-500 truncate"><span class="dot ${t.loggedBy === 'husband' ? 'bg-sky-500' : 'bg-pink-500'}"></span>${esc(nm(t.loggedBy))} · ${fmtDate(t.date)}${extra}</div></div>
     <div class="font-semibold text-right whitespace-nowrap ${tr ? 'text-slate-500' : cp ? 'text-blue-600 dark:text-blue-400' : inc ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-200'}">${tr ? '⇄ ' : cp ? '🔄 ' : inc ? '+' : '−'}${moneyAbs(t.amount)}</div></button>`;
@@ -2919,6 +2922,7 @@ function openTxSheet(t, preset = {}) {
     <div id="rowCat"><label class="lbl">Type / Category</label>${combo('fCat', t && (t.type === 'expense' || t.type === 'income') ? catL(t.category) : (preset.category ? catL(preset.category) : ''))}</div>
     <div><label class="lbl">Note</label><input id="fNote" class="input" maxlength="140" value="${esc(t ? t.note || '' : '')}" placeholder="Optional description"></div>
     <div><label class="lbl">Date</label><input id="fDate" type="date" class="input" value="${t ? t.date : todayStr()}"></div>
+    ${TAX_FORM_HTML()}
     ${edit ? `<div class="text-xs text-slate-500">Logged by ${esc(nm(t.loggedBy))}${t.updatedBy && t.updatedBy !== t.loggedBy ? ' · edited by ' + esc(nm(t.updatedBy)) : ''}${t.billId ? ' · from a recurring bill' : ''}${t.goalId ? ' · linked to a savings goal' : ''}</div>` : ''}
     <div class="flex gap-2 pt-1">${edit ? `<button type="button" id="txDel" class="btn-danger" aria-label="Delete"><i data-lucide="trash-2" class="w-5 h-5"></i></button>` : ''}
       <button type="submit" id="txSubmit" class="btn-primary flex-1 !py-3.5"></button></div></form>`;
@@ -2927,7 +2931,7 @@ function openTxSheet(t, preset = {}) {
     const sync = () => {
       const cur = st[type];
       root.querySelectorAll('#txType button').forEach(b => b.classList.toggle('on', b.dataset.t === type));
-      q('#rowPay').classList.toggle('hidden', !flow()); q('#rowCat').classList.toggle('hidden', !flow());
+      q('#rowPay').classList.toggle('hidden', !flow()); q('#rowCat').classList.toggle('hidden', !flow()); q('#rowTax').classList.toggle('hidden', type !== 'expense');
       q('#rowSettle').classList.toggle('hidden', type !== 'cardpay'); q('#rowTransfer').classList.toggle('hidden', type !== 'transfer');
       q('#cpInfo').classList.toggle('hidden', type !== 'cardpay'); q('#trInfo').classList.toggle('hidden', type !== 'transfer');
       if (cur) {
@@ -2972,7 +2976,7 @@ function openTxSheet(t, preset = {}) {
     q('#srcAdd').onclick = addNew;
     q('#srcNew').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addNew(); } };
     sync();
-    vehInit(root, t, preset);
+    vehInit(root, t, preset); taxFormInit(root, t, preset);
     if (!edit) setTimeout(() => { const a = q('#fAmt'); a && a.focus(); }, 300);
     q('#txForm').onsubmit = e => {
       e.preventDefault();
@@ -2999,7 +3003,7 @@ function openTxSheet(t, preset = {}) {
         else if (obj.bucket === 'now') localStorage.setItem(LASTINCKEY, cur.source);
       }
       if (!edit && dupTx(obj) && !confirm(X('A very similar entry already exists (same amount, account, date and note). Add it again?', 'Entri hampir sama sudah wujud (jumlah, akaun, tarikh dan nota sama). Tambah lagi?'))) return;
-      vehApply(type === 'expense' ? root : null, obj); saveTx(obj); closeSheet();
+      taxFormApply(root, obj, type); vehApply(type === 'expense' ? root : null, obj); saveTx(obj); closeSheet();
       const cur = st[type];
       toast(edit ? 'Transaction updated' : type === 'cardpay' ? `🔄 ${acctFull(settleSrc)} settlement recorded` : type === 'transfer' ? `⇄ ${acctFull(tFrom)} → ${acctFull(tTo)} recorded`
         : type === 'income' ? `Income added to ${acctFull(cur.source)}` : obj.bucket === 'later' ? `Expense added · owed on ${acctFull(cur.source)}` : `Expense added · ${acctFull(cur.source)}`, 'success');
@@ -3400,7 +3404,7 @@ function openSettings() {
       <div class="grid grid-cols-2 gap-2 mt-1"><button id="stPin" class="btn-ghost">Change my PIN</button><button id="stReset" class="btn-ghost">Reset ${esc(nm(other))}'s PIN</button></div></section>
     <section><h3 class="sec">Cloud Sync</h3><div class="flex items-center justify-between gap-2">${modeBadge()}<button id="stSync" class="btn-ghost"><i data-lucide="cloud" class="w-4 h-4"></i>Firebase Setup</button></div>
       ${store.mode === 'cloud' && localHasData() ? `<button id="stPush" class="btn-ghost w-full mt-2"><i data-lucide="upload" class="w-4 h-4"></i>Copy this phone's Local Mode data to the cloud</button>` : ''}</section>
-    <section><div class="flex items-center justify-between"><h3 class="sec">Reports &amp; Backup</h3>${helpBtn('rep')}</div><button id="stRep" class="btn-ghost w-full mb-2"><i data-lucide="send" class="w-4 h-4"></i>Export / Email Summary</button><div class="grid grid-cols-2 gap-2"><button id="stExp" class="btn-ghost"><i data-lucide="download" class="w-4 h-4"></i>Export JSON</button>
+    <section><div class="flex items-center justify-between"><h3 class="sec">Reports &amp; Backup</h3>${helpBtn('rep')}</div><button id="stTax" class="btn-ghost w-full mb-2" data-nt>🧾 ${X('Tax relief caps (LHDN)', 'Had pelepasan cukai (LHDN)')}</button><button id="stRep" class="btn-ghost w-full mb-2"><i data-lucide="send" class="w-4 h-4"></i>Export / Email Summary</button><div class="grid grid-cols-2 gap-2"><button id="stExp" class="btn-ghost"><i data-lucide="download" class="w-4 h-4"></i>Export JSON</button>
       <label class="btn-ghost cursor-pointer"><i data-lucide="upload" class="w-4 h-4"></i>Import JSON<input id="stImp" type="file" accept="application/json,.json" class="hidden"></label></div>
       <label class="flex items-start gap-2 text-xs text-slate-500 mt-2"><input id="stFbInc" type="checkbox" class="w-4 h-4 mt-0.5 accent-teal-600 shrink-0"><span>Include my Firebase config in the backup (private — keep the file safe)</span></label></section>
     <section><h3 class="sec">New Household</h3><button data-act="resetDevice" class="btn-ghost w-full"><i data-lucide="rotate-ccw" class="w-4 h-4"></i>Reset / New Couple Setup</button><p class="hint">Start clean for a different couple. Each household connects only to its own Firebase project.</p></section>
@@ -3451,6 +3455,7 @@ function openSettings() {
     };
     root.querySelector('#stExp').onclick = exportJSON;
     root.querySelector('#stRep').onclick = () => openReportSheet();
+    root.querySelector('#stTax').onclick = () => { closeSheet(); openTaxCaps(); };
     root.querySelector('#stImp').onchange = e => {
       const f = e.target.files[0]; if (!f) return;
       const rd = new FileReader();
@@ -4908,7 +4913,7 @@ function taperAlerts() {
 const ALERT_CATS = [['bills', '💳', 'Bills & card statements', 'Bil & penyata kad'], ['goals', '🎯', 'Savings goals', 'Matlamat simpanan'], ['family', '👪', 'Family profiles, kids & documents', 'Profil keluarga, anak & dokumen'], ['home', '🏠', 'Home & property', 'Rumah & hartanah'], ['garage', '🚘', 'Vehicles', 'Kenderaan'], ['sports', '🏃', 'Sports & races', 'Sukan & larian'], ['money', '🤝', 'Split bills & backup', 'Bil kongsi & sandaran']];
 const MUTEKEY = 'fft_alert_mute', SNZKEY = 'fft_alert_snooze', NOTIFKEY = 'fft_notify', NOTIFSENT = 'fft_notified', LASTBK = 'fft_last_backup', AUTOLOCKKEY = 'fft_autolock', PINLOCKKEY = 'fft_pin_lock';
 const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-function alertCat(go) { const m = go && go.m; return m === 'finance' ? (go.v === 'goals' ? 'goals' : go.v === 'bb' ? 'bills' : 'money') : m === 'garage' ? 'garage' : m === 'home' ? 'home' : m === 'kids' ? 'family' : m === 'sports' ? 'sports' : 'money'; }
+function alertCat(go) { const m = go && go.m; return m === 'tax' ? 'money' : m === 'finance' ? (go.v === 'goals' ? 'goals' : go.v === 'bb' ? 'bills' : 'money') : m === 'garage' ? 'garage' : m === 'home' ? 'home' : m === 'kids' ? 'family' : m === 'sports' ? 'sports' : 'money'; }
 const alertText = node => String(node || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const alertKey = (ico, node) => ico + '|' + alertText(node).replace(/\d+/g, '#').slice(0, 90);
 function alertFilter(all) {
@@ -4916,6 +4921,7 @@ function alertFilter(all) {
   return all.filter(a => !mute[a.cat] && !(snz[a.key] && snz[a.key] > td));
 }
 function alertSnoozed(all) { const mute = jget(MUTEKEY, {}), snz = jget(SNZKEY, {}), td = todayStr(); return all.filter(a => mute[a.cat] || (snz[a.key] && snz[a.key] > td)); }
+const taxBadge = () => { const m = +todayStr().slice(5, 7); return m >= 1 && m <= 4 ? taxSuggest(+todayStr().slice(0, 4) - 1).length || '' : ''; };
 function backupAlert() {
   const recs = data.tx.length + data.bills.length + data.kids.length + data.adults.length + data.goals.length; if (recs < 20) return null;
   const last = localStorage.getItem(LASTBK), n = last ? dayDiff(last, todayStr()) : null; if (n !== null && n < 30) return null;
@@ -5023,6 +5029,128 @@ setInterval(autoLockCheck, 15000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { autoLockCheck(); setTimeout(notifyCheck, 1500); } });
 setInterval(notifyCheck, 20 * 60 * 1000); setTimeout(notifyCheck, 6000);
 
+/* =====================================================================
+   v8 · Malaysia LHDN Tax Relief Tracker & e-Filing export
+   Data: tx fields isTaxEligible / taxCategory / taxClaimant / receiptNote (+ taxIgnore) ; caps in settings.taxConfig
+   ===================================================================== */
+const TAX_CATS = [
+  ['lifestyle', 'Lifestyle (Books, Tech, Internet, Courses)', 'Gaya Hidup (Buku, Teknologi, Internet, Kursus)', 2500],
+  ['sports', 'Sports Equipment, Gym & Race Fees', 'Peralatan Sukan, Gim & Yuran Larian', 1000],
+  ['medical_self', 'Medical, Dental & Full Checkup (Self/Spouse/Child)', 'Perubatan, Pergigian & Pemeriksaan Penuh (Diri/Pasangan/Anak)', 10000],
+  ['medical_parents', "Parents' Medical & Care", 'Perubatan & Penjagaan Ibu Bapa', 8000],
+  ['education_self', 'Self Education / Upskilling', 'Pendidikan Sendiri / Peningkatan Kemahiran', 7000],
+  ['childcare', 'Childcare / Tadika Fees (≤ 6 yrs)', 'Yuran Taska / Tadika (≤ 6 tahun)', 3000],
+  ['sspn', 'SSPN Net Deposit', 'Simpanan Bersih SSPN', 8000],
+  ['epf_life', 'Life Insurance & EPF', 'Insurans Hayat & KWSP', 7000],
+  ['medical_ins', 'Education & Medical Insurance', 'Insurans Pendidikan & Perubatan', 3000],
+  ['ev_charging', 'EV Charging Equipment', 'Peralatan Pengecasan EV', 2500],
+  ['zakat', 'Zakat / Fitrah (Tax Rebate — no fixed cap)', 'Zakat / Fitrah (Rebat Cukai — tiada had tetap)', null]
+];
+const TAX_KW = [['zakat', /zakat|fitrah/i], ['sspn', /sspn/i], ['epf_life', /\bepf\b|kwsp|life insurance|insurans hayat|takaful hayat/i], ['medical_ins', /medical (insurance|card)|education (insurance|plan)|kad perubatan|takaful (medical|pendidikan)/i], ['childcare', /tadika|kindergarten|taska|nursery|daycare|childcare/i], ['ev_charging', /ev charg|wallbox|ev charger/i], ['education_self', /course|kursus|diploma|degree|upskill|certification|masters|mba/i], ['medical_self', /clinic|klinik|hospital|dental|dentist|doctor|medical|checkup|check-up|vaccin|specialist|optic|spectacle|cermin mata/i], ['sports', /gym|marathon|race fee|running|shoes|kasut|badminton|pickle|racket|sport|futsal|swim|bicycle|\bbike\b/i], ['lifestyle', /\bbooks?\b|buku|phone|laptop|tablet|computer|unifi|time fibre|broadband|internet|wifi|subscription|software|smart ?watch/i]];
+const taxCfg = () => { const c = S().taxConfig || {}; return { caps: c.caps && typeof c.caps === 'object' ? c.caps : {}, custom: Array.isArray(c.custom) ? c.custom : [] }; };
+const taxCats = () => TAX_CATS.map(c => ({ k: c[0], en: c[1], bm: c[2], def: c[3], built: true })).concat(taxCfg().custom.map(c => ({ k: c.k, en: c.en, bm: c.bm || c.en, def: null })));
+const taxCatL = k => { const c = taxCats().find(x => x.k === k); return c ? X(c.en, c.bm) : (k || '—'); };
+function taxCap(ya, k) {
+  const caps = taxCfg().caps, ys = Object.keys(caps).filter(y => +y <= +ya && caps[y] && typeof caps[y] === 'object' && k in caps[y]).sort();
+  if (ys.length) { const v = caps[ys[ys.length - 1]][k]; return v == null || v === '' ? null : +v; }
+  const d = TAX_CATS.find(c => c[0] === k); return d ? d[3] : null;
+}
+const taxDefYA = () => { const t = todayStr(), y = +t.slice(0, 4); return +t.slice(5, 7) <= 5 ? y - 1 : y; };
+const taxWho = () => ui.taxWho || (me === 'wife' ? 'wife' : 'husband');
+const taxWhoL = w => w === 'shared' ? X('Shared / unassigned', 'Kongsi / belum ditetapkan') : nm(w);
+const taxItems = (ya, who) => data.tx.filter(t => t.type === 'expense' && t.isTaxEligible && String(t.date || '').startsWith(String(ya)) && (!who || (t.taxClaimant || 'shared') === who));
+function taxSummary(ya, who, from, to) {
+  const list = taxItems(ya, who).filter(t => (!from || t.date >= from) && (!to || t.date <= to)), out = { cats: [], spent: 0, claim: 0, zakat: 0, noRcpt: 0, n: list.length };
+  taxCats().forEach(c => {
+    const items = list.filter(t => t.taxCategory === c.k).sort((a, b) => (a.date || '').localeCompare(b.date || '')), total = r2(items.reduce((s, t) => s + (+t.amount || 0), 0)), cap = taxCap(ya, c.k), claim = cap == null ? total : Math.min(total, cap);
+    out.cats.push({ ...c, items, total, cap, claim, over: cap != null && total > cap }); 
+    if (c.k === 'zakat') out.zakat = r2(out.zakat + total); else { out.spent = r2(out.spent + total); out.claim = r2(out.claim + claim); }
+  });
+  const known = new Set(taxCats().map(c => c.k)), lost = list.filter(t => !known.has(t.taxCategory));
+  if (lost.length) { const total = r2(lost.reduce((s, t) => s + (+t.amount || 0), 0)); out.cats.push({ k: '_none', en: 'No category', bm: 'Tiada kategori', items: lost, total, cap: null, claim: 0, over: false }); }
+  out.noRcpt = list.filter(t => !String(t.receiptNote || '').trim()).length; return out;
+}
+function taxSuggest(ya) {
+  return data.tx.filter(t => t.type === 'expense' && !t.isTaxEligible && !t.taxIgnore && String(t.date || '').startsWith(String(ya))).map(t => {
+    const txt = `${t.note || ''} ${t.category || ''}`, h = TAX_KW.find(([, re]) => re.test(txt)); return h ? { t, k: h[0] } : null;
+  }).filter(Boolean).sort((a, b) => b.t.date.localeCompare(a.t.date));
+}
+const rcptHtml = r => { r = String(r || '').trim(); if (!r) return ''; return /^https?:\/\//i.test(r) ? `<a href="${esc(r)}" target="_blank" rel="noopener" class="text-teal-600 dark:text-teal-400 underline">${X('Open receipt', 'Buka resit')}</a>` : `<span data-nt>📎 ${esc(r)}</span>`; };
+function viewTax() {
+  const ya = +ui.taxYA || taxDefYA(), who = taxWho(), cy = +todayStr().slice(0, 4), ys = new Set([cy - 1, cy, ya]); data.tx.forEach(t => { if (t.isTaxEligible) ys.add(+String(t.date).slice(0, 4)); });
+  const years = [...ys].filter(y => y > 2000).sort((a, b) => b - a).slice(0, 5), sm = taxSummary(ya, who), sug = taxSuggest(ya), used = sm.cats.filter(c => c.total > 0), unused = sm.cats.filter(c => !c.total && c.k !== '_none');
+  const card = c => { const pct = c.cap ? Math.min(100, Math.round(c.total / c.cap * 100)) : 0, bar = c.over ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500';
+    return `<button data-act="taxCat" data-k="${c.k}" class="card w-full text-left space-y-2"><div class="flex items-start gap-2"><div class="flex-1 min-w-0 font-bold text-sm leading-snug" data-nt>${esc(X(c.en, c.bm))}</div><div class="text-right shrink-0"><div class="font-extrabold">${money(c.total)}</div><div class="text-[11px] text-slate-500">${c.items.length} ${X('items', 'item')}</div></div></div>
+      ${c.k === 'zakat' ? `<div class="text-[11px] text-slate-500">${X('Tax rebate — deducted from your tax, ringgit for ringgit.', 'Rebat cukai — ditolak daripada cukai anda, ringgit demi ringgit.')}</div>`
+      : c.cap != null ? `<div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full ${bar}" style="width:${pct}%"></div></div><div class="flex justify-between text-[11px] ${c.over ? 'text-rose-600 dark:text-rose-400 font-semibold' : 'text-slate-500'}"><span>${c.over ? X('Over the cap — only this much counts:', 'Melebihi had — hanya ini yang dikira:') + ' ' + money(c.cap) : X('Claimable', 'Boleh dituntut') + ' ' + money(c.claim)}</span><span>${X('Cap', 'Had')} ${money(c.cap)}${!c.over ? ' · ' + X('left', 'baki') + ' ' + money(c.cap - c.total) : ''}</span></div>` : `<div class="text-[11px] text-slate-500">${X('No cap set', 'Tiada had ditetapkan')}</div>`}</button>`; };
+  return `<div class="space-y-4"><div class="flex items-center gap-2"><h2 class="text-lg font-extrabold flex-1">🧾 <span data-nt>${X('LHDN Tax Relief', 'Pelepasan Cukai LHDN')}</span></h2><button data-act="taxCaps" class="ibtn" aria-label="Caps" title="${X('Edit caps', 'Ubah had')}"><i data-lucide="sliders-horizontal" class="w-5 h-5"></i></button><button data-act="taxReport" class="ibtn" aria-label="Export" title="${X('Export for e-Filing', 'Eksport untuk e-Filing')}"><i data-lucide="send" class="w-5 h-5"></i></button></div>
+    <div class="flex flex-wrap gap-1.5" data-nt>${years.map(y => `<button data-act="taxYA" data-y="${y}" class="chip ${y === ya ? 'chip-on' : ''}">YA ${y}</button>`).join('')}</div>
+    <div class="seg">${['husband', 'wife', 'shared'].map(w => `<button type="button" data-act="taxWho" data-w="${w}" class="${who === w ? 'on' : ''}" style="font-size:12px">${esc(w === 'shared' ? X('Unassigned', 'Belum ditetapkan') : nm(w))}</button>`).join('')}</div>
+    <div class="card space-y-2"><div class="grid grid-cols-2 gap-3"><div><div class="text-[11px] text-slate-500">${X('Tagged spending', 'Perbelanjaan ditanda')}</div><div class="text-xl font-extrabold">${money(sm.spent)}</div></div><div><div class="text-[11px] text-slate-500">${X('Claimable relief (after caps)', 'Pelepasan boleh dituntut (selepas had)')}</div><div class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400">${money(sm.claim)}</div></div></div>
+      ${sm.zakat ? `<div class="text-sm">🕌 ${X('Zakat rebate', 'Rebat zakat')}: <b>${money(sm.zakat)}</b></div>` : ''}
+      <div class="text-[11px] text-slate-500">${sm.n ? `${sm.noRcpt ? `⚠️ ${sm.noRcpt} ${X('without a receipt note', 'tanpa nota resit')} · ` : '✅ ' + X('All have receipt notes', 'Semua ada nota resit') + ' · '}` : ''}${who === 'shared' ? X('Caps apply per person — open an item and assign it to one of you.', 'Had terpakai bagi setiap individu — buka item dan tetapkan kepada salah seorang.') : X('Caps apply to each person separately.', 'Had terpakai bagi setiap individu.')}</div></div>
+    ${sug.length ? `<div class="rounded-3xl border border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30 p-4 space-y-2" data-nt><div class="font-semibold text-sm">🔎 ${X('Maybe eligible — not tagged yet', 'Mungkin layak — belum ditanda')} (${sug.length})</div>
+      ${sug.slice(0, 6).map(({ t, k }) => `<div class="flex items-center gap-2 text-xs"><div class="flex-1 min-w-0"><div class="font-semibold truncate">${esc(txNote(t) || catL(t.category))} · ${money(+t.amount)}</div><div class="text-slate-500 truncate">${fmtDateY(t.date)} → ${esc(taxCatL(k))}</div></div><button data-act="taxTag" data-id="${t.id}" data-k="${k}" class="rounded-full px-3 py-1.5 font-bold bg-teal-600 text-white shrink-0">${X('Tag', 'Tanda')}</button><button data-act="taxSkip" data-id="${t.id}" class="rounded-full px-2.5 py-1.5 bg-white/70 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shrink-0" aria-label="Not eligible">✕</button></div>`).join('')}
+      ${sug.length > 6 ? `<div class="text-[11px] text-slate-500">+${sug.length - 6} ${X('more — tag these first', 'lagi — tanda ini dahulu')}</div>` : ''}</div>` : ''}
+    ${used.length ? used.map(card).join('') : `<div class="card text-center py-8 text-sm text-slate-500">${X('Nothing tagged for this person and year yet.<br>When you add an expense, switch on “Tax Relief Eligible (LHDN)”.', 'Belum ada yang ditanda untuk orang dan tahun ini.<br>Bila menambah perbelanjaan, hidupkan “Layak Pelepasan Cukai (LHDN)”.')}</div>`}
+    ${unused.length ? `<div class="text-[11px] text-slate-500 px-1" data-nt><b>${X('No claims yet', 'Belum ada tuntutan')}:</b> ${unused.map(c => esc(X(c.en, c.bm).replace(/ \(.*$/, '')) + (c.cap != null ? ` (${money(c.cap)})` : '')).join(' · ')}</div>` : ''}
+    <p class="hint" data-nt>${X('Caps are editable per Year of Assessment (⚙ above) — always confirm the current limits and what qualifies on the LHDN website. This is a record-keeping aid, not tax advice.', 'Had boleh diubah bagi setiap Tahun Taksiran (⚙ di atas) — sentiasa semak had semasa dan kelayakan di laman web LHDN. Ini alat rekod, bukan nasihat cukai.')}</p></div>`;
+}
+function openTaxCat(k) {
+  const ya = +ui.taxYA || taxDefYA(), who = taxWho(), c = taxSummary(ya, who).cats.find(x => x.k === k); if (!c) return;
+  openSheet(X(c.en, c.bm).replace(/ \(.*$/, ''), `<div class="space-y-1" data-nt><p class="text-xs text-slate-500">YA ${ya} · ${esc(taxWhoL(who))} · ${X('Spent', 'Dibelanjakan')} ${money(c.total)}${c.cap != null ? ` · ${X('Cap', 'Had')} ${money(c.cap)}` : ''}</p>${c.items.length ? c.items.map(t => `<div class="py-2.5 border-t border-slate-100 dark:border-slate-800 first:border-0"><button data-act="taxEdit" data-id="${t.id}" class="w-full flex items-center gap-2 text-left"><span class="flex-1 min-w-0"><span class="block text-sm font-medium truncate">${esc(txNote(t) || catL(t.category))}</span><span class="block text-[11px] text-slate-500">${fmtDateY(t.date)}</span></span><b class="text-sm">${money(+t.amount)}</b></button><div class="text-[11px] mt-0.5">${rcptHtml(t.receiptNote) || `<span class="text-amber-600">⚠️ ${X('No receipt note', 'Tiada nota resit')}</span>`}</div></div>`).join('') : `<p class="text-sm text-slate-400 text-center py-6">${X('No items.', 'Tiada item.')}</p>`}</div>`);
+}
+function openTaxCaps() {
+  let ya = +ui.taxYA || taxDefYA(), cfg = taxCfg();
+  openSheet(X('Tax relief caps', 'Had pelepasan cukai'), `<div class="space-y-3" data-nt><div id="tcYears" class="flex flex-wrap gap-1.5"></div><div id="tcList"></div>
+    <div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-2.5 space-y-2"><div class="text-xs font-semibold">${X('Add your own relief category', 'Tambah kategori pelepasan sendiri')}</div><div class="flex gap-2"><input id="tcNew" class="input !py-2 !text-sm" maxlength="60" placeholder="${X('e.g. Disabled-person equipment', 'cth. Peralatan OKU')}"><button type="button" id="tcAdd" class="btn-ghost !py-2 !px-4 shrink-0">${X('Add', 'Tambah')}</button></div></div>
+    <div class="flex gap-2"><button type="button" id="tcCopy" class="btn-ghost flex-1 text-sm">${X('Copy previous year', 'Salin tahun lepas')}</button><button type="button" id="tcSave" class="btn-primary flex-1">${X('Save caps', 'Simpan had')}</button></div>
+    <p class="hint">${X('Leave a cap empty for “no cap”. Each year uses the latest earlier year’s caps until you set its own.', 'Biarkan had kosong untuk “tiada had”. Setiap tahun guna had tahun terdahulu sehingga anda menetapkan sendiri.')}</p></div>`, root => {
+    const q = x => root.querySelector(x), draw = () => {
+      const cy = +todayStr().slice(0, 4), ys = [...new Set([cy - 1, cy, cy + 1, ya])].sort();
+      q('#tcYears').innerHTML = ys.map(y => `<button type="button" data-y="${y}" class="chip ${y === ya ? 'chip-on' : ''}">YA ${y}</button>`).join('');
+      q('#tcList').innerHTML = taxCats().map(c => { const v = taxCap(ya, c.k); return `<div class="flex items-center gap-2 py-1.5 border-t border-slate-100 dark:border-slate-800 first:border-0"><span class="flex-1 min-w-0 text-xs leading-snug">${esc(X(c.en, c.bm))}</span><input data-k="${c.k}" class="input !w-28 !py-1.5 !text-sm text-right" inputmode="decimal" placeholder="${X('No cap', 'Tiada had')}" value="${v == null ? '' : v}">${c.built ? '' : `<button type="button" data-del="${c.k}" class="text-rose-500 px-1" aria-label="Delete">🗑️</button>`}</div>`; }).join('');
+      q('#tcYears').querySelectorAll('[data-y]').forEach(b => b.onclick = () => { ya = +b.dataset.y; draw(); });
+      q('#tcList').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (!confirm(X('Delete this category? Items already tagged keep it but show as “No category”.', 'Padam kategori ini? Item yang telah ditanda kekal tetapi dipaparkan “Tiada kategori”.'))) return; cfg.custom = cfg.custom.filter(c => c.k !== b.dataset.del); persist(); draw(); });
+    }, snap = () => { const caps = { ...cfg.caps }, row = {}; q('#tcList').querySelectorAll('input[data-k]').forEach(i => { const v = parseAmt(i.value); row[i.dataset.k] = i.value.trim() === '' || !(v >= 0) ? null : v; }); caps[ya] = row; cfg = { ...cfg, caps }; },
+    persist = () => { store.setSetting('taxConfig', cfg); S().taxConfig = clone(cfg); };
+    draw();
+    q('#tcSave').onclick = () => { snap(); persist(); closeSheet(); toast(X('Caps saved', 'Had disimpan'), 'success'); render(); };
+    q('#tcCopy').onclick = () => { const row = {}; taxCats().forEach(c => row[c.k] = taxCap(ya - 1, c.k)); cfg = { ...cfg, caps: { ...cfg.caps, [ya]: row } }; draw(); toast(X('Copied — review and Save', 'Disalin — semak dan Simpan'), 'info'); };
+    q('#tcAdd').onclick = () => { const n = q('#tcNew').value.trim().slice(0, 60); if (!n) return; snap(); cfg.custom = cfg.custom.concat([{ k: 'c_' + uid().slice(0, 6), en: n, bm: n }]); q('#tcNew').value = ''; persist(); draw(); };
+  });
+}
+function taxFormInit(root, t, preset) {
+  const q = x => root.querySelector(x), on = q('#fTax'); if (!on) return;
+  const cats = taxCats(), ya = () => +String(q('#fDate').value || todayStr()).slice(0, 4);
+  q('#fTaxCat').innerHTML = cats.map(c => `<option value="${c.k}">${esc(X(c.en, c.bm))}</option>`).join('');
+  const sh = () => q('#taxFields').classList.toggle('hidden', !on.checked);
+  const v = t && t.isTaxEligible ? t : preset && preset.taxCategory ? { isTaxEligible: true, taxCategory: preset.taxCategory, taxClaimant: preset.taxClaimant } : null;
+  on.checked = !!v; q('#fTaxCat').value = v && v.taxCategory || 'lifestyle'; q('#fTaxWho').value = v && v.taxClaimant || (me === 'wife' ? 'wife' : 'husband'); q('#fTaxRcpt').value = v && v.receiptNote || ''; sh(); on.onchange = sh;
+  q('#fNote').addEventListener('change', () => {
+    if (t || on.checked) return; const n = q('#fNote').value.trim().toLowerCase(); if (!n) return;
+    const p = data.tx.find(x => x.isTaxEligible && (x.note || '').trim().toLowerCase() === n), g = p ? { k: p.taxCategory, w: p.taxClaimant } : (() => { const h = TAX_KW.find(([, re]) => re.test(n)); return h ? { k: h[0], w: '' } : null; })();
+    if (g && cats.some(c => c.k === g.k)) { on.checked = true; q('#fTaxCat').value = g.k; if (g.w) q('#fTaxWho').value = g.w; sh(); toast(X('Marked as possible tax relief — check it', 'Ditanda mungkin layak pelepasan cukai — semak'), 'info', 2200); }
+  });
+}
+function taxFormApply(root, obj, type) {
+  ['isTaxEligible', 'taxCategory', 'taxClaimant', 'receiptNote'].forEach(k => delete obj[k]);
+  if (type !== 'expense' || !root.querySelector('#fTax').checked) return;
+  obj.isTaxEligible = true; obj.taxCategory = root.querySelector('#fTaxCat').value; obj.taxClaimant = root.querySelector('#fTaxWho').value; obj.receiptNote = root.querySelector('#fTaxRcpt').value.trim().slice(0, 300); delete obj.taxIgnore;
+}
+const TAX_FORM_HTML = () => `<div id="rowTax" class="hidden rounded-2xl border border-slate-200 dark:border-slate-700 p-3 space-y-3" data-nt>
+    <label class="flex items-center justify-between gap-3"><span class="text-sm font-semibold">🧾 ${X('Tax Relief Eligible (LHDN)', 'Layak Pelepasan Cukai (LHDN)')}</span><input id="fTax" type="checkbox" class="w-5 h-5 accent-teal-600 shrink-0"></label>
+    <div id="taxFields" class="hidden space-y-3"><div><label class="lbl">${X('Tax Category', 'Kategori Cukai')}</label><select id="fTaxCat" class="input"></select></div>
+      <div><label class="lbl">${X('Claimant / Profile', 'Penuntut / Profil')}</label><select id="fTaxWho" class="input"><option value="husband">${esc(nm('husband'))}</option><option value="wife">${esc(nm('wife'))}</option><option value="shared">${X('Shared (decide later)', 'Kongsi (tentukan kemudian)')}</option></select></div>
+      <div><label class="lbl">${X('Receipt Ref / URL (optional)', 'Rujukan Resit / URL (pilihan)')}</label><input id="fTaxRcpt" class="input" maxlength="300" placeholder="${X('Google Drive link or e.g. 2027-01-15_RM129_Unifi.pdf', 'Pautan Google Drive atau cth. 2027-01-15_RM129_Unifi.pdf')}" autocapitalize="off"></div></div></div>`;
+/* e-Filing export (plugs into the Reports sheet) */
+function repTax(tf) {
+  const ya = +String(tf.to).slice(0, 4), who = taxWho(), sm = taxSummary(ya, who, tf.from, tf.to), S_ = [];
+  S_.push({ h: X('Summary', 'Ringkasan'), kv: [[X('Year of Assessment', 'Tahun Taksiran'), 'YA ' + ya], [X('Period', 'Tempoh'), tf.label], [X('Claimant', 'Penuntut'), taxWhoL(who)], [X('Total Tagged Spending', 'Jumlah Perbelanjaan Ditanda'), M(sm.spent)], [X('Total Claimable Relief (after caps)', 'Jumlah Pelepasan Boleh Dituntut (selepas had)'), M(sm.claim)], [X('Zakat Rebate', 'Rebat Zakat'), M(sm.zakat)], [X('Items Without Receipt Note', 'Item Tanpa Nota Resit'), String(sm.noRcpt)]] });
+  S_.push({ h: X('Key into e-Filing (by category)', 'Masukkan ke e-Filing (mengikut kategori)'), head: [X('Category', 'Kategori'), X('Spent (RM)', 'Belanja (RM)'), X('Cap (RM)', 'Had (RM)'), X('Claimable (RM)', 'Boleh Dituntut (RM)'), X('Items', 'Item')], rows: sm.cats.filter(c => c.total > 0).map(c => [X(c.en, c.bm), M(c.total), c.cap == null ? (c.k === 'zakat' ? X('Rebate', 'Rebat') : '—') : M(c.cap), M(c.claim), String(c.items.length)]) });
+  S_.push({ h: X('Receipts & Details', 'Resit & Butiran'), head: [X('Date', 'Tarikh'), X('Category', 'Kategori'), X('Note', 'Nota'), X('Amount (RM)', 'Jumlah (RM)'), X('Receipt Ref', 'Rujukan Resit')], rows: sm.cats.flatMap(c => c.items.map(t => [t.date, X(c.en, c.bm).replace(/ \(.*$/, ''), txNote(t) || '', M(t.amount), t.receiptNote || '—'])).sort((a, b) => String(a[0]).localeCompare(String(b[0]))) });
+  return S_;
+}
 /* ---------- Today's Family Alerts ---------- */
 function familyAlerts() { return alertFilter(familyAlertsAll()); }
 function familyAlertsAll() {
@@ -5046,6 +5174,7 @@ function familyAlertsAll() {
     else if (spOverdue(x)) add(spAge(x) > 30 ? 'red' : 'amber', -spAge(x), '🤝', `<span data-nt>${esc(x.title)}</span> · <span>Owed to me, overdue</span> <span data-nt>${money(spPend(x))}</span>`, { m: 'finance', v: 'dash' }); });
   sportRaceAlerts().forEach(a => add(a.lvl, a.n, '🏃', a.node, { m: 'sports' }));
   goalAlerts().forEach(a => add(a.lvl, a.n, '🎯', a.node, { m: 'finance', v: 'goals' }));
+  { const m = +td.slice(5, 7); if (m >= 1 && m <= 4) { const ya = +td.slice(0, 4) - 1, sm = taxSummary(ya, taxWho()), sg = taxSuggest(ya).length, n = daysTo((ya + 1) + '-04-30'); add(n <= 14 ? 'red' : 'amber', n, '🧾', `<span>${X(`Tax e-Filing YA ${ya}: ${sm.n ? money(sm.claim) + ' relief tagged' : 'nothing tagged yet'}${sg ? ` · ${sg} to review` : ''} — due ~30 Apr`, `e-Filing cukai YA ${ya}: ${sm.n ? money(sm.claim) + ' pelepasan ditanda' : 'belum ada yang ditanda'}${sg ? ` · ${sg} untuk disemak` : ''} — akhir ~30 Apr`)}</span>`, { m: 'tax' }); } }
   { const ba = backupAlert(); if (ba) add('amber', ba.n, '💾', ba.node, { m: 'finance', v: 'dash', x: 'backup' }); }
   const rk = { red: 0, amber: 1 }; return out.sort((a, b) => (rk[a.lvl] ?? 2) - (rk[b.lvl] ?? 2) || a.n - b.n);
 }
@@ -5250,7 +5379,7 @@ function buildBackup(opts) {
   const o = { app: 'family-finance-tracker', version: 2, exportedAt: new Date().toISOString() };
   BK.forEach(([ek, c]) => o[ek] = bkCur(c));
   const s = S(); o.budgets = s.budgets || {}; o.customCategories = { expenseTypes: s.expenseTypes || [], incomeTypes: s.incomeTypes || [], nowSources: s.nowSources || [], laterSources: s.laterSources || [] };
-  o.appSettings = { language: lang, privacyMasked: !!masked, names: s.names, currency: s.currency, lowBal: s.lowBal, openBal: s.openBal, sportsFilter: sportFilter(), sportsMuteOther: sportMute() };
+  o.appSettings = { language: lang, privacyMasked: !!masked, names: s.names, currency: s.currency, lowBal: s.lowBal, openBal: s.openBal, sportsFilter: sportFilter(), sportsMuteOther: sportMute(), taxConfig: s.taxConfig || {} };
   if (opts && opts.fb) { const f = getFb(); if (f) o.firebaseConfig = { config: f.config, householdId: f.familyId }; }
   return o;
 }
@@ -5263,7 +5392,7 @@ function parseBackup(raw) {
   const s1 = o.settings && typeof o.settings === 'object' ? o.settings : {}, cc = o.customCategories && typeof o.customCategories === 'object' ? o.customCategories : {}, ap = o.appSettings && typeof o.appSettings === 'object' ? o.appSettings : {};
   const list = (a, b) => (Array.isArray(a) ? a : Array.isArray(b) ? b : undefined), strs = a => a && a.filter(x => typeof x === 'string' && x.trim());
   const budgets = o.budgets !== undefined ? o.budgets : s1.budgets; if (budgets !== undefined && (!budgets || typeof budgets !== 'object' || Array.isArray(budgets))) throw new Error('"budgets" is not valid');
-  const st = { names: ap.names || s1.names, currency: ap.currency || s1.currency, lowBal: ap.lowBal !== undefined ? ap.lowBal : s1.lowBal, openBal: ap.openBal !== undefined ? ap.openBal : s1.openBal, budgets, expenseTypes: strs(list(cc.expenseTypes, s1.expenseTypes)), incomeTypes: strs(list(cc.incomeTypes, s1.incomeTypes)), nowSources: strs(list(cc.nowSources, s1.nowSources)), laterSources: strs(list(cc.laterSources, s1.laterSources)) };
+  const st = { names: ap.names || s1.names, currency: ap.currency || s1.currency, lowBal: ap.lowBal !== undefined ? ap.lowBal : s1.lowBal, openBal: ap.openBal !== undefined ? ap.openBal : s1.openBal, budgets, expenseTypes: strs(list(cc.expenseTypes, s1.expenseTypes)), incomeTypes: strs(list(cc.incomeTypes, s1.incomeTypes)), nowSources: strs(list(cc.nowSources, s1.nowSources)), laterSources: strs(list(cc.laterSources, s1.laterSources)), taxConfig: (ap.taxConfig && typeof ap.taxConfig === 'object' && !Array.isArray(ap.taxConfig)) ? ap.taxConfig : (s1.taxConfig && typeof s1.taxConfig === 'object' ? s1.taxConfig : undefined) };
   const nCat = ['expenseTypes', 'incomeTypes', 'nowSources', 'laterSources'].reduce((t, k) => t + (st[k] ? st[k].length : 0), 0), nBud = budgets ? Object.keys(budgets).length : 0;
   if (!found && !nBud && !nCat && !Object.keys(ap).length) throw new Error('No app data was found in that file');
   if (!total && !nBud && !nCat) throw new Error('That backup is empty');
@@ -5298,8 +5427,8 @@ const X = (en, bm) => lang === 'bm' ? bm : en;
 const M = n => ({ t: money(+n || 0), n: r2(+n || 0) });
 const ct = c => c && typeof c === 'object' ? c.t : (c == null ? '' : String(c));
 const cn = c => c && typeof c === 'object' ? c.n : (c == null ? '' : c);
-const RTYPES = [['fin', 'Family Finance Report', 'Laporan Kewangan Keluarga'], ['sports', 'Sports & Race Report', 'Laporan Sukan & Larian'], ['home', 'Home & Property Report', 'Laporan Rumah & Hartanah'], ['vehicle', 'Vehicle Garage Report', 'Laporan Garaj Kenderaan'], ['kids', 'Family Profiles & Kids Report', 'Laporan Profil Keluarga & Anak'], ['annual', 'Annual / Period Summary', 'Ringkasan Tahunan / Tempoh']];
-const RTITLE = { fin: () => X('Family Finance Summary', 'Ringkasan Kewangan Keluarga'), sports: () => X('Sports & Race Report', 'Laporan Sukan & Larian'), home: () => X('Home & Property Report', 'Laporan Rumah & Hartanah'), vehicle: () => X('Vehicle Garage Report', 'Laporan Garaj Kenderaan'), kids: () => X('Family Profiles & Kids Report', 'Laporan Profil Keluarga & Anak'), annual: () => X('Annual / Period Summary', 'Ringkasan Tahunan / Tempoh') };
+const RTYPES = [['fin', 'Family Finance Report', 'Laporan Kewangan Keluarga'], ['sports', 'Sports & Race Report', 'Laporan Sukan & Larian'], ['home', 'Home & Property Report', 'Laporan Rumah & Hartanah'], ['vehicle', 'Vehicle Garage Report', 'Laporan Garaj Kenderaan'], ['kids', 'Family Profiles & Kids Report', 'Laporan Profil Keluarga & Anak'], ['annual', 'Annual / Period Summary', 'Ringkasan Tahunan / Tempoh'], ['tax', 'LHDN Tax Relief / e-Filing Summary', 'Ringkasan Pelepasan Cukai LHDN / e-Filing']];
+const RTITLE = { fin: () => X('Family Finance Summary', 'Ringkasan Kewangan Keluarga'), sports: () => X('Sports & Race Report', 'Laporan Sukan & Larian'), home: () => X('Home & Property Report', 'Laporan Rumah & Hartanah'), vehicle: () => X('Vehicle Garage Report', 'Laporan Garaj Kenderaan'), kids: () => X('Family Profiles & Kids Report', 'Laporan Profil Keluarga & Anak'), annual: () => X('Annual / Period Summary', 'Ringkasan Tahunan / Tempoh'), tax: () => X('LHDN Tax Relief / e-Filing Summary', 'Ringkasan Pelepasan Cukai LHDN / e-Filing') };
 const TFK = [['date', 'Specific Date', 'Tarikh Tertentu'], ['week', 'Specific Week', 'Minggu Tertentu'], ['month', 'Month & Year', 'Bulan & Tahun'], ['year', 'Full Year', 'Setahun Penuh'], ['range', 'Custom Range', 'Julat Tersuai'], ['all', 'All-Time', 'Sepanjang Masa']];
 const monIdx = d => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
 function tfResolve(f, rt) {
@@ -5412,7 +5541,7 @@ const repHome = tf => repStatus(tf).slice(0, 4), repKids = tf => repStatus(tf).s
 /* ---------- build + render ---------- */
 function repBuild(rt, tf, real) {
   return withAmounts(real, () => {
-    const secs = (rt === 'fin' ? (t => repFin(t).concat(repSplits(t))) : rt === 'sports' ? repSports : rt === 'home' ? repHome : rt === 'vehicle' ? repVehicle : rt === 'annual' ? repAnnual : repKids)(tf);
+    const secs = (rt === 'fin' ? (t => repFin(t).concat(repSplits(t))) : rt === 'sports' ? repSports : rt === 'home' ? repHome : rt === 'vehicle' ? repVehicle : rt === 'annual' ? repAnnual : rt === 'tax' ? repTax : repKids)(tf);
     return { title: RTITLE[rt](), sub: `${X('Period', 'Tempoh')}: ${tf.label} · ${X('Generated', 'Dijana')} ${fmtDateY(todayStr())} ${X('by', 'oleh')} ${nm(me)}`, secs: secs.filter(s => (s.kv && s.kv.length) || (s.rows && s.rows.length) || s.head && !s.rows) };
   });
 }
@@ -5430,9 +5559,9 @@ function repHTML(R) {
   const e = esc, tbl = (h, rows) => `<table><thead><tr>${h.map(x => `<th>${e(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${typeof c === 'object' ? 'r' : ''}">${e(ct(c))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   return `<h1>${e(R.title)}</h1><div class="sub">${e(R.sub)}</div>` + R.secs.map(s => `<h2>${e(s.h)}</h2>${s.kv && s.kv.length ? tbl(['', ''], s.kv.map(([k, v]) => [k, typeof v === 'object' ? v : String(v)])).replace(/<thead>.*?<\/thead>/, '') : ''}${s.rows && s.rows.length && s.head ? tbl(s.head, s.rows) : ''}`).join('');
 }
-function repSlug(rt, tf) { return `${rt === 'fin' ? 'family-finance' : rt === 'sports' ? 'sports-race' : rt === 'home' ? 'home-property' : rt === 'vehicle' ? 'vehicle-garage' : rt === 'annual' ? 'annual-summary' : 'kids-academic'}-${tf.k === 'all' ? 'all-time' : tf.from === tf.to ? tf.from : tf.k === 'month' ? tf.from.slice(0, 7) : tf.k === 'year' ? tf.from.slice(0, 4) : tf.from + '_to_' + tf.to}`; }
+function repSlug(rt, tf) { return `${rt === 'fin' ? 'family-finance' : rt === 'sports' ? 'sports-race' : rt === 'home' ? 'home-property' : rt === 'vehicle' ? 'vehicle-garage' : rt === 'annual' ? 'annual-summary' : rt === 'tax' ? 'lhdn-tax-relief' : 'kids-academic'}-${tf.k === 'all' ? 'all-time' : tf.from === tf.to ? tf.from : tf.k === 'month' ? tf.from.slice(0, 7) : tf.k === 'year' ? tf.from.slice(0, 4) : tf.from + '_to_' + tf.to}`; }
 function openReportSheet(kind) {
-  const td = todayStr(); let rt = ['fin', 'sports', 'home', 'vehicle', 'kids', 'annual'].includes(kind) ? kind : 'fin';
+  const td = todayStr(); let rt = ['fin', 'sports', 'home', 'vehicle', 'kids', 'annual', 'tax'].includes(kind) ? kind : 'fin';
   const f = ui.rep && ui.rep.f ? { ...ui.rep.f } : { k: 'month', date: td, m: +ui.month.slice(5, 7), y: +ui.month.slice(0, 4), from: td.slice(0, 8) + '01', to: td };
   if (!(ui.rep && ui.rep.f)) { if (ui.tf === 'today' && rt === 'fin') f.k = 'date'; else if (ui.tf === 'week' && rt === 'fin') f.k = 'week'; }
   const yrs = (() => { const ys = new Set([+td.slice(0, 4) - 1, +td.slice(0, 4), +td.slice(0, 4) + 1, f.y]); data.tx.forEach(t => ys.add(+String(t.date).slice(0, 4))); data.races.forEach(r => r.date && ys.add(+r.date.slice(0, 4))); return [...ys].filter(y => y > 1999 && y < 2100).sort((a, b) => b - a); })();
@@ -6123,7 +6252,7 @@ function exportJSON() {
 function importData(o, includePins) {
   COLLS.forEach(c => { const arr = (o[c] || []).filter(x => x && x.id); if (arr.length) store.putMany(c, arr); });
   const s = o.settings || {};
-  ['names', 'currency', 'budgets', 'lowBal', 'openBal'].forEach(k => { if (s[k] !== undefined) store.setSetting(k, s[k]); });
+  ['names', 'currency', 'budgets', 'lowBal', 'openBal', 'taxConfig'].forEach(k => { if (s[k] !== undefined) store.setSetting(k, s[k]); });
   ['expenseTypes', 'incomeTypes', 'nowSources', 'laterSources'].forEach(k => { if (Array.isArray(s[k])) s[k].forEach(n => { if (!S()[k].includes(n)) store.addType(k, n, S()[k]); }); });
   if (includePins && s.pins) Object.entries(s.pins).forEach(([p, h]) => { if (!S().pins[p]) store.setSettingSub('pins', p, h); });
 }
@@ -6287,6 +6416,11 @@ const ACT = {
   shopQuick(d) { const n = d.n; if (!n) return; store.put('shop', { id: uid(), name: n, qty: '', price: 0, cat: shopGuess(n), tab: ui.shopAddTab || 'groc', checked: false, addedBy: me, createdAt: Date.now() }); shopBump(n); },
   addHealth(d) { const k = kidById(d.id); if (k) openHealthSheet(k, null); },
   editHealth(d) { const k = kidById(d.id), x = k && (k.health || []).find(y => y.id === d.h); if (k && x) openHealthSheet(k, x); },
+  taxYA(d) { ui.taxYA = +d.y; render(); }, taxWho(d) { ui.taxWho = d.w; render(); }, taxCat(d) { openTaxCat(d.k); }, taxCaps() { openTaxCaps(); },
+  taxEdit(d) { const t = data.tx.find(x => x.id === d.id); closeSheet(); if (t) setTimeout(() => openTxSheet(t), 120); },
+  taxTag(d) { const t = data.tx.find(x => x.id === d.id); if (!t) return; store.put('tx', { ...t, isTaxEligible: true, taxCategory: d.k, taxClaimant: t.taxClaimant || (t.loggedBy === 'wife' ? 'wife' : 'husband'), receiptNote: t.receiptNote || '', updatedAt: Date.now(), updatedBy: me }); toast(X('Tagged — add the receipt note when you can', 'Ditanda — tambah nota resit bila sempat'), 'success'); },
+  taxSkip(d) { const t = data.tx.find(x => x.id === d.id); if (t) store.put('tx', { ...t, taxIgnore: true }); },
+  taxReport() { const y = +ui.taxYA || taxDefYA(); ui.rep = { f: { k: 'year', date: todayStr(), m: 1, y, from: y + '-01-01', to: y + '-12-31' } }; openReportSheet('tax'); },
   famSnooze(d) { const s = jget(SNZKEY, {}), t = new Date(); t.setDate(t.getDate() + 1); s[d.k] = ymd(t); const td = todayStr(); Object.keys(s).forEach(k => { if (s[k] <= td) delete s[k]; }); jset(SNZKEY, s); render(); toast(X('Hidden until tomorrow', 'Disembunyi hingga esok'), 'info', 1800); },
   alertPrefs() { openAlertPrefs(); }, openSearch() { closeDrawer(); openSearch(); },
   srTx(d) { const t = data.txAll.find(x => x.id === d.id); closeSheet(); if (t) openTxSheet(t); },
